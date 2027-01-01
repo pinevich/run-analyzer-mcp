@@ -251,7 +251,16 @@ export function operations(createProvider: () => TrainingDataProvider, enableFit
       result(async (p, warn) => {
         if (!p.getWorkout) throw new UserError("Workout structure unavailable.", "disabled");
         const entries = await p.getWorkout(id);
-        warnMissing(entries, "activity", warn);
+        entries.forEach(({ step_roles }, index) => {
+          const missing = step_roles?.flatMap((role, i) => (role === null ? [i + 1] : []));
+          if (!missing || missing.length)
+            warn({
+              component: "activity",
+              code: "missing_reading",
+              message: `Workout ${index + 1}: ${missing ? `unknown roles at step positions ${missing.join(", ")}` : "step list unavailable"}.`,
+              retry_after_seconds: null,
+            });
+        });
         return entries;
       }),
     ),
