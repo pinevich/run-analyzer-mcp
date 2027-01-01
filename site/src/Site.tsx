@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Theme } from "@astryxdesign/core/theme";
 import { neutralTheme } from "@astryxdesign/theme-neutral/built";
 import { Button } from "@astryxdesign/core/Button";
+import { Icon } from "@astryxdesign/core/Icon";
 import { HStack, VStack } from "@astryxdesign/core/Layout";
 import { Heading, Text } from "@astryxdesign/core/Text";
 import { Divider } from "@astryxdesign/core/Divider";
@@ -17,17 +18,18 @@ import { messages, type Locale } from "./messages";
 function Features({ lang }: Locale) {
   const t = messages(lang);
   const rows = [
-    [t.climb, t.climbInfo],
-    [t.longRun, t.longInfo],
-    [t.sleep, t.sleepInfo],
-  ];
+    ["calendar", t.plan, t.planInfo],
+    ["clock", t.progress, t.progressInfo],
+    ["viewColumns", t.sleep, t.sleepInfo],
+  ] as const;
   return (
     <section id="features">
       <VStack gap={8}>
         <Heading level={2}>{t.questions}</Heading>
         <Grid columns={{ minWidth: 260, max: 3 }} gap={8}>
-          {rows.map(([q, a]) => (
+          {rows.map(([icon, q, a]) => (
             <VStack key={q} gap={3}>
+              <Icon icon={icon} size="lg" className="feature-icon" />
               <Heading level={3}>{q}</Heading>
               <Text as="p" color="secondary">
                 {a}
@@ -48,8 +50,14 @@ function Snippet({ code, lang }: Locale & { code: string }) {
   return (
     <pre>
       <code>{code}</code>
-      <span hidden>
-        <Button size="sm" variant="secondary" label={t.copy} />
+      <span className="copy">
+        <Button
+          size="md"
+          variant="ghost"
+          isIconOnly
+          icon={<Icon icon="copy" />}
+          label={`${t.copy}: ${code}`}
+        />
       </span>
     </pre>
   );
@@ -211,8 +219,19 @@ export function Site({
                 {intro}
               </Text>
               <HStack gap={3} wrap="wrap">
-                <Button size="lg" variant="primary" href="#setup" label={t.start} />
-                <Button size="lg" href={repo} label={t.github} />
+                <Button
+                  size="lg"
+                  variant="primary"
+                  href="#setup"
+                  label={t.start}
+                  endContent={<Icon icon="arrowDown" size="sm" />}
+                />
+                <Button
+                  size="lg"
+                  href={repo}
+                  label="GitHub"
+                  endContent={<Icon icon="externalLink" size="sm" />}
+                />
               </HStack>
             </VStack>
             {children}
