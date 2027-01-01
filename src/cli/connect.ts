@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import spawn from "cross-spawn";
 import { parseArgs } from "node:util";
 import { CliError } from "../key.ts";
 
@@ -42,7 +42,7 @@ export async function connect(
     return;
   const env = { ...process.env };
   delete env.GARMIN_PERSONAL_API_KEY;
-  const child = spawnSync(client, command, { env, stdio: "ignore", timeout: 30000 });
+  const child = spawn.sync(client, command, { env, stdio: "ignore", timeout: 30000 });
   if (child.status !== 0)
     throw new CliError(
       `Could not register Run Analyzer. Check that ${client} is on PATH and supports mcp add.`,

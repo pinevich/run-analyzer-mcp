@@ -21,7 +21,7 @@ Decision: 1 January 2027. Each phase is a separately authorized step.
 | [2.12 — Efficiency and intervals](phase-2.12.md) | FIT opt-in, synthetic tests passed |
 | [2.13 — Thresholds and recovery](phase-2.13.md) | Implemented with synthetic coverage |
 | [2.14 — Feedback validation](phase-2.14.md) | Independent synthetic routing 30/30; live validation pending |
-| [Distribution 2.3–2.6](phase-distribution.md) | `run-analyzer-mcp` dry run passed; [publication checklist](../../RELEASING.md) pending |
+| [Distribution 2.3–2.6](phase-distribution.md) | npm dry run passed; native storage verified on macOS, Linux and Windows. [Release guide](../../RELEASING.md) |
 | [3 — Shared plugin and D1](phase-3.md) | Pending program approval and authorization |
 
 Preserve MIT and independent personal installations. Use Hono for HTTP policies and routing on workerd, native MCP SDK Fetch handling, and Node 24/npm for development and stdio. Keep calculations deterministic with Memory disabled. Pace has no model calls, conversation storage, separate chat UI or PWA.

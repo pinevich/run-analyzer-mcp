@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
-import { CliError, keyring, localKey, saveKey } from "./key.ts";
+import { CliError, keyring, localKey, removeKey, saveKey } from "./key.ts";
 import { garmin } from "./garmin.ts";
 import { makeServer } from "./server.ts";
 import { GarminPersonalProvider } from "./garmin-provider.ts";
@@ -57,7 +57,7 @@ async function main(args: string[]) {
   if (command === "logout" || command === "verify") {
     if (command === "logout") {
       if (await approve("Remove Run Analyzer's key from the OS credential store?")) {
-        (await keyring()).deletePassword();
+        removeKey(await keyring());
         console.log("Environment variables and legacy key files are unchanged.");
       }
       return;
