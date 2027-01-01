@@ -12,4 +12,6 @@ The workflow verifies `main` before publishing. npm trusts this repository's `re
 
 After npm marks the version `latest`, the workflow compares the public archive with the tested file. It then creates the GitHub tag and release and submits `server.json` to the official MCP Registry. Check both jobs. Confirm the version on [npm](https://www.npmjs.com/package/run-analyzer-mcp) and in the [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.tUnknownLegend%2Frun-analyzer-mcp).
 
+After publication, update `ONBOARD_VERSION` in `.github/workflows/credentials.yml` and record the release in the plan so the next PR exercises the public build.
+
 If npm processing times out, check the registry and `npm stage list` before retrying. Rerun only failed jobs for the same commit. A mismatched archive must stop the release. Never reuse a published version. Deprecate a broken version and release a fix.
