@@ -1,0 +1,339 @@
+---
+import { PageTheme, Actions } from "./Theme";
+import Demo from "./Demo.astro";
+import Setup from "./Setup.astro";
+import Privacy from "./Privacy.astro";
+import { repo } from "./examples";
+interface Props {
+  ru: boolean;
+}
+const { ru } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const enUrl = new URL(base, Astro.site);
+const ruUrl = new URL("ru/", enUrl);
+const title = ru
+  ? "Run Analyzer — анализ пробежек из Garmin Connect"
+  : "Run Analyzer — Garmin Connect running analysis for AI assistants";
+const intro = ru
+  ? "Спросите ИИ-ассистента о темпе, пульсе и восстановлении. Run Analyzer даёт ему доступ к вашим данным Garmin Connect только для чтения."
+  : "Explore pace, heart rate and recovery with your AI assistant. Run Analyzer gives it read-only access to your Garmin Connect data.";
+const questions = ru
+  ? [
+      [
+        "Как я бежал в гору?",
+        "Сравните темп, высоту и пульс по интервалам от 10 до 60 секунд. Нужен FIT.",
+        "get_activity_timeline",
+      ],
+      [
+        "Какую долю объёма заняла длительная?",
+        "Посмотрите долю самой длинной пробежки и время в пульсовых зонах за полные недели.",
+        "get_training_load",
+      ],
+      [
+        "Стал ли я больше спать?",
+        "Сравните среднюю длительность сна по неделям и число ночей с данными.",
+        "get_trends",
+      ],
+    ]
+  : [
+      [
+        "How did I pace the climb?",
+        "Compare pace, elevation and heart rate in 10–60 second intervals. Requires FIT.",
+        "get_activity_timeline",
+      ],
+      [
+        "How much of my week was the long run?",
+        "Check the longest run’s share of weekly distance and recorded time in heart rate zones.",
+        "get_training_load",
+      ],
+      [
+        "Am I sleeping more?",
+        "Compare weekly sleep averages alongside the number of nights recorded.",
+        "get_trends",
+      ],
+    ];
+---
+
+<!doctype html>
+<html lang={ru ? "ru" : "en"}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={intro} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={intro} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={ru ? ruUrl : enUrl} />
+    <meta property="og:image" content={new URL("preview.png", enUrl)} />
+    <meta property="og:locale" content={ru ? "ru_RU" : "en_US"} />
+    <link rel="canonical" href={ru ? ruUrl : enUrl} />
+    <link rel="alternate" hreflang="en" href={enUrl} />
+    <link rel="alternate" hreflang="ru" href={ruUrl} />
+    <link rel="icon" href={`${base}mark.svg`} />
+    <link rel="sitemap" href={`${base}sitemap-index.xml`} />
+  </head>
+  <body>
+    <PageTheme>
+      <div class="wrap">
+        <a class="skip" href="#main">
+          {ru ? "К содержанию" : "Skip to content"}
+        </a>
+        <header>
+          <a class="brand" href={ru ? `${base}ru/` : base}>
+            <img src={`${base}mark.svg`} width="34" height="34" alt="" />
+            Run Analyzer
+          </a>
+          <nav>
+            <a href="#features">{ru ? "Возможности" : "Features"}</a>
+            <a href="#setup">{ru ? "Настройка" : "Setup"}</a>
+            <a href="#privacy">{ru ? "О данных" : "Privacy"}</a>
+            <a
+              id="language"
+              hreflang={ru ? "en" : "ru"}
+              href={ru ? base : `${base}ru/`}
+              lang={ru ? "en" : "ru"}
+            >
+              {ru ? "English" : "Русский"}
+            </a>
+          </nav>
+        </header>
+        <main id="main">
+          <section class="hero">
+            <article>
+              <strong>{ru ? "MCP-сервер с открытым кодом" : "Open-source MCP server"}</strong>
+              <h1>
+                {ru ? "О беге" : "Ask about"}
+                <br />
+                <em>{ru ? "в цифрах." : "your runs."}</em>
+              </h1>
+              <p>{intro}</p>
+              <Actions ru={ru} />
+            </article>
+            <Demo ru={ru} />
+          </section>
+          <section id="features">
+            <h2>{ru ? "О чём ещё спросить" : "What else can I ask?"}</h2>
+            {questions.map(([q, a, tool]) => (
+              <article>
+                <h3>{q}</h3>
+                <p>{a}</p>
+                <code>{tool}</code>
+              </article>
+            ))}
+            <a href={`${repo}#what-to-ask`}>{ru ? "Все примеры (EN)" : "Explore the tools"} ↗</a>
+          </section>
+          <Setup ru={ru} />
+          <Privacy ru={ru} />
+        </main>
+        <footer>
+          <p>
+            {ru
+              ? "Независимый проект для личного некоммерческого использования. Не связан с Garmin."
+              : "Independent project for personal, non-commercial use. Unaffiliated with Garmin."}
+          </p>
+          <a href={repo}>GitHub</a>
+          <a href={`${repo}/blob/main/LICENSE`}>MIT</a>
+          <a href="https://www.npmjs.com/package/run-analyzer-mcp">npm</a>
+          <a href={`${repo}/blob/main/CLOUDFLARE.md`}>ChatGPT / Cloudflare</a>
+          <a href={`${repo}/issues/new/choose`}>{ru ? "Обратная связь" : "Feedback"}</a>
+        </footer>
+      </div>
+    </PageTheme>
+  </body>
+</html>
+<script>
+  const language = document.querySelector<HTMLAnchorElement>("#language")!;
+  const sync = () => {
+    language.hash = location.hash;
+  };
+  sync();
+  window.addEventListener("hashchange", sync);
+</script>
+<style>
+  html {
+    color-scheme: light;
+    background: #fafaf8;
+  }
+  .wrap {
+    --track: #c4320c;
+    --gap: clamp(2rem, 5vw, 5rem);
+    width: min(90%, 76rem);
+    margin: auto;
+    font: normal 1.05rem/1.55 var(--font-family-body);
+    color: var(--color-text-primary);
+  }
+  .wrap :global(:focus-visible) {
+    outline: 3px solid var(--track);
+    outline-offset: 4px;
+  }
+  .wrap :global(a:not([class])) {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    color: inherit;
+  }
+  .wrap :global(a:not([class]):hover) {
+    color: var(--track);
+  }
+  .wrap :global(p) {
+    color: var(--color-text-secondary);
+  }
+  .skip {
+    position: absolute;
+    top: -10rem;
+  }
+  .skip:focus {
+    top: 0;
+    background: white;
+  }
+  header,
+  nav,
+  .brand,
+  footer {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--spacing-4);
+  }
+  header {
+    justify-content: space-between;
+    padding-block: var(--spacing-5);
+    position: relative;
+  }
+  .brand {
+    gap: var(--spacing-2);
+    font-size: 1.38rem;
+    font-weight: 750;
+    letter-spacing: -0.045em;
+    color: inherit;
+    text-decoration: none;
+  }
+  nav {
+    font-size: 0.96rem;
+    font-weight: 600;
+  }
+  .wrap nav a:not([class]) {
+    text-decoration: none;
+    padding-block: var(--spacing-2);
+  }
+  #language {
+    border-left: 1px solid var(--color-border-emphasized);
+    padding-left: var(--spacing-4);
+  }
+  main > :global(section),
+  footer {
+    border-top: 1px solid var(--color-border-emphasized);
+    padding-block: clamp(3rem, 6vw, 6rem);
+  }
+  .hero {
+    display: grid;
+    align-items: center;
+    gap: var(--gap);
+  }
+  strong {
+    font:
+      600 0.8rem ui-monospace,
+      monospace;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+  h1 {
+    font-size: clamp(3rem, 13vw, 6.8rem);
+    letter-spacing: -0.048em;
+    line-height: 0.98;
+    margin-block: var(--spacing-6);
+    font-weight: 700;
+  }
+  h1:lang(ru) {
+    letter-spacing: -0.035em;
+  }
+  :lang(ru) strong {
+    font-family: var(--font-family-body);
+  }
+  .hero :global(a[href]) {
+    min-height: 2.8rem;
+    padding-inline: 1.05rem;
+  }
+  em {
+    color: var(--track);
+    font-style: italic;
+  }
+  .hero p {
+    font-size: clamp(1.15rem, 1.6vw, 1.35rem);
+    line-height: 1.48;
+    max-width: 39ch;
+    margin-bottom: var(--spacing-8);
+  }
+  .wrap :global(section > h2),
+  .wrap :global(section > header > h2) {
+    font-size: clamp(2rem, 4vw, 3.4rem);
+    line-height: 1.05;
+    letter-spacing: -0.055em;
+  }
+  #features h2 {
+    margin-bottom: var(--spacing-8);
+  }
+  #features article {
+    display: grid;
+    align-items: baseline;
+    gap: var(--spacing-3);
+    border-top: 1px solid var(--color-border);
+    padding-block: var(--spacing-6);
+  }
+  h3 {
+    font-size: 1.3rem;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+  }
+  code {
+    font-size: 0.88rem;
+    color: var(--track);
+  }
+  footer {
+    font-size: 0.95rem;
+    padding-block: var(--spacing-8);
+  }
+  footer p {
+    margin-right: auto;
+    max-width: 44ch;
+  }
+  @media (max-width: 720px) {
+    nav {
+      width: 100%;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      gap: var(--spacing-1);
+    }
+    #language {
+      position: absolute;
+      right: 0;
+      top: var(--spacing-5);
+      border: none;
+    }
+    header {
+      gap: var(--spacing-2);
+      padding-bottom: var(--spacing-2);
+    }
+  }
+  @media (min-width: 850px) {
+    .hero {
+      grid-template-columns: 1fr 1.08fr;
+    }
+    h1 {
+      font-size: min(7.45vw, 6.6rem);
+    }
+    :lang(ru) h1 {
+      font-size: min(6.85vw, 6rem);
+    }
+    nav {
+      gap: var(--spacing-8);
+    }
+    #features article {
+      grid-template-columns: 1fr 1.15fr auto;
+      gap: var(--gap);
+    }
+    #features code {
+      min-width: 22ch;
+    }
+  }
+</style>
