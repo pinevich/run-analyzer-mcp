@@ -11,6 +11,8 @@ The private pilot encountered a Garmin 504. Keep all five tools and their data s
 
 - [x] Validate Garmin lists and daily/HRV envelopes through Zod before normalization. Preserve HTTP 204 and report malformed rows with a safe error, without copying private fields or returning validation details.
 
+See the [Garmin validation results](2027-01-01-reader-experiments.md#changes-merged-into-main).
+
 ## Activity dynamics feasibility → [Phase 2.2](phase-2.2.md)
 
 The [official client](https://github.com/garmin/connect-personal-api-python) exposes one activity download. The [FIT activity format](https://developer.garmin.com/fit/file-types/activity/) can contain lap, distance, sensor and GPS records. [Garmin's FAQ](https://developer.garmin.com/gc-developer-program/personal/personal-faq/) gives no guaranteed numeric quota. A single download could support both distance and time buckets; separate stateless calls would download twice. Kilometres require measured distance boundaries because device laps vary. Sampling frequency affects payload size. FIT handling remains outside this change pending privacy review, synthetic decompression and CPU benchmarks, and separate authorization.

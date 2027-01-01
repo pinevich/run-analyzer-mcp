@@ -4,6 +4,10 @@ Read `.agents/plan/README.md` and the relevant `.agents/plan/phase-*.md` files b
 
 Run `npm run check` from the repository root with Node 24 for code changes. Keep fixtures synthetic. Live credentials, deployment, paid services and account linking require separate authorization.
 
+## Experiment results
+
+For every experiment, merge a PR to `main` with a Markdown report under `.agents/plan/`, including rejected and blocked trials. Record the branch and commit, what changed, verification, results, and the decision with its reason. Link the report from the plan index and relevant phase. Include accepted code with its report. For rejected or blocked trials, open a documentation-only PR from `main` and keep prototype code and dependencies off `main`.
+
 ## Garmin API usage
 
 - Use synthetic data for routine testing, CI, demos, benchmarks and repeated evaluations. Never use the live key for load tests, polling or automated retries in test scripts.
