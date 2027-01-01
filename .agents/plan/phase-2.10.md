@@ -1,0 +1,16 @@
+# 2.10 — Offline FIT readiness
+
+[Plan index](README.md) · [Splits and timeline](phase-2.2.md) · [Running dynamics](phase-2.6.md)
+
+The earlier workerd benchmark omitted the additional sensor processing introduced in 2.6. Exercise the current bundled Worker with synthetic FIT files and mocked outbound requests. Keep FIT opt-in.
+
+- [x] Extend `__test__/scripts/bench-fit.ts` to exercise splits, dynamics and 10/30/60-second timelines over 30 minutes, two hours and six hours. Generate one-second records at 3 m/s with gradual HR drift, changing cadence and elevation, six varying mechanics fields and labeled laps. Reuse the test encoder and existing ZIP writer.
+- [x] Assert one normal file GET per successful invocation including bounded timelines and pauses. Check complete mechanics coverage in both halves, positive efficiency loss on complete steady runs, at most 360 consistency windows, and 361 input laps capped at 360 with efficiency loss withheld. Reject an explicit 361-window timeline before download. Require private, no-store responses below 256 KiB and check for synthetic private field sentinels.
+- [ ] Run Node 24 `npm run check`, then `node __test__/scripts/bench-fit.ts` against that build. Link the experiment report and record the decision.
+- [ ] Before remote enablement, separately review consent and Garmin terms and verify deployed CPU and isolate memory under applicable limits. No live requests or deployment authorized here.
+
+## Reading the measurements
+
+Each of 18 cases runs once to warm up and five more times sequentially. JSON lines report the median and maximum timed milliseconds from dispatch through response body consumption, FIT and ZIP bytes, maximum response bytes across all six calls, downloads per call and row count (labeled laps for dynamics). The final rejection probe is untimed in the report. Keep payloads, identifiers, headers and credentials out of reports.
+
+Elapsed time includes local transport and mocked service overhead. RSS is a post-case workerd process snapshot in MiB, including runtime overhead and previous cases; `null` means no matching process. Neither metric establishes production CPU, peak isolate memory or free-tier suitability. These deterministic runs omit real network latency, concurrency, recording gaps and worst-case file sizes. The richer inputs limit direct comparisons with earlier timings.

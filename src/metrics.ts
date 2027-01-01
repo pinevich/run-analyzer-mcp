@@ -6,11 +6,18 @@ export function dates({ start, end }: DateRange, limit: number) {
   const from = Date.parse(start);
   const n = (Date.parse(end) - from) / day + 1;
   if (!Number.isInteger(n) || n < 1 || n > limit)
-    throw new UserError("Use an inclusive date range of 1 to " + limit + " days.");
+    throw new UserError(
+      `end: Must be on or after start. Request 1 to ${limit} days including both dates.`,
+      "invalid_argument",
+    );
   const days = Array.from({ length: n }, (_, i) =>
     new Date(from + i * day).toISOString().slice(0, 10),
   );
-  if (days[0] !== start || days.at(-1) !== end) throw new UserError("Use valid calendar dates.");
+  if (days[0] !== start || days.at(-1) !== end)
+    throw new UserError(
+      "start/end: Use valid calendar dates in YYYY-MM-DD format.",
+      "invalid_argument",
+    );
   return days;
 }
 export function round(n: number) {

@@ -34,6 +34,7 @@ export class RunAnalyzer {
       splits: api.splits.execute,
       timeline: api.timeline.execute,
       dynamics: api.dynamics.execute,
+      pauses: api.pauses.execute,
     };
     this.training = {
       summary: api.training.execute,
@@ -41,6 +42,7 @@ export class RunAnalyzer {
       performance: api.performance.execute,
       load: api.load.execute,
       zones: () => api.zones.execute({}),
+      threshold: api.threshold.execute,
       vo2Max: api.vo2Max.execute,
     };
     this.recovery = { daily: api.recovery.execute, trends: api.trends.execute };

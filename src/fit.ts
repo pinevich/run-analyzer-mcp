@@ -24,6 +24,10 @@ type Lap = {
   timer_s: number | null;
   distance_m: number | null;
   avg_hr_bpm: number | null;
+  max_hr_bpm?: number | null;
+  avg_power_w?: number | null;
+  start_s?: number | null;
+  end_s?: number | null;
 };
 export type Point = {
   mechanics?: Mechanics;
@@ -58,7 +62,7 @@ type Definition = { global: number; little: boolean; size: number; offsets: Map<
 const fields: Record<number, Record<number, number>> = {
   0: { 0: 0 }, // file_id: type
   18: { 5: 0, 2: 134 }, // session: sport, start
-  19: { 8: 134, 9: 134, 15: 2, 23: 0 },
+  19: { 2: 134, 8: 134, 9: 134, 15: 2, 16: 2, 19: 132, 23: 0 },
   20: {
     2: 132,
     3: 2,
@@ -180,6 +184,10 @@ export function decodeRun(bytes: Uint8Array): Run {
           timer_s: timer === null ? null : timer / 1000,
           distance_m: distance === null ? null : distance / 100,
           avg_hr_bpm: read(15) || null,
+          max_hr_bpm: read(16) || null,
+          avg_power_w: read(19),
+          start_s: read(2),
+          end_s: t,
         });
       }
     }
@@ -205,12 +213,15 @@ export function decodeRun(bytes: Uint8Array): Run {
   }
   valid(files === 1 && sessions === 1 && points.length >= 2);
   const first = points[0]!;
-  timers.sort((a, b) => a.t - b.t);
   const firstStart = timers.find((timer) => timer.running && timer.t <= first.t);
   const origin = start ?? firstStart?.t ?? first.t;
   valid(origin <= first.t && points.at(-1)!.t - origin <= 86400);
   for (const point of points) point.t -= origin;
   for (const timer of timers) timer.t -= origin;
+  for (const lap of labeledLaps) {
+    if (lap.start_s != null) lap.start_s -= origin;
+    if (lap.end_s != null) lap.end_s -= origin;
+  }
   if (first.t > 0) points.unshift({ t: 0, distance: 0, hr: null, cadence: null, altitude: null });
   return { points, timers, ...(labeledLaps.length && { labeledLaps, lapCount }) };
 }

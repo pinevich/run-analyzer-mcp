@@ -101,6 +101,8 @@ try {
     const { tools } = await client.listTools();
     assert.ok(tools.some((t) => t.name === "get_activities"));
     assert.ok(!tools.some((t) => t.name === "get_activity_splits"));
+    assert.ok(!tools.some((t) => t.name === "get_activity_pauses"));
+    assert.ok(tools.some((t) => t.name === "get_running_threshold"));
   } finally {
     await client.close();
   }

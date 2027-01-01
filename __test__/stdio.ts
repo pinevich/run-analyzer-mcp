@@ -9,12 +9,12 @@ import { planningFetch } from "./fixtures/planning.ts";
 const send = process.argv.includes("--planning")
   ? planningFetch()
   : process.argv.includes("--season")
-    ? seasonFetch()
+    ? seasonFetch(process.argv.includes("--feedback"))
     : demoFetch;
 const cache = {};
 serveStdio(() =>
   makeServer(
     () => new GarminPersonalProvider(garmin("synthetic", send, cache), "synthetic demo"),
-    true,
+    !process.argv.includes("--summary-only"),
   ),
 );

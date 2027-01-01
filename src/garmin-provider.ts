@@ -1,4 +1,5 @@
 import type { Get } from "./garmin.ts";
+import { listThreshold } from "./context.ts";
 import {
   UserError,
   activityId,
@@ -12,6 +13,7 @@ import {
 import { dates, pace } from "./metrics.ts";
 import { z } from "zod";
 import { decodeRun } from "./fit.ts";
+import { zoneTimes } from "./zones.ts";
 
 type Row = Record<string, unknown>;
 const localDate = z.iso.date();
@@ -62,10 +64,6 @@ function activity(r: Row) {
     id: identifier(r.activityId),
     sport,
     ...(typeof event === "string" && { race_tag: event === "race" }),
-    ...(!r.summaryDTO &&
-      sport?.includes("running") && {
-        hr_zone_seconds: Array.from({ length: 5 }, (_, i) => num(r[`hrTimeInZone_${i + 1}`])),
-      }),
     start_local: localStart(start),
     distance_m: meters,
     duration_s: seconds,
@@ -96,7 +94,19 @@ export class GarminPersonalProvider implements TrainingDataProvider {
         ? { activityType: "fitness_equipment", activitySubType: filter.sport }
         : filter.sport && { activityType: filter.sport }),
     });
-    const items = rows(result).map(activity);
+    const items = rows(result).map((r) => {
+      const base = activity(r);
+      return {
+        ...base,
+        ...(base.sport?.includes("running") && {
+          ...listThreshold(r),
+          ...zoneTimes(
+            Array.from({ length: 5 }, (_, i) => num(r[`hrTimeInZone_${i + 1}`])),
+            base.duration_s,
+          ),
+        }),
+      };
+    });
     if (items.length > filter.limit)
       throw new UserError("Unexpected Garmin page size. Narrow the date range.");
     return {

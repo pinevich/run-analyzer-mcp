@@ -1,7 +1,7 @@
 import { fixtureFetch, type Sample } from "./demo.ts";
 
 // Fictional Monday–Sunday weeks, 17 August through 8 November 2026. No network access.
-export function seasonFetch() {
+export function seasonFetch(feedback = false) {
   const activities: Sample[] = [];
   const summaries: Record<string, string | number>[] = [];
   const nights: { calendarDate: string; sleepTimeSeconds: number }[] = [];
@@ -19,6 +19,22 @@ export function seasonFetch() {
         ...(km !== null && { distance: km * 1000 }),
         duration,
         averageHR,
+        // Separate feedback scenario: only the list endpoint supplies zone time.
+        ...(feedback &&
+          i === 83 && {
+            hrTimeInZone_1: 300,
+            hrTimeInZone_2: 1200,
+            hrTimeInZone_3: 4600,
+            hrTimeInZone_4: 375,
+            hrTimeInZone_5: 5,
+          }),
+        ...(feedback &&
+          i === 80 && {
+            lactateThresholdBpm: 166,
+            getlactateThresholdSpeed: 0.4,
+            lactateThresholdHeartRate: 166,
+            lactateThresholdSpeed: 4,
+          }),
         maxHR: averageHR + 15,
         ...(typeKey === "running" && { averageRunCadence: 170, elevationGain: 50 }),
       });
