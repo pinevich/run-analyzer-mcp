@@ -1,6 +1,6 @@
-# Pace — Garmin running analytics
+# Run Analyzer — Garmin running analytics
 
-Pace is a read-only MCP server for one Garmin Connect account. Ask about activities, training volume, sleep and recovery.
+Run Analyzer is an independent, read-only MCP server and TypeScript SDK for one Garmin Connect account. Use your own key for personal, non-commercial analysis of activities, training, sleep and recovery.
 
 - **[Local setup](#local-setup)** — OpenCode, Codex or a desktop client that supports stdio.
 - **[ChatGPT web](#chatgpt-web)** — connect to your own Cloudflare Worker. Your computer can be off.
@@ -9,20 +9,20 @@ Your chat app and model provider can see the health data you request. Keep your 
 
 ## Local setup
 
-Use Node.js 24 or newer. The npm package is **unpublished**. To install the local build, run `npm ci`, `npm pack`, then `npm install -g ./pace-garmin-mcp-0.1.0.tgz`. Run `pace-garmin-mcp --help` to check the installation.
+Use Node.js 24 or newer. For a local build, run `npm ci`, `npm pack`, then `npm install -g ./run-analyzer-mcp-0.1.0.tgz`. Once the official release is available on npm, install with `npm install -g run-analyzer-mcp`. Run `run-analyzer-mcp --help` to check the installation.
 
-Run `pace-garmin-mcp setup` and paste your [Garmin key](https://connect.garmin.com/app/settings/personalApiToken) at the hidden prompt. `pace-garmin-mcp verify` asks before reading one activity. Set your client's stdio command to `pace-garmin-mcp` with no arguments. Add `--fit` only to enable activity file downloads.
+Run `run-analyzer-mcp setup` and paste your [Garmin key](https://connect.garmin.com/app/settings/personalApiToken) at the hidden prompt. `run-analyzer-mcp verify` asks before reading one activity. Set your client's stdio command to `run-analyzer-mcp` with no arguments. Add `--fit` only to enable activity file downloads.
 
 ### Automatic client setup
 
 Install the client CLI first. Choose one command:
 
 ```sh
-pace-garmin-mcp connect codex
-pace-garmin-mcp connect opencode
+run-analyzer-mcp connect codex
+run-analyzer-mcp connect opencode
 ```
 
-Review the paths and confirm. This adds or replaces `pace` for your user. Add `--dry-run` to preview without changes, or `--fit` for activity files. Run `codex mcp list` or `opencode mcp list` to verify. Register again if Node or Pace moves. Use a persistent install, since `npx` cache paths can expire.
+Review the paths and confirm. This adds or replaces `pace` for your user. Add `--dry-run` to preview without changes, or `--fit` for activity files. Run `codex mcp list` or `opencode mcp list` to verify. Register again if Node or Run Analyzer moves. Use a persistent install, since `npx` cache paths can expire.
 
 ### From source
 
@@ -45,15 +45,15 @@ npm run setup
 
 Setup uses macOS Keychain, Windows Credential Manager or Linux Secret Service. Use `setup --replace` to rotate a key or `logout` to remove it. Setup never writes a plaintext key file.
 
-Pace checks `GARMIN_PERSONAL_API_KEY` first, then the OS store, then an existing `~/.config/garmin/connect-personal-api-key` (mode `0600`). On headless machines use a secret manager to inject the environment variable. Logout leaves these other sources intact.
+Run Analyzer checks `GARMIN_PERSONAL_API_KEY` first, then the OS store, then an existing `~/.config/garmin/connect-personal-api-key` (mode `0600`). On headless machines use a secret manager to inject the environment variable. Logout leaves these other sources intact.
 
 To check access, run `npm run verify:live`. It requests one activity and prints only the connection status.
 
-### 2. Add Pace to your client
+### 2. Add Run Analyzer to your client
 
-Choose one option. The client starts Pace automatically.
+Choose one option. The client starts Run Analyzer automatically.
 
-**OpenCode** — run in the repository folder. This registers Pace for the current project.
+**OpenCode** — run in the repository folder. This registers Run Analyzer for the current project.
 
 ```sh
 opencode mcp add pace -- "$(command -v node)" "$PWD/src/stdio.ts"
@@ -79,16 +79,16 @@ Save and restart the client. To try fictional data without a key, use `__test__/
 
 ### 3. Check the connection
 
-Start a new chat, enable `pace` and ask: **“Use Pace to show my latest run, including distance, pace and average heart rate.”** Approve the tool call if prompted.
+Start a new chat, enable `pace` and ask: **“Use Run Analyzer to show my latest run, including distance, pace and average heart rate.”** Approve the tool call if prompted.
 
 ## TypeScript SDK
 
-Install the tarball in your project with `npm install ./pace-garmin-mcp-0.1.0.tgz`. Use ESM in a trusted server process. Supply a key explicitly; the SDK never reads your keychain.
+Install the tarball in your project with `npm install ./run-analyzer-mcp-0.1.0.tgz`. Use ESM in a trusted server process. Supply a key explicitly; the SDK never reads your keychain.
 
 ```ts
-import { Pace } from "pace-garmin-mcp";
+import { RunAnalyzer } from "run-analyzer-mcp";
 
-const pace = new Pace({ apiKey: process.env.GARMIN_PERSONAL_API_KEY! });
+const pace = new RunAnalyzer({ apiKey: process.env.GARMIN_PERSONAL_API_KEY! });
 const page = await pace.activities.list({ sport: "running", limit: 10 });
 const latest = page.data.items[0];
 if (latest) {
@@ -97,14 +97,14 @@ if (latest) {
 }
 ```
 
-`activities` also offers `workout`, plus `splits`, `timeline` and `dynamics` with `enableFit: true`. Use `training.summary`, `profile`, `performance`, `load`, `vo2Max` and `recovery.daily` or `trends` with `{ start, end }` in `YYYY-MM-DD` format. `training.zones()` reads current settings. All methods return `{ source, data, partial, warnings }`. Catch `PaceError` for `code` and optional `retryAfter` in seconds. Reuse one instance per account.
+`activities` also offers `workout`, plus `splits`, `timeline` and `dynamics` with `enableFit: true`. Use `training.summary`, `profile`, `performance`, `load`, `vo2Max` and `recovery.daily` or `trends` with `{ start, end }` in `YYYY-MM-DD` format. `training.zones()` reads current settings. All methods return `{ source, data, partial, warnings }`. Catch `RunAnalyzerError` for `code` and optional `retryAfter` in seconds. Reuse one instance per account.
 
 ## ChatGPT web
 
-With Pace and Wrangler 4 installed, choose an unused Worker name and numeric rate limit namespace. Preview locally:
+With Run Analyzer and Wrangler 4 installed, choose an unused Worker name and numeric rate limit namespace. Preview locally:
 
 ```sh
-pace-garmin-mcp deploy --name my-pace --namespace 123456 --dry-run
+run-analyzer-mcp deploy --name my-pace --namespace 123456 --dry-run
 ```
 
 To publish your personal Worker, run `wrangler login`, repeat the command without `--dry-run` and confirm the account and name. The guide prints the next steps. It never uploads your Garmin key. Complete steps 3–5 of the Cloudflare guide.
@@ -159,7 +159,7 @@ For local use, add `--fit` after `src/stdio.ts` as a separate argument, then res
 
 `speed_cv_pct` is the population standard deviation of speed divided by its mean, as a percentage across complete active windows (60 seconds or longer to stay within 360). `efficiency_loss_pct` measures the percentage decline in metres per heartbeat from first to second half. It requires ≥30 minutes, timer evidence, no pauses, continuous distance, HR and elevation, ≤20 m combined ascent/descent per km in each half, speed variation ≤5%, and no labeled interval, rest or recovery. These filters cannot establish the cause of drift.
 
-Each call downloads the full activity archive, which can contain GPS data. Pace processes it in memory and returns only derived metrics. Pace excludes pauses from split times when timer events are available. Gaps over 30 active seconds are excluded from sensor averages.
+Each call downloads the full activity archive, which can contain GPS data. Run Analyzer processes it in memory and returns only derived metrics. Run Analyzer excludes pauses from split times when timer events are available. Gaps over 30 active seconds are excluded from sensor averages.
 
 ## Troubleshooting
 

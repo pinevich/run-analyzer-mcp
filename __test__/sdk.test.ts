@@ -1,19 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Pace, PaceError } from "../src/sdk.ts";
+import { RunAnalyzer, RunAnalyzerError } from "../src/sdk.ts";
 import { demoFetch } from "./fixtures/demo.ts";
 
 test("SDK validates requests and requires FIT consent before any network access", async () => {
   let calls = 0;
-  const pace = new Pace({
+  const pace = new RunAnalyzer({
     apiKey: "synthetic",
     fetch: async () => {
       calls++;
       throw Error("private");
     },
   });
-  await assert.rejects(pace.activities.list({ limit: 41 }), PaceError);
-  await assert.rejects(pace.activities.details({ id: "../x" }), PaceError);
+  await assert.rejects(pace.activities.list({ limit: 41 }), RunAnalyzerError);
+  await assert.rejects(pace.activities.details({ id: "../x" }), RunAnalyzerError);
   await assert.rejects(pace.activities.splits({ id: "103" }), { code: "disabled" });
   assert.equal(calls, 0);
   assert.doesNotMatch(JSON.stringify(pace), /synthetic/);
@@ -21,7 +21,7 @@ test("SDK validates requests and requires FIT consent before any network access"
 
 test("SDK uses one account cache, preserves warnings and supports optional FIT", async () => {
   let tokens = 0;
-  const pace = new Pace({
+  const pace = new RunAnalyzer({
     apiKey: "synthetic",
     enableFit: true,
     fetch: (url, init) => {

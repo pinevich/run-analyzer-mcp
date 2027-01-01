@@ -3,9 +3,10 @@ import { GarminPersonalProvider } from "./garmin-provider.ts";
 import { operations } from "./operations.ts";
 import { UserError } from "./provider.ts";
 
-export { UserError as PaceError };
+export { UserError as RunAnalyzerError, UserError as PaceError, RunAnalyzer as Pace };
+export type PaceOptions = RunAnalyzerOptions;
 
-export interface PaceOptions {
+export interface RunAnalyzerOptions {
   apiKey: string;
   enableFit?: boolean;
   /** Trusted transport only: receives the key during token exchange. */
@@ -13,12 +14,12 @@ export interface PaceOptions {
 }
 
 /** One account per instance. Credentials and token cache stay in memory. */
-export class Pace {
+export class RunAnalyzer {
   readonly activities;
   readonly training;
   readonly recovery;
 
-  constructor({ apiKey, enableFit = false, fetch: request = fetch }: PaceOptions) {
+  constructor({ apiKey, enableFit = false, fetch: request = fetch }: RunAnalyzerOptions) {
     if (typeof apiKey !== "string" || !apiKey || /\s/.test(apiKey))
       throw new UserError("Expected a Garmin Personal API key.");
     const cache = {};
