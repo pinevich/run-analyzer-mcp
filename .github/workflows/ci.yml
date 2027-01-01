@@ -30,7 +30,6 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: node --test __test__/connect.test.ts __test__/setup.test.ts
       - if: runner.os == 'Linux'
         name: Exercise Secret Service in an isolated session
         run: |
@@ -45,6 +44,7 @@ jobs:
           '
       - if: runner.os != 'Linux'
         run: npm run check:credentials
+      - run: node --test __test__/connect.test.ts __test__/setup.test.ts
 
   check:
     name: Node 24 and workerd

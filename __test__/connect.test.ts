@@ -7,9 +7,12 @@ import { connect, registration } from "../src/cli/connect.ts";
 
 test("client launchers handle spaces and omit Garmin credentials", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "run analyzer "));
-  const original = process.env;
+  const originalPath = process.env.PATH!;
+  const originalKey = process.env.GARMIN_PERSONAL_API_KEY;
   t.after(() => {
-    process.env = original;
+    process.env.PATH = originalPath;
+    if (originalKey === undefined) delete process.env.GARMIN_PERSONAL_API_KEY;
+    else process.env.GARMIN_PERSONAL_API_KEY = originalKey;
     rmSync(dir, { recursive: true, force: true });
   });
   const windows = process.platform === "win32";
@@ -23,9 +26,9 @@ test("client launchers handle spaces and omit Garmin credentials", async (t) => 
     require("node:fs").writeFileSync(${JSON.stringify(output)}, JSON.stringify(process.argv.slice(2)));
   `,
   );
-  const env = { ...original };
-  for (const key of Object.keys(env)) if (key.toUpperCase() === "PATH") delete env[key];
-  process.env = { ...env, PATH: dir, GARMIN_PERSONAL_API_KEY: "synthetic" };
+  // Preserve Windows' case-insensitive ComSpec lookup and access to cmd.exe.
+  process.env.PATH = windows ? `${dir};${join(process.env.SystemRoot!, "System32")}` : dir;
+  process.env.GARMIN_PERSONAL_API_KEY = "synthetic";
   for (const client of ["codex", "opencode"]) {
     writeFileSync(
       join(dir, client + (windows ? ".cmd" : "")),
