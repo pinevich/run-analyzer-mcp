@@ -18,7 +18,9 @@ For Armenian, use informal Eastern Armenian (դու). Keep commands and app name
 4. Hover each feature row. Its background stays transparent. Tab to check the focus outline. Open all three illustrations. Up to 720px, swipe down to close the bottom drawer. Wider screens use a centered dialog. Arrow keys change weeks and Escape returns focus to the illustration.
 5. Check links, illustrations, social preview and sitemap under the repository path. Stop the preview with `npm run preview -- stop`.
 
-Measure load CLS with a cold cache and delayed fonts. Also compare positions after input: the browser excludes recent clicks from CLS. Switching modes or apps should keep the copy button and Privacy in place. Check prompt previews, week controls, touch labels and reduced motion.
+Delay font requests by 550ms on the first visit, then reload twice without throttling. Compare text positions and line breaks across visits as well as load CLS. The production stylesheet includes the four Latin Figtree weights so they are ready for first paint.
+
+Also compare positions after input: the browser excludes recent clicks from CLS. Switching modes or apps should keep the copy button and Privacy in place. Check prompt previews, week controls, touch labels and reduced motion.
 
 The homepage uses the saved language, then the browser language, then English. Direct links work with browser storage disabled.
 
