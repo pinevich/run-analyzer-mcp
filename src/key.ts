@@ -5,10 +5,10 @@ import type { Entry } from "@napi-rs/keyring";
 
 export class CliError extends Error {}
 type Store = Pick<Entry, "getPassword" | "setPassword" | "deletePassword">;
-export async function keyring(): Promise<Store> {
+export async function keyring(service = "pace-garmin-mcp"): Promise<Store> {
   const { Entry } = await import("@napi-rs/keyring");
   // Preserve access to keys saved by the original local builds.
-  return new Entry("pace-garmin-mcp", "personal-api", { linux: { store: "secret-service" } });
+  return new Entry(service, "personal-api", { linux: { store: "secret-service" } });
 }
 
 export function saveKey(store: Store, key: string, replace: boolean) {
@@ -16,6 +16,12 @@ export function saveKey(store: Store, key: string, replace: boolean) {
   if (!replace && store.getPassword())
     throw new CliError("A key exists. Use setup --replace to rotate it.");
   store.setPassword(key);
+  if (store.getPassword() !== key) throw new CliError("Could not verify the stored key.");
+}
+
+export function removeKey(store: Store) {
+  store.deletePassword();
+  if (store.getPassword() !== null) throw new CliError("Could not remove the stored key.");
 }
 
 export function legacyKey(home: string) {

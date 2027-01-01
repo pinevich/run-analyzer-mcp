@@ -3,7 +3,17 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { legacyKey, saveKey } from "../src/key.ts";
+import { legacyKey, removeKey, saveKey } from "../src/key.ts";
+
+test("setup and logout detect silent credential store failures", () => {
+  const store = {
+    getPassword: () => "synthetic-original",
+    setPassword: () => {},
+    deletePassword: () => false,
+  };
+  assert.throws(() => saveKey(store, "synthetic-new", true), /verify the stored key/);
+  assert.throws(() => removeKey(store), /remove the stored key/);
+});
 
 test("credential setup requires an explicit rotation and never accepts whitespace", () => {
   let value: string | null = null;

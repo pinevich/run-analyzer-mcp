@@ -4,8 +4,7 @@ The repository is private. An npm release makes the packaged code, declarations,
 
 ## Before the first release
 
-- Review the [Garmin FAQ](https://developer.garmin.com/gc-developer-program/personal/personal-faq/) and current Supplemental Terms for Personal API Access in Garmin Connect. Confirm public distribution of this independent client. Each installation uses one person's own key for personal, non-commercial use.
-- Verify setup, rotation, logout and client launch on supported platforms with disposable credentials. Check Windows command shims and Linux Secret Service. Do not run `verify` with a test key.
+- Check the PR's native credential jobs on macOS, Windows and Linux. `npm run check:credentials` exercises a disposable entry on a machine with an unlocked credential store. Never run `verify` with a test key.
 - Check `npm view run-analyzer-mcp name --registry=https://registry.npmjs.org/`. A 404 does not reserve the name. Stop if another publisher owns it.
 
 ## Prepare a release

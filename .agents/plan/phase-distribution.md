@@ -11,4 +11,6 @@ The owner requested one npm package in four sequential changes. This track keeps
 
 - [x] Rename the provisional package, binary and MCP identity to `run-analyzer-mcp` at the owner's request. Use `RunAnalyzer` in the SDK. Retain `Pace` aliases, the credential service, client entry `pace` and existing Worker name for compatibility.
 - [x] `feat/run-analyzer-release`: `npm run release:check` passed on Node 24 with synthetic data. The 0.1.0 tarball passed clean installation, SDK compilation, CLI discovery, Worker dry run and npm publication dry run. Production audit: zero known vulnerabilities.
-- [ ] Follow [RELEASING.md](../../RELEASING.md): review terms and public contents, verify native storage and client launchers, confirm name availability and authenticate the publisher. The initial registry lookup returned 404 and `npm whoami` returned `ENEEDAUTH`. Publishing requires explicit approval.
+- [x] Remove distribution review from the release checklist at the owner's request. Keep the personal-use notice in the README.
+- [ ] Verify disposable entries on macOS Keychain, Windows Credential Manager and Linux Secret Service, including cross-process reads. Use `cross-spawn` for Windows npm shims and test both client launchers without changing real client configuration.
+- [ ] Follow [RELEASING.md](../../RELEASING.md): review public contents, confirm name availability and check publisher identity before releasing. Publishing requires explicit approval.

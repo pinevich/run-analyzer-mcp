@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import spawn from "cross-spawn";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,7 +13,7 @@ function wrangler(args: string[], cwd: string) {
     WRANGLER_SEND_METRICS: "false",
   };
   delete env.GARMIN_PERSONAL_API_KEY;
-  const child = spawnSync("wrangler", args, { cwd, env, stdio: "inherit" });
+  const child = spawn.sync("wrangler", args, { cwd, env, stdio: "inherit" });
   if (child.error) throw new CliError("Install Wrangler 4 on PATH, then retry.");
   if (child.status !== 0) throw new CliError("Wrangler failed. Check the output above.");
 }
