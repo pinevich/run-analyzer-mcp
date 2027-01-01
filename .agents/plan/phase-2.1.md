@@ -1,5 +1,7 @@
 # Phase 2.1 — Resilience
 
+- [x] [FIT error checks](2027-01-01-fit-timeouts.md): verify upstream HTTP 504, local timeout and input validation separately on both FIT reads. Keep the existing retry limits.
+
 ## November long-run follow-up
 
 [Results](2027-01-01-long-run.md). The README and contributor instructions now require plain-language docs in the same PR so retry and paging guidance stays current.

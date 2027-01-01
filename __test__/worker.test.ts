@@ -219,6 +219,47 @@ test("signed owner can discover and call the same tools over streamable HTTP", a
   }
 });
 
+test("FIT download 504s stay unavailable on the MCP wire, distinct from invalid IDs", async () => {
+  const owner = await sign("me@example.com");
+  for (const name of ["get_activity_splits", "get_running_dynamics"]) {
+    let reads = 0;
+    const app = buildWorker(keys, async (url, init) => {
+      if (init.method === "POST") return demoFetch(url, init);
+      reads++;
+      return new Response("private-upstream", { status: 504 });
+    });
+    const settings = { ...env, ENABLE_FIT: "true" };
+    for (const [id, code] of [
+      ["bad", "invalid_argument"],
+      ["103", "unavailable"],
+    ] as const) {
+      const response = await app.fetch(
+        req(owner, {}, "tools/call", { name, arguments: { id } }),
+        settings,
+      );
+      assert.equal(response.status, 200);
+      const wire = await response.text();
+      const payload = wire
+        .split("\n")
+        .find((line) => line.startsWith("data:"))
+        ?.slice(5);
+      assert.ok(payload);
+      const envelope = JSON.parse(payload);
+      assert.equal(envelope.error, undefined);
+      const { isError, structuredContent, content } = envelope.result;
+      assert.equal(isError, true);
+      assert.equal(structuredContent.error.code, code);
+      assert.deepEqual(JSON.parse(content[0].text), structuredContent);
+      assert.doesNotMatch(wire, /private-upstream|demo-token/);
+      if (code === "unavailable") {
+        assert.match(structuredContent.error.message, /HTTP 504/);
+        assert.doesNotMatch(wire, /invalid_argument/i);
+        assert.equal(reads, 2);
+      } else assert.equal(reads, 0);
+    }
+  }
+});
+
 test("monthly activity requests distinguish date range and page size before Garmin reads", async () => {
   let calls = 0;
   const app = buildWorker(keys, async (url, init) => {
