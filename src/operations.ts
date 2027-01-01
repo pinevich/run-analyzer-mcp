@@ -1,0 +1,260 @@
+import { z } from "zod";
+import {
+  UserError,
+  activityId,
+  warningSchema,
+  type Warn,
+  type TrainingDataProvider,
+  pageSchema,
+  detailSchema,
+  recoverySchema,
+  zonesSchema,
+  vo2Schema,
+  workoutSchema,
+} from "./provider.ts";
+import { dates, trends } from "./metrics.ts";
+import {
+  running,
+  profile,
+  profileSchema,
+  performance,
+  performanceSchema,
+  load,
+  loadSchema,
+} from "./planning.ts";
+import { recovery, training, warnMissing } from "./analytics.ts";
+import {
+  splits,
+  splitsSchema,
+  timeline,
+  timelineSchema,
+  dynamics,
+  dynamicsSchema,
+} from "./dynamics.ts";
+
+const date = z.iso.date().describe("Garmin local calendar date, YYYY-MM-DD.");
+const range = z.strictObject({ start: date, end: date });
+const weekly = range.extend({
+  alignment: z
+    .enum(["start", "monday"])
+    .default("start")
+    .describe(
+      "Start-based blocks or Monday–Sunday weeks clipped to the requested range. Compare seven-day blocks only; end on a completed day.",
+    ),
+});
+const sport = z
+  .string()
+  .regex(/^[a-z][a-z0-9_]{0,63}$/)
+  .describe("Garmin parent activity type, such as running or cycling, or strength_training.");
+const listQuery = z.strictObject({
+  start: date.optional(),
+  end: date.optional(),
+  sport: sport.optional(),
+  offset: z
+    .int()
+    .min(0)
+    .max(100000)
+    .default(0)
+    .describe("Zero-based offset; reuse next_offset with identical filters."),
+  limit: z.int().min(1).max(40).default(10).describe("Activities per page (1–40, default 10)."),
+});
+const output = <T extends z.ZodType>(data: T) =>
+  z.strictObject({
+    source: z.string(),
+    data,
+    partial: z
+      .boolean()
+      .describe(
+        "Some readings or sources were unavailable. Check warnings before interpreting results.",
+      ),
+    warnings: z.array(warningSchema),
+  });
+const period = range.extend({
+  calendar_days: z
+    .int()
+    .min(1)
+    .max(7)
+    .describe("Requested days in this block; device coverage is unknown."),
+});
+const reading = z.number().nonnegative().nullable();
+const mean = z.strictObject({ mean: reading, days: z.int().min(0).max(7) });
+const outputs = {
+  list: output(pageSchema),
+  detail: output(detailSchema),
+  training: output(
+    z.strictObject({
+      sport: z.string(),
+      periods: z.array(
+        period.extend({
+          sessions: z.int(),
+          distance_km: reading,
+          duration_s: reading,
+          pace_s_per_km: reading,
+          days_with_sessions: z.int(),
+        }),
+      ),
+    }),
+  ),
+  recovery: output(z.array(recoverySchema)),
+  trends: output(
+    z.strictObject({
+      periods: z.array(
+        period.extend({
+          hrv_ms: mean,
+          sleep_minutes: mean,
+          resting_hr_bpm: mean.describe(
+            "Garmin may substitute the daily minimum when resting heart rate is unavailable.",
+          ),
+          stress_avg: mean,
+          sleep_score: mean,
+          hrv_7d_ms: mean.describe(
+            "Mean of Garmin rolling seven-day HRV readings, not independent nights.",
+          ),
+          steps: mean,
+          battery_low: mean,
+          battery_high: mean,
+        }),
+      ),
+    }),
+  ),
+};
+const detailQuery = z.strictObject({
+  id: activityId.describe("Exact string ID from get_activities."),
+});
+const trainingQuery = weekly.extend({ sport: sport.default("running") });
+
+function operation<I extends z.ZodType, O extends z.ZodType>(
+  inputSchema: I,
+  outputSchema: O,
+  read: (args: z.output<I>) => Promise<unknown>,
+) {
+  return {
+    inputSchema,
+    outputSchema,
+    async execute(input: z.input<I>): Promise<z.output<O>> {
+      const parsed = inputSchema.safeParse(input);
+      if (!parsed.success) throw new UserError("Invalid request parameters.");
+      try {
+        return outputSchema.parse(await read(parsed.data));
+      } catch (error) {
+        if (error instanceof UserError) throw error;
+        throw new UserError("Unexpected response. Check the integration.", "unexpected");
+      }
+    },
+  };
+}
+export function operations(createProvider: () => TrainingDataProvider, enableFit: boolean) {
+  async function result<T>(read: (provider: TrainingDataProvider, warn: Warn) => Promise<T>) {
+    const provider = createProvider();
+    const warnings: z.infer<typeof warningSchema>[] = [];
+    const data = await read(provider, (w) => warnings.push(w));
+    const output = { source: provider.source, data, partial: warnings.length > 0, warnings };
+    return output;
+  }
+  async function run(provider: TrainingDataProvider, id: string) {
+    if (!enableFit || !provider.getRun)
+      throw new UserError("Activity files are unavailable.", "disabled");
+    return provider.getRun(id);
+  }
+  return {
+    list: operation(listQuery, outputs.list, (args) =>
+      result(async (provider, warn) => {
+        if (args.start && args.end) dates({ start: args.start, end: args.end }, 366);
+        const page = await provider.listActivities(args);
+        if (page.next_offset !== null && page.next_offset > 100000)
+          throw new UserError("Pagination limit reached. Narrow the date range.");
+        warnMissing(page.items, "activity", warn);
+        return page;
+      }),
+    ),
+    details: operation(detailQuery, outputs.detail, ({ id }) =>
+      result(async (provider, warn) => {
+        const activity = await provider.getActivity(id);
+        const { avg_running_cadence_spm, ...common } = activity;
+        warnMissing(
+          [activity.sport?.includes("running") ? { ...common, avg_running_cadence_spm } : common],
+          "activity",
+          warn,
+        );
+        return activity;
+      }),
+    ),
+    training: operation(trainingQuery, outputs.training, (args) =>
+      result((provider, warn) => training(provider, args, warn)),
+    ),
+    recovery: operation(range, outputs.recovery, (args) =>
+      result((provider, warn) => recovery(provider, args, warn)),
+    ),
+    trends: operation(weekly, outputs.trends, ({ alignment, ...args }) =>
+      result(async (provider, warn) => trends(await recovery(provider, args, warn), alignment)),
+    ),
+    profile: operation(range, output(profileSchema), (args) =>
+      result(async (p, warn) => profile(await running(p, args, warn))),
+    ),
+    performance: operation(range, output(performanceSchema), (args) =>
+      result(async (p, warn) => performance(await running(p, args, warn), warn)),
+    ),
+    load: operation(
+      range.extend({
+        include_recovery: z
+          .boolean()
+          .default(false)
+          .describe("Also read daily health data. Requires 14+ days."),
+      }),
+      output(loadSchema),
+      (args) => result((p, warn) => load(p, args, warn)),
+    ),
+    zones: operation(z.strictObject({}), output(z.array(zonesSchema)), () =>
+      result(async (p, warn) => {
+        if (!p.getZones) throw new UserError("Zone settings unavailable.", "disabled");
+        const settings = await p.getZones();
+        warnMissing(
+          settings.map(({ floors_bpm, method }) => ({ floors_bpm, method })),
+          "daily",
+          warn,
+        );
+        return settings;
+      }),
+    ),
+    vo2Max: operation(range, output(z.array(vo2Schema)), (args) =>
+      result(async (p, warn) => {
+        if (!p.getVO2) throw new UserError("VO2 max unavailable.", "disabled");
+        const values = await p.getVO2(args);
+        warnMissing(values, "daily", warn);
+        return values;
+      }),
+    ),
+    workout: operation(detailQuery, output(z.array(workoutSchema)), ({ id }) =>
+      result(async (p, warn) => {
+        if (!p.getWorkout) throw new UserError("Workout structure unavailable.", "disabled");
+        const entries = await p.getWorkout(id);
+        warnMissing(entries, "activity", warn);
+        return entries;
+      }),
+    ),
+    dynamics: operation(detailQuery, output(dynamicsSchema), ({ id }) =>
+      result(async (p, warn) => dynamics(await run(p, id), warn)),
+    ),
+    splits: operation(detailQuery, output(splitsSchema), ({ id }) =>
+      result(async (p, warn) => splits(await run(p, id), warn)),
+    ),
+    timeline: operation(
+      detailQuery.extend({
+        interval_seconds: z.int().min(10).max(60).default(30),
+        start_s: z.int().min(0).max(86399).optional(),
+        end_s: z.int().min(1).max(86400).optional(),
+      }),
+      output(timelineSchema),
+      ({ id, ...query }) =>
+        result(async (p, warn) => {
+          const start = query.start_s ?? 0;
+          if (
+            query.end_s !== undefined &&
+            (query.end_s <= start || query.end_s - start > 360 * query.interval_seconds)
+          )
+            throw new UserError("Use a positive time range of up to 360 windows.");
+          return timeline(await run(p, id), query, warn);
+        }),
+    ),
+  };
+}
