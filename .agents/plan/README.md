@@ -7,13 +7,13 @@ Decision: 1 January 2027. Each phase is a separately authorized step.
 | [1 — Stateless personal MVP](phase-1.md) | Complete locally; shared validation and test helpers verified with 55 tests |
 | [1.5 — Local validation](phase-1.5.md) | Local acceptance passed: GPT-6.2 Sol 30/30; 32 automated tests passed |
 | [2 — Private ChatGPT pilot](phase-2.md) | Run Analyzer connected; local Garmin read passed, live ChatGPT read pending |
-| [2.1 — Resilience](phase-2.1.md) | Garmin list validation verified locally; deployment of these changes pending |
+| [2.1 — Resilience](phase-2.1.md) | Deployed `4f3e9e1` with 11 default tools; Access challenge verified |
 | [2.2 — Activity splits and timeline](phase-2.2.md) | Kept bounded readers after ZIP and FIT trials; prior Sol routing 30/30 on each set, Apple 26/30; remote enablement pending |
 | [2.3 — Coverage and weeks](phase-2.3.md) | 58 synthetic tests and Worker passed |
 | [2.4 — Running profile and comparisons](phase-2.4.md) | Implemented with synthetic season coverage |
 | [2.5 — Load and baselines](phase-2.5.md) | Implemented with optional recovery |
 | [2.6 — Running dynamics](phase-2.6.md) | 61 tests passed; FIT remains opt-in |
-| [2.7 — Garmin capabilities](phase-2.7.md) | Public contracts and 62 tests passed; live verification pending |
+| [2.7 — Garmin capabilities](phase-2.7.md) | Deployed with 11 default tools; live Garmin verification pending |
 | [2.8 — Planning evaluation](phase-2.8.md) | Eight scripted scenarios passed; 71 total tests |
 | [Distribution 2.3–2.6](phase-distribution.md) | Package and client setup verified; guided deployment next |
 | [3 — Shared plugin and D1](phase-3.md) | Pending program approval and authorization |
