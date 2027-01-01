@@ -16,6 +16,7 @@ Complete locally with synthetic data. [Plan index](README.md) · [Next: local va
 
 - Move [native credentials](../../.github/workflows/credentials.yml) to a separate workflow for PRs targeting `main`. Pushes keep the full Node and Worker checks without a skipped matrix. Only Linux needs development dependencies for the onboarding client.
 - [x] Filter native checks by CLI, key storage, runtime, package and test inputs so website and documentation PRs avoid macOS queues. Keep three parallel runners for real OS stores. The workflow pin change also exercises npm 0.2.2 on Linux.
+- [x] Advance the Linux onboarding pin to npm 0.2.3 after the homepage release.
 
 See the [cleanup results](2027-01-01-reader-experiments.md#changes-merged-into-main).
 
