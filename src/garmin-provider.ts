@@ -81,14 +81,17 @@ export class GarminPersonalProvider implements TrainingDataProvider {
   readonly source: string;
   private readonly get: Get;
   private readonly runs: RunCache | undefined;
+  private readonly onLookup: ((hit: boolean) => void) | undefined;
   constructor(
     get: Get,
     source: "Garmin Connect" | "synthetic demo" = "Garmin Connect",
     runs?: RunCache,
+    onLookup?: (hit: boolean) => void,
   ) {
     this.get = get;
     this.source = source;
     this.runs = runs;
+    this.onLookup = onLookup;
   }
   async listActivities(filter: ActivityQuery) {
     const result = await this.get("/activitylist-service/activities/search/activities", {
@@ -124,7 +127,11 @@ export class GarminPersonalProvider implements TrainingDataProvider {
   async getRun(id: string) {
     const key = identifier(id);
     const cached = this.runs?.entry;
-    if (cached?.id === key && Date.now() < cached.expires) return cached.run;
+    if (cached?.id === key && Date.now() < cached.expires) {
+      this.onLookup?.(true);
+      return cached.run;
+    }
+    if (this.runs) this.onLookup?.(false);
     if (this.runs) delete this.runs.entry;
     const bytes = await this.get("/download-service/files/activity/" + key);
     if (!(bytes instanceof Uint8Array))

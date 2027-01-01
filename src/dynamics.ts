@@ -218,6 +218,7 @@ function aggregate(run: Run, warn: Warn, query?: WindowQuery, includeAltitude = 
   const buckets = Array.from({ length: count }, bucket);
   const issues = new Set<string>();
   let adjusted = !!axis?.excluded;
+  const usesDistance = requested(query, "distance") || requested(query, "pace");
   if (query?.end_s !== undefined && query.end_s > last.t)
     issues.add("The requested range extends beyond the final recorded sample.");
   if (issue) issues.add(`${issue} Elapsed time is used as timer time.`);
@@ -246,7 +247,7 @@ function aggregate(run: Run, warn: Warn, query?: WindowQuery, includeAltitude = 
     const reset = a.distance !== null && b.distance !== null && b.distance < a.distance;
     const delta = d0 === null || d1 === null || reset ? null : d1 - d0;
     if (!active) {
-      if (query && delta && a.t < end && b.t > start) adjusted = true;
+      if (query && usesDistance && delta && a.t < end && b.t > start) adjusted = true;
       continue;
     }
     const gap = active > 30;
@@ -275,8 +276,7 @@ function aggregate(run: Run, warn: Warn, query?: WindowQuery, includeAltitude = 
         out.timer += seconds;
         if (delta === null || (gap && query)) {
           out.unknown = true;
-          if (requested(query, "distance") || requested(query, "pace"))
-            issues.add("Some windows lack reliable distance or pace.");
+          if (usesDistance) issues.add("Some windows lack reliable distance or pace.");
         } else out.distance += speed * seconds;
         if (gap) {
           issues.add("Recording gap over 30 active seconds. Sensor averages exclude gaps.");

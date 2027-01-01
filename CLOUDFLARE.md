@@ -106,4 +106,16 @@ By default each FIT call downloads the full activity file into Worker memory. It
 
 Optional: set `ENABLE_FIT_CACHE` to the string `true` to reuse the last decoded run for 60 seconds in one warm Worker instance. This includes health measurements. The archive and GPS coordinates are never cached. Expired data is discarded on the next authorized POST or when the instance is reclaimed. Concurrent requests and different instances may download separately. Edits or revoked Garmin access may take up to a minute to be reflected. Owner verification and rate limits always apply. Leave unset for fresh reads.
 
+## Live diagnostics
+
+Set `ENABLE_DIAGNOSTICS` to the string `true` to emit one `pace_metrics` event per completed tool call. Open **Workers & Pages → your Worker → Logs → Live** before calling a tool. Search for `pace_metrics`. Or run this from the project directory with your Worker name:
+
+```sh
+npx wrangler tail my-pace --search pace_metrics --format pretty
+```
+
+`cache_hit: 1` means the Worker reused the decoded run. `cache_miss: 1` means it looked but found no usable entry. Both are zero when no cache lookup occurred. `garmin_requests` counts all attempts, including retries. `token_requests` and `fit_requests` are subsets. Compare `garmin_504s`, `token_504s` and `fit_504s` to locate timeouts. `duration_ms` measures Worker time after authorization and quota checks through tool completion.
+
+The project leaves persistent Worker logging off. [Cloudflare live logs](https://developers.cloudflare.com/workers/observability/logs/real-time-logs/) may be sampled and include platform request metadata. Share only the `pace_metrics` line. It contains no IDs, credentials, URLs or health readings.
+
 For updates, review the code and dependency lockfile, run `npm ci` and `npm run check`, then redeploy. Revoke credentials at Garmin and remove the Worker if retiring the service. Remove its Access application after the Worker is offline.

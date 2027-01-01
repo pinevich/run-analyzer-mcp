@@ -47,6 +47,77 @@ function req(
   });
 }
 
+test("opt-in diagnostics count real Garmin attempts and completed lookups without private fields", async (t) => {
+  const events: string[] = [];
+  t.mock.method(console, "log", (...args: unknown[]) => events.push(JSON.stringify(args)));
+  const proof = await sign("me@example.com");
+  const settings = {
+    ...env,
+    ENABLE_FIT: "true",
+    ENABLE_FIT_CACHE: "true",
+    ENABLE_DIAGNOSTICS: "true",
+  };
+  let mode = "ok";
+  const app = buildWorker(keys, async (url, init) => {
+    if (mode === "token" || (mode === "file" && init.method === "GET"))
+      return new Response("private-upstream", { status: 504 });
+    return demoFetch(url, init);
+  });
+  async function call(id: string, e = settings, owner = proof) {
+    const response = await app.fetch(
+      req(owner, {}, "tools/call", {
+        name: "get_activity_timeline",
+        arguments: { id, fields: ["hr"] },
+      }),
+      e,
+    );
+    const text = await response.text();
+    assert.doesNotMatch(text, /pace_metrics/);
+    return text;
+  }
+  await call("103", { ...settings, ENABLE_DIAGNOSTICS: "false" });
+  await call("103", settings, await sign("other@example.com"));
+  assert.equal(events.length, 0);
+  await call("103");
+  mode = "file";
+  await call("103");
+  assert.match(await call("101"), /unavailable/);
+  mode = "token";
+  assert.match(await call("103", { ...settings }), /unavailable/);
+  assert.equal(events.length, 4);
+  const zero = {
+    event: "pace_metrics",
+    cache_hit: 0,
+    cache_miss: 0,
+    garmin_requests: 0,
+    token_requests: 0,
+    fit_requests: 0,
+    garmin_504s: 0,
+    token_504s: 0,
+    fit_504s: 0,
+  };
+  const stats = events.map((line) => {
+    const args = JSON.parse(line);
+    assert.equal(args.length, 1);
+    const { duration_ms, ...data } = JSON.parse(args[0]);
+    assert.ok(Number.isInteger(duration_ms) && duration_ms >= 0);
+    return data;
+  });
+  assert.deepEqual(stats, [
+    { ...zero, cache_miss: 1, garmin_requests: 2, token_requests: 1, fit_requests: 1 },
+    { ...zero, cache_hit: 1 },
+    { ...zero, cache_miss: 1, garmin_requests: 2, fit_requests: 2, fit_504s: 2, garmin_504s: 2 },
+    {
+      ...zero,
+      cache_miss: 1,
+      garmin_requests: 1,
+      token_requests: 1,
+      token_504s: 1,
+      garmin_504s: 1,
+    },
+  ]);
+});
+
 test("FIT reuse is opt-in, short lived, owner protected and scoped to one installation and key", async (t) => {
   const proof = await sign("me@example.com");
   const other = await sign("other@example.com");
