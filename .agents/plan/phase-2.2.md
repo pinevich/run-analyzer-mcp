@@ -19,6 +19,8 @@ Summary data cannot show how pace and heart rate change within a run. Two option
 
 ## Acceptance
 
+See [FIT, ZIP and Garmin SDK decisions](2027-01-01-reader-experiments.md#reader-trials).
+
 - [x] Add ZIP regression tests for local header mismatches, unaccounted bytes, valid data descriptors and incorrect descriptor CRCs. Retain the single-member reader after the [replacement trials](../../__test__/eval/FIT-EVAL.md#reader-experiments).
 
 - [x] PR #1 review: when session start is missing, use the first timer start at or before the first record to preserve elapsed time. Compute peak HR from the same active interval readings as mean HR so a split cannot report a lower peak than mean. Node 24 checks passed with 54 synthetic tests, including delayed first samples, split boundaries and pauses. The routing scores below predate the updated tool descriptions.

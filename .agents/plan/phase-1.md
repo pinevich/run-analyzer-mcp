@@ -14,6 +14,8 @@ Complete locally with synthetic data. [Plan index](README.md) · [Next: local va
 
 ## Adjustments and research
 
+See the [cleanup results](2027-01-01-reader-experiments.md#changes-merged-into-main).
+
 - [x] Simplify shared code: use Fetch JSON parsing, one Garmin activity ID schema, Zod local timestamp validation, shared pace and rounding functions, and common synthetic Worker requests. Reject impossible clock readings while preserving the local date. Node 24 checks passed with 55 tests.
 
 - [x] PR #1 review: map `strength_training` to Garmin's `fitness_equipment` parent and `activitySubType` filter. Use the activity IDs already needed for deduplication to stop repeated pages early. Explain Garmin's possible daily-minimum fallback in both resting HR tool descriptions and schemas.

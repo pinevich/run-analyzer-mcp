@@ -14,3 +14,7 @@ Decision: 1 January 2027. Each phase is a separately authorized step.
 Preserve MIT and independent personal installations. Use Hono for HTTP policies and routing on workerd, native MCP SDK Fetch handling, and Node 24/npm for development and stdio. Keep calculations deterministic with Memory disabled. Pace has no model calls, conversation storage, separate chat UI or PWA.
 
 The plan is split by phase so verification and decisions stay with the work they affect. Follow [AGENTS.md](../../AGENTS.md) when changing it.
+
+## Experiment results
+
+- [2027-01-01 — Code cleanup and reader replacements](2027-01-01-reader-experiments.md): three changes merged, two prototypes rejected, Garmin SDK evaluation blocked.
