@@ -13,7 +13,7 @@ Open `/run-analyzer-mcp/` on the printed local address. `npm run check` checks s
 
 Edit all translations together in `src/messages.ts`. Keep `src/examples.ts` fictional and check it against `src/server.ts` in the repository root. Astro renders React 19 and Astryx at build time. Only the language selector hydrates. The chart uses native radios and SVG. A small script copies commands. Use `npm run astryx -- component Selector` for API details.
 
-Check every language at 320px and on desktop. Confirm full names in the selector and menu. Use arrow keys to change charts, copy each command and the JSON, and switch languages from `#setup`. Check the icon, social preview and sitemap under the repository path.
+Check every language at 320px and on desktop. Confirm full names in the selector and menu. Use arrow keys to change charts, open each illustrated example, and copy each command and the JSON. Switch languages from `#setup` and `#privacy`: the new page should start at the top without a fragment. Check the icon, social preview and sitemap under the repository path.
 
 The 10K example uses 12 weeks of synthetic mileage. The chat assistant suggests a week of running. Run Analyzer reads the history and cannot write workouts to Garmin. Check that switching charts keeps the next section in place and that reduced motion disables chart animation.
 

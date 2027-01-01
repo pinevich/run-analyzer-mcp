@@ -23,7 +23,6 @@ export default function Language({ lang: current }: Locale) {
           if (!value || value === current) return;
           const url = new URL(import.meta.env.BASE_URL, location.origin);
           if (value !== "en") url.pathname += `${value}/`;
-          url.hash = location.hash;
           try {
             localStorage.setItem("run-analyzer.language", value);
           } catch {
