@@ -30,7 +30,7 @@ function avg(ns: (number | null)[]) {
     days: valid.length,
   };
 }
-function sum(ns: (number | null)[]) {
+export function sum(ns: (number | null)[]) {
   return ns.includes(null) ? null : ns.reduce<number>((a, b) => a + (b ?? 0), 0);
 }
 export function pace(meters: number | null, seconds: number | null) {

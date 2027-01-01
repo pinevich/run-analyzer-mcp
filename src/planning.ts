@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { history, recovery, warnMissing } from "./analytics.ts";
-import { dates, round, summarize } from "./metrics.ts";
+import { dates, round, summarize, sum } from "./metrics.ts";
 import {
   UserError,
   type Activity,
@@ -209,6 +209,18 @@ export async function load(
     throw new UserError("Include at least 14 days for a recovery baseline.");
   const data = await running(provider, args, warn);
   const { weeks } = profile(data);
+  // Displayed kilometres and seconds are rounded. Use the original
+  // measurements for percentages, including the longest run share.
+  const totals = weeks.map(({ start, end }) => {
+    const runs = data.items.filter((a) => {
+      const date = a.start_local!.slice(0, 10);
+      return date >= start && date <= end;
+    });
+    return {
+      meters: sum(runs.map((a) => a.distance_m)),
+      seconds: sum(runs.map((a) => a.duration_s)),
+    };
+  });
   const zones = data.items.map((a) => a.hr_zone_seconds);
   const sessions_with_all_zones = zones.filter((z) => z && !z.includes(null)).length;
   if (sessions_with_all_zones < data.items.length)
@@ -249,24 +261,20 @@ export async function load(
         : null,
     ),
     weeks: weeks.map((w, i) => {
-      function change(key: "distance_km" | "duration_s") {
-        const before = weeks[i - 1]?.[key],
-          current = w[key];
+      function change(key: "meters" | "seconds") {
+        const before = totals[i - 1]?.[key],
+          current = totals[i]![key];
         return w.calendar_days === 7 && before && current !== null
           ? round(((current - before) * 100) / before)
           : null;
       }
-      const meters = data.items
-        .filter(
-          (a) => a.start_local!.slice(0, 10) >= w.start && a.start_local!.slice(0, 10) <= w.end,
-        )
-        .reduce((sum, a) => sum + (a.distance_m ?? 0), 0);
+      const { meters } = totals[i]!;
       return {
         ...w,
-        distance_change_pct: change("distance_km"),
-        duration_change_pct: change("duration_s"),
+        distance_change_pct: change("meters"),
+        duration_change_pct: change("seconds"),
         longest_run_share_pct:
-          w.distance_km !== null && meters && w.longest_observed_run
+          meters && w.longest_observed_run
             ? round((100 * w.longest_observed_run.distance_m) / meters)
             : null,
       };

@@ -141,6 +141,33 @@ const memory: TrainingDataProvider = {
     }));
   },
 };
+test("weekly percentages use unrounded metres and seconds", async () => {
+  const provider = {
+    ...memory,
+    async listActivities() {
+      return {
+        items: [
+          { ...run, distance_m: 10004, duration_s: 1000.004 },
+          {
+            ...run,
+            id: "2",
+            start_local: "2026-11-10T12:00:00",
+            distance_m: 11005,
+            duration_s: 1100.054,
+          },
+        ],
+        next_offset: null,
+      };
+    },
+  };
+  const result = await load(
+    provider,
+    { start: "2026-11-02", end: "2026-11-15", include_recovery: false },
+    () => {},
+  );
+  assert.equal(result.weeks[1]?.distance_change_pct, 10.01);
+  assert.equal(result.weeks[1]?.duration_change_pct, 10);
+});
 for (const provider of [memory, demo]) {
   test(`${provider.source}: filters, continuation, IDs and weighted running pace`, async () => {
     const first = await provider.listActivities({ ...range, offset: 0, limit: 1 });
