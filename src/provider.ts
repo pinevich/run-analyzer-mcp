@@ -34,8 +34,8 @@ export function checkTimeout(error: unknown) {
     throw new UserError("Garmin timed out. Try again later.", "timeout");
 }
 export const warningSchema = z.strictObject({
-  component: z.enum(["daily", "sleep", "hrv", "activity"]),
-  code: failureCode,
+  component: z.enum(["daily", "sleep", "hrv", "activity", "recovery"]),
+  code: failureCode.or(z.literal("page_limit")),
   message: z.string(),
   retry_after_seconds: z.int().nonnegative().nullable(),
 });

@@ -30,7 +30,10 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
           : new UserError("Unexpected response. Check the integration.", "unexpected");
       const text = JSON.stringify({
         error: error.details(),
-        guidance: "Report this limitation. Do not automatically retry or switch sources.",
+        guidance:
+          error.retryAfter !== undefined
+            ? `Wait at least ${error.retryAfter} seconds before another request. Report this limitation and wait for user confirmation.`
+            : "Report this limitation. Do not automatically retry or switch sources.",
       });
       return { isError: true, content: [{ type: "text" as const, text }] };
     }
@@ -221,7 +224,7 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
       {
         title: "Running metrics over elapsed time",
         description:
-          "Time series within one run: pace, power, HR, elevation, cadence and pauses every 10–60 seconds. Downloads one FIT file by running ID. Up to 360 windows; optional elapsed seconds [start_s,end_s). For exact timer events use get_activity_pauses. No GPS.",
+          "Time series within one run: pace, power, HR, elevation, cadence and pauses every 10–60 seconds. Downloads one FIT file by running ID. Up to 360 windows; optional elapsed seconds [start_s,end_s). If next_start_s is present, only part of the run was returned. Use it as start_s with the same interval to continue. For exact timer events use get_activity_pauses. No GPS.",
         inputSchema: api.timeline.inputSchema,
         outputSchema: api.timeline.outputSchema,
         annotations,

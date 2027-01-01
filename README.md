@@ -167,7 +167,11 @@ For local use, add `--fit` after `src/stdio.ts` as a separate argument, then res
 
 Each call downloads the full activity archive, which can contain GPS data. Run Analyzer processes it in memory and returns only derived metrics. Run Analyzer excludes pauses from split times when timer events are available. Gaps over 30 active seconds are excluded from sensor averages.
 
+An open-ended timeline exceeding 360 windows returns `partial: true` with `next_start_s`. To continue, use it as `start_s` with the same interval. Each continuation downloads the file again. An explicit range above the limit is rejected before download.
+
 ## Troubleshooting
+
+- **Garmin unavailable:** Keep any verified partial results and read `warnings`. Training load can return weekly totals with `recovery: null` when the optional baseline is unavailable. Never fill missing values from averages. If `retry_after_seconds` is present, wait at least that long. Each tool has one shared transient GET retry for connection failures, timeouts before headers and HTTP 502–504 without `Retry-After`. Token exchange failures and HTTP 429 are never retried automatically. Cooldowns are local to the SDK instance or warm Worker isolate.
 
 - **Missing Garmin key:** Check the key file or the environment inherited by the client. Restart the client after changing the key.
 - **Key file accessible to others:** Run `chmod 600 ~/.config/garmin/connect-personal-api-key`.

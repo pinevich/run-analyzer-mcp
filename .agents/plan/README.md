@@ -7,7 +7,7 @@ Decision: 1 January 2027. Each phase is a separately authorized step.
 | [1 — Stateless personal MVP](phase-1.md) | Complete locally; shared validation and test helpers verified with 55 tests |
 | [1.5 — Local validation](phase-1.5.md) | Local acceptance passed: GPT-6.2 Sol 30/30; 32 automated tests passed |
 | [2 — Private ChatGPT pilot](phase-2.md) | Run Analyzer connected; local Garmin read passed, live ChatGPT read pending |
-| [2.1 — Resilience](phase-2.1.md) | Deployed `a3e87a8` with 12 default tools; Access challenge verified |
+| [2.1 — Resilience](phase-2.1.md) | Service cooldowns, bounded retries and partial results verified |
 | [2.2 — Activity splits and timeline](phase-2.2.md) | Bounded readers enabled for the private FIT pilot |
 | [2.3 — Coverage and weeks](phase-2.3.md) | 58 synthetic tests and Worker passed |
 | [2.4 — Running profile and comparisons](phase-2.4.md) | Implemented with synthetic season coverage |
@@ -20,7 +20,7 @@ Decision: 1 January 2027. Each phase is a separately authorized step.
 | [2.11 — Power and pauses](phase-2.11.md) | Pause-distance regression covered; 97 tests passed |
 | [2.12 — Efficiency and intervals](phase-2.12.md) | FIT opt-in, synthetic tests passed |
 | [2.13 — Thresholds and recovery](phase-2.13.md) | Implemented with synthetic coverage |
-| [2.14 — Feedback validation](phase-2.14.md) | Owner enabled FIT pilot; local live check identified split issue |
+| [2.14 — Feedback validation](phase-2.14.md) | Private FIT enabled; all four analyses passed local live validation |
 | [Distribution 2.3–2.6](phase-distribution.md) | npm dry run passed; native storage verified on macOS, Linux and Windows. [Release guide](../../RELEASING.md) |
 | [3 — Shared plugin and D1](phase-3.md) | Pending program approval and authorization |
 

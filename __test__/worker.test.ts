@@ -254,6 +254,7 @@ test("monthly activity requests distinguish date range and page size before Garm
 });
 
 test("MCP exposes partial recovery and trend coverage; access failures and total outages stay errors", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
   let mode = "partial";
   const app = buildWorker(keys, async (url, init) => {
     if (
@@ -301,6 +302,7 @@ test("MCP exposes partial recovery and trend coverage; access failures and total
     data: { periods: [{ sleep_minutes: { mean: null, days: 0 }, hrv_ms: { mean: 66, days: 2 } }] },
   });
   for (mode of ["denied", "all"]) {
+    t.mock.timers.tick(31000);
     const error = await call("get_recovery");
     assert.equal(error.isError, true);
     assert.equal(error.structuredContent, undefined);
@@ -313,6 +315,7 @@ test("MCP exposes partial recovery and trend coverage; access failures and total
     assert.doesNotMatch(block.text, /private-body/);
   }
   mode = "ok";
+  t.mock.timers.tick(31000);
   const restored = await call("get_recovery");
   assert.partialDeepStrictEqual(restored.structuredContent, { partial: false, warnings: [] });
 });

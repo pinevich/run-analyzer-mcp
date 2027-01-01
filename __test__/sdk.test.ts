@@ -4,6 +4,57 @@ import { RunAnalyzer, RunAnalyzerError } from "../src/sdk.ts";
 import { demoFetch } from "./fixtures/demo.ts";
 import { seasonFetch } from "./fixtures/season.ts";
 
+test("long timeline keeps requested resolution and marks continuation without another download", async () => {
+  let files = 0;
+  const send = seasonFetch();
+  const client = new RunAnalyzer({
+    apiKey: "synthetic",
+    enableFit: true,
+    fetch: (url, init) => {
+      if (url.includes("/download-service/")) files++;
+      return send(url, init);
+    },
+  });
+  const query = { id: "1083", interval_seconds: 10 };
+  const page = await client.activities.timeline(query);
+  assert.equal(page.partial, true);
+  assert.equal(page.data.windows.length, 360);
+  assert.equal(page.data.next_start_s, 3600);
+  assert.ok(page.warnings.some((w) => w.code === "page_limit"));
+  assert.equal(files, 1);
+  const tail = await client.activities.timeline({ ...query, start_s: page.data.next_start_s });
+  assert.equal(tail.data.windows[0]?.start_s, 3600);
+  assert.equal(tail.data.windows.at(-1)?.end_s, 6555);
+  assert.equal(tail.data.next_start_s, undefined);
+  assert.equal(files, 2);
+});
+
+test("load preserves verified runs if optional recovery fails; authorization stays fatal", async () => {
+  for (const status of [504, 403]) {
+    const client = new RunAnalyzer({
+      apiKey: "synthetic",
+      fetch: async (url, init) =>
+        init.method === "POST" || url.includes("/activitylist-service/")
+          ? demoFetch(url, init)
+          : new Response("private", { status, headers: { "Retry-After": "120" } }),
+    });
+    const call = client.training.load({
+      start: "2026-10-26",
+      end: "2026-11-08",
+      include_recovery: true,
+    });
+    if (status === 403) await assert.rejects(call, { code: "access_denied" });
+    else {
+      const result = await call;
+      assert.equal(result.partial, true);
+      assert.equal(result.data.weeks[1]?.distance_km, 15);
+      assert.equal(result.data.recovery, null);
+      assert.ok(result.warnings.some((w) => w.retry_after_seconds === 120));
+      assert.doesNotMatch(JSON.stringify(result), /private/);
+    }
+  }
+});
+
 test("SDK validates requests and requires FIT consent before any network access", async () => {
   let calls = 0;
   const pace = new RunAnalyzer({

@@ -5,6 +5,56 @@ import { GarminPersonalProvider } from "../src/garmin-provider.ts";
 import { recovery, training } from "../src/analytics.ts";
 import { trends } from "../src/metrics.ts";
 
+test("token 504 Retry-After blocks a second exchange until the service recovers", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const cache = {};
+  let exchanges = 0;
+  const make = () =>
+    garmin(
+      "synthetic",
+      async (_, init) => {
+        if (init.method === "POST")
+          return ++exchanges === 1
+            ? new Response(null, { status: 504, headers: { "Retry-After": "120" } })
+            : new Response("token");
+        return Response.json([]);
+      },
+      cache,
+    );
+  await assert.rejects(make()("/activity-service/x"), { code: "unavailable", retryAfter: 120 });
+  t.mock.timers.tick(119000);
+  await assert.rejects(make()("/activity-service/y"), { code: "unavailable", retryAfter: 1 });
+  assert.equal(exchanges, 1);
+  t.mock.timers.tick(1000);
+  assert.deepEqual(await make()("/activity-service/x"), []);
+  assert.equal(exchanges, 2);
+});
+
+test("GET transport failures consume one shared retry; manual checks never replay", async () => {
+  for (const retry of [true, false]) {
+    let gets = 0;
+    const get = garmin(
+      "synthetic",
+      async (_, init) => {
+        if (init.method === "POST") return new Response("token");
+        if (++gets === 1) throw new DOMException("sensitive", "TimeoutError");
+        if (gets === 2) return Response.json([]);
+        throw new TypeError("private");
+      },
+      {},
+      retry,
+    );
+    if (retry) {
+      assert.deepEqual(await get("/download"), []);
+      await assert.rejects(get("/another"), { code: "unavailable" });
+      assert.equal(gets, 3);
+    } else {
+      await assert.rejects(get("/download"), { code: "timeout" });
+      assert.equal(gets, 1);
+    }
+  }
+});
+
 test("one transient retry shared across concurrent GETs, never token POST or manual verification", async () => {
   let reads = 0;
   const get = garmin("test", async (_, init) => {
