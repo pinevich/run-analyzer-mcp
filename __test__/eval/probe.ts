@@ -20,7 +20,13 @@ try {
   await client.connect(
     new StdioClientTransport({
       command: process.execPath,
-      args: ["__test__/stdio.ts", "--season"],
+      args: [
+        "__test__/stdio.ts",
+        "--season",
+        ...process.argv
+          .slice(2)
+          .filter((flag) => flag === "--feedback" || flag === "--summary-only"),
+      ],
       env: { HOME: "/nonexistent-pace-demo", GARMIN_PERSONAL_API_KEY: "synthetic-only" },
     }),
   );

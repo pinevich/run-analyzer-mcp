@@ -97,7 +97,7 @@ if (latest) {
 }
 ```
 
-`activities` also offers `workout`, plus `splits`, `timeline` and `dynamics` with `enableFit: true`. Use `training.summary`, `profile`, `performance`, `load`, `vo2Max` and `recovery.daily` or `trends` with `{ start, end }` in `YYYY-MM-DD` format. `training.zones()` reads current settings. All methods return `{ source, data, partial, warnings }`. Catch `RunAnalyzerError` for `code` and optional `retryAfter` in seconds. Reuse one instance per account.
+`activities` also offers `workout`, plus `splits`, `timeline`, `pauses` and `dynamics` with `enableFit: true`. Use `training.summary`, `profile`, `performance`, `load`, `threshold`, `vo2Max` and `recovery.daily` or `trends` with `{ start, end }` in `YYYY-MM-DD` format. `training.zones()` reads current settings. All methods return `{ source, data, partial, warnings }`. Catch `RunAnalyzerError` for `code` and optional `retryAfter` in seconds. Reuse one instance per account.
 
 ## ChatGPT web
 
@@ -129,6 +129,10 @@ If **Add custom MCP server** is missing, check your [plan and workspace permissi
 
 Dates follow your Garmin calendar and include both endpoints. Weekly blocks start on the first date you request. Training summaries cover up to 84 days per sport. Recovery and trends cover up to 28 days. Averages exclude missing readings.
 
+`get_activities` accepts up to 366 days per range and 1–40 sessions per page. For a month, try `{"start":"2026-12-01","end":"2026-12-31","sport":"running","limit":40}` and copy any `next_offset` into `offset` with the same filters. A client can reject arguments before the server sees them. Server validation describes the expected input without echoing private values.
+
+`get_recovery` reports `coverage` for daily summaries, sleep and HRV: `available`, `partial`, `missing` or `failed`. Use `today_local` when the runner's local date is known. `possibly_ongoing` is null without it. A missing reading does not establish why it is unavailable. Compare completed days for trends.
+
 `get_training_summary` and `get_trends` accept `alignment: "monday"` for Monday–Sunday weeks clipped to the requested dates. Default blocks begin on `start`. Use completed dates when comparing weeks. `partial` flags warnings, including missing readings; it cannot prove device wear. Check measured days per metric and `hr_covered_s`, `cadence_covered_s`, `elevation_covered_s` separately from FIT recording coverage.
 
 For a half marathon, 10K, maintenance or return plan, call `get_running_profile` with `start` and `end` (up to 84 inclusive dates). Full weeks start at the requested start. Gaps describe recorded history only. Confirm effort for benchmark candidates before setting targets. Ask for goals, schedule and limitations separately.
@@ -142,8 +146,9 @@ For a half marathon, 10K, maintenance or return plan, call `get_running_profile`
 | Question | Tool and limits |
 |---|---|
 | What are my HR zones? | `get_running_zones` reads configured running and default floors in bpm without generating defaults. |
-| How long did I spend in Zone 2? | `get_activities` returns recorded seconds for zones 1–5. `get_training_load` totals each zone only with complete records. Settings may change. |
-| What was my threshold pace? | `get_activity_details` returns Garmin's activity threshold when present, plus running power, contact time, stride length and vertical oscillation. |
+| How long did I spend in Zone 2? | `get_activities` returns recorded seconds for zones 1–5. With an ID, use `get_activity_details` with `include_hr_zones: true` for up to three additional same-day list reads. `get_training_load` totals each zone only with complete records. |
+| Why don't my zone times add up? | `hr_zone_total_s`, `hr_zone_unaccounted_s` and `hr_zone_coverage_pct` compare complete zones with duration. Missing or inconsistent distributions cannot establish a gap. Never attribute the difference to pauses, missing sensors or a particular zone without evidence. |
+| What was my threshold pace? | `get_activity_details` reads one run. `get_running_threshold` searches up to 84 days of running summaries for the latest recorded HR and pace separately. Check each result's date and ID before treating it as current. |
 | Was this a structured run? | `get_activity_workout` returns linked running step roles, excluding names and notes. Empty results cannot establish intent. |
 | How has VO₂ max changed? | `get_vo2_max` requests the running filter and returns Garmin's daily generic estimates for up to 84 days. Missing estimates stay null. |
 
@@ -153,9 +158,10 @@ These reads were tested against synthetic responses based on the public Personal
 
 For local use, add `--fit` after `src/stdio.ts` as a separate argument, then restart the client. For Cloudflare, review the [FIT processing limits](CLOUDFLARE.md#optional-fit-processing) first.
 
-- **“Show each kilometre of my latest run.”** `get_activity_splits` uses distance, ignores watch laps and includes the final partial kilometre.
-- **“Show pace and heart rate every 20 seconds for the first two minutes.”** `get_activity_timeline` accepts intervals of 10–60 seconds, up to 360 rows.
-- **“How did my form and heart rate change?”** `get_running_dynamics` compares elapsed halves, with separate coverage for optional mechanics, and lists up to 360 device-labeled laps. An active lap alone does not establish workout intent.
+- **“Show each kilometre of my latest run.”** `get_activity_splits` uses distance, ignores watch laps and includes the final partial kilometre. Timer time can include stationary periods; exact moving time per kilometre is unavailable.
+- **“Show pace and heart rate every 20 seconds for the first two minutes.”** `get_activity_timeline` accepts intervals of 10–60 seconds, up to 360 rows. Both windows and splits include time-weighted power (`avg_power_w`) and its sample coverage (`power_covered_s`).
+- **“When did I pause?”** `get_activity_pauses` pairs timer stops and restarts relative to the start in elapsed seconds. An empty array means no recorded pauses, null means unreliable evidence. A stop without a restart before the final sample has unknown duration. Up to 360 pauses.
+- **“How did my form and heart rate change?”** `get_running_dynamics` compares elapsed halves, including metres per heartbeat with sufficient coverage. It lists up to 360 device-labeled laps with available pace, power, HR and elapsed bounds. Check `labeled_laps_complete` before interpreting intervals.
 
 `speed_cv_pct` is the population standard deviation of speed divided by its mean, as a percentage across complete active windows (60 seconds or longer to stay within 360). `efficiency_loss_pct` measures the percentage decline in metres per heartbeat from first to second half. It requires ≥30 minutes, timer evidence, no pauses, continuous distance, HR and elevation, ≤20 m combined ascent/descent per km in each half, speed variation ≤5%, and no labeled interval, rest or recovery. These filters cannot establish the cause of drift.
 

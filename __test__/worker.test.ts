@@ -208,7 +208,7 @@ test("signed owner can discover and call the same tools over streamable HTTP", a
   );
   try {
     await client.connect(transport);
-    assert.equal((await client.listTools()).tools.length, 11);
+    assert.equal((await client.listTools()).tools.length, 12);
     const result = await client.callTool({ name: "get_activities", arguments: { limit: 1 } });
     const json = JSON.stringify(result.structuredContent);
     assert.match(json, /"id":"103"/);
@@ -217,6 +217,40 @@ test("signed owner can discover and call the same tools over streamable HTTP", a
   } finally {
     await client.close();
   }
+});
+
+test("monthly activity requests distinguish date range and page size before Garmin reads", async () => {
+  let calls = 0;
+  const app = buildWorker(keys, async (url, init) => {
+    calls++;
+    return demoFetch(url, init);
+  });
+  const owner = await sign("me@example.com");
+  const month = { start: "2026-12-01", end: "2026-12-31", sport: "running" };
+  const call = async (args: Record<string, unknown>) =>
+    (
+      await app.fetch(
+        req(owner, {}, "tools/call", { name: "get_activities", arguments: { ...month, ...args } }),
+        env,
+      )
+    ).text();
+  for (const [bad, hint] of [
+    [{ limit: 100 }, /limit:.*1 to 40.*next_offset/],
+    [{ offset: -1 }, /offset:.*0 to 100000/],
+    [{ start: "2026-12-32" }, /start:.*YYYY-MM-DD/],
+    [{ end: "2026-11-30" }, /end:.*on or after start/],
+    [{ end: "2028-12-31" }, /end:.*366/],
+    [{ sport: "PRIVATE-VALUE" }, /sport:.*lowercase/],
+    [{ "PRIVATE-KEY": "PRIVATE-VALUE" }, /arguments:.*input schema/],
+  ] as const) {
+    const response = await call(bad);
+    assert.match(response, /"isError":true/);
+    assert.match(response, hint);
+    assert.doesNotMatch(response, /PRIVATE-|demo-token/);
+  }
+  assert.equal(calls, 0);
+  assert.match(await call({ limit: 40 }), /"items":\[\]/);
+  assert.equal(calls, 2);
 });
 
 test("MCP exposes partial recovery and trend coverage; access failures and total outages stay errors", async (t) => {
@@ -251,7 +285,14 @@ test("MCP exposes partial recovery and trend coverage; access failures and total
   assert.partialDeepStrictEqual(daily.structuredContent, {
     partial: true,
     warnings: [{ component: "sleep", code: "unavailable", retry_after_seconds: 30 }],
-    data: [{ hrv_ms: 65, sleep_minutes: null, steps: 6200 }],
+    data: [
+      {
+        hrv_ms: 65,
+        sleep_minutes: null,
+        steps: 6200,
+        coverage: { sleep: "failed", daily: "available", hrv: "available" },
+      },
+    ],
   });
   assert.doesNotMatch(JSON.stringify(daily), /private-body/);
   const weekly = await call("get_trends");
@@ -284,8 +325,17 @@ test("FIT is opt-in; invalid ranges and owner overrides are rejected before down
   });
   const owner = await sign("me@example.com");
   const enabled = { ...env, ENABLE_FIT: "true" };
-  assert.doesNotMatch(await (await app.fetch(req(owner), env)).text(), /get_activity_timeline/);
-  assert.match(await (await app.fetch(req(owner), enabled)).text(), /get_activity_timeline/);
+  const defaults = await (await app.fetch(req(owner), env)).text();
+  const fit = await (await app.fetch(req(owner), enabled)).text();
+  for (const tool of [
+    "get_activity_timeline",
+    "get_activity_pauses",
+    "get_activity_splits",
+    "get_running_dynamics",
+  ]) {
+    assert.ok(!defaults.includes(tool));
+    assert.ok(fit.includes(tool));
+  }
   for (const args of [
     { interval_seconds: 9 },
     { interval_seconds: 61 },

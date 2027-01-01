@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Run } from "./fit.ts";
 
 export const failureCode = z.enum([
+  "invalid_argument",
   "missing_reading",
   "invalid_data",
   "access_denied",
@@ -77,15 +78,28 @@ export const activitySchema = z.strictObject({
   ascent_m: measurement,
   avg_running_cadence_spm: measurement.optional(),
   race_tag: z.boolean().optional(),
+  threshold_hr_bpm: measurement.optional(),
+  threshold_pace_s_per_km: measurement.optional(),
   hr_zone_seconds: z
     .array(measurement)
     .length(5)
     .optional()
     .describe("Recorded seconds in Garmin zones 1 through 5. Missing entries are unknown."),
+  hr_zone_total_s: measurement
+    .optional()
+    .describe("Sum of all five zones when complete and consistent with duration."),
+  hr_zone_unaccounted_s: measurement
+    .optional()
+    .describe("Duration minus recorded zone seconds. The reason for a gap is unknown."),
+  hr_zone_coverage_pct: z
+    .number()
+    .min(0)
+    .max(100)
+    .nullable()
+    .optional()
+    .describe("Recorded zone seconds as a percentage of positive duration, not sensor coverage."),
 });
 export const detailSchema = activitySchema.extend({
-  threshold_hr_bpm: measurement.optional(),
-  threshold_pace_s_per_km: measurement.optional(),
   ground_contact_ms: measurement.optional(),
   stride_length_cm: measurement.optional(),
   vertical_oscillation_cm: measurement.optional(),

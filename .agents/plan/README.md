@@ -15,6 +15,12 @@ Decision: 1 January 2027. Each phase is a separately authorized step.
 | [2.6 — Running dynamics](phase-2.6.md) | 61 tests passed; FIT remains opt-in |
 | [2.7 — Garmin capabilities](phase-2.7.md) | Deployed with 11 default tools; live Garmin verification pending |
 | [2.8 — Planning evaluation](phase-2.8.md) | Eight scripted scenarios passed; 71 total tests |
+| [2.9 — Request errors and zone coverage](phase-2.9.md) | Monthly range and zone tests passed |
+| [2.10 — FIT readiness](phase-2.10.md) | 18 local scenarios passed; remote FIT disabled |
+| [2.11 — Power and pauses](phase-2.11.md) | FIT opt-in, synthetic tests passed |
+| [2.12 — Efficiency and intervals](phase-2.12.md) | FIT opt-in, synthetic tests passed |
+| [2.13 — Thresholds and recovery](phase-2.13.md) | Implemented with synthetic coverage |
+| [2.14 — Feedback validation](phase-2.14.md) | Independent synthetic routing 30/30; live validation pending |
 | [Distribution 2.3–2.6](phase-distribution.md) | npm dry run passed; native storage verified on macOS, Linux and Windows. [Release guide](../../RELEASING.md) |
 | [3 — Shared plugin and D1](phase-3.md) | Pending program approval and authorization |
 
@@ -23,6 +29,8 @@ Preserve MIT and independent personal installations. Use Hono for HTTP policies 
 The plan is split by phase so verification and decisions stay with the work they affect. Follow [AGENTS.md](../../AGENTS.md) when changing it.
 
 ## Experiment results
+
+- [2027-01-01 — Run Analyzer feedback](2027-01-01-feedback-results.md): 93 tests, independent synthetic routing 30/30 and 18 FIT benchmark scenarios.
 
 - [2027-01-01 — Garmin SDK integration and Pace benchmarks](2027-01-01-garmin-sdk-integration.md): rejected the adapter after a compressed timestamp failure. Timed all seven tools on `main` without the SDK.
 - [2027-01-01 — Code cleanup and reader replacements](2027-01-01-reader-experiments.md): three changes merged, two prototypes rejected, Garmin SDK evaluation blocked.

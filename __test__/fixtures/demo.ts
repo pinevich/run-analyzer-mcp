@@ -110,12 +110,16 @@ export function fixtureFetch(
     }
     if (pathname.startsWith("/activity-service/activity/")) {
       const item = activities.find((a) => String(a.activityId) === pathname.split("/").at(-1));
-      if (item)
+      if (item) {
+        const summary = Object.fromEntries(
+          Object.entries(item).filter(([key]) => !key.startsWith("hrTimeInZone_")),
+        );
         return Response.json({
           activityId: item.activityId,
           activityTypeDTO: item.activityType,
-          summaryDTO: { ...item, calories: 390 },
+          summaryDTO: { ...summary, calories: 390 },
         });
+      }
     }
     return recovery(pathname) ?? new Response(null, { status: 404 });
   };
