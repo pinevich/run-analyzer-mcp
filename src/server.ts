@@ -9,7 +9,7 @@ const annotations = {
 };
 export function makeServer(createProvider: () => TrainingDataProvider, enableFit = false) {
   const server = new McpServer(
-    { name: "run-analyzer-mcp", version: "0.1.0" },
+    { name: "run-analyzer-mcp", version: "0.1.1" },
     {
       instructions:
         "Use get_activities to resolve a date or latest session to an ID before calling an ID-based tool. Report unavailable sources and partial results. Never infer missing readings or totals from incomplete pages. GPS tracks and coordinates are private and unavailable. On errors, explain the limitation and wait for the user before retrying or consulting another service.",

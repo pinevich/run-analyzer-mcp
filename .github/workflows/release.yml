@@ -1,0 +1,127 @@
+name: Publish Run Analyzer
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Reviewed main version to publish (without v)
+        required: true
+        type: string
+
+concurrency: run-analyzer-release
+permissions:
+  contents: read
+
+env:
+  VERSION: ${{ inputs.version }}
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main' && github.repository == 'tUnknownLegend/run-analyzer-mcp'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .nvmrc
+      - name: Check version and extract release notes
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$VERSION" = "$(node -p 'require("./package.json").version')"
+          mkdir bundle
+          awk -v h="## $VERSION" '/^## /{show=($0==h);next} show' CHANGELOG.md > bundle/notes.md
+          grep -q '[[:alnum:]]' bundle/notes.md
+      - run: npm ci
+      - run: npm run release:check
+      - run: mv "run-analyzer-mcp-$VERSION.tgz" bundle/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: checked-package
+          path: bundle/
+          retention-days: 7
+
+  npm:
+    needs: check
+    runs-on: ubuntu-latest
+    environment: npm-release
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: checked-package
+      - name: Publish the checked archive with npm OIDC
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          npm install --global npm@12.2.3 --ignore-scripts
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          archive="run-analyzer-mcp-$VERSION.tgz"
+          url="https://registry.npmjs.org/run-analyzer-mcp/$VERSION"
+          status=$(curl -sS -o /dev/null -w '%{http_code}' "$url")
+          case "$status" in
+            404) npm publish "./$archive" --ignore-scripts --access public --provenance ;;
+            200) echo "Already on npm; verifying identical contents" ;;
+            *) exit 1 ;;
+          esac
+          for i in {1..40}; do
+            if curl -fsS "https://registry.npmjs.org/run-analyzer-mcp?check=$GITHUB_RUN_ID-$i" -o registry.json &&
+              jq -e --arg v "$VERSION" '.["dist-tags"].latest == $v and .versions[$v].mcpName == "io.github.tUnknownLegend/run-analyzer-mcp"' registry.json >/dev/null; then
+              curl -fsS "https://registry.npmjs.org/run-analyzer-mcp/-/$archive?verify=$GITHUB_RUN_ID" -o public.tgz
+              cmp "$archive" public.tgz
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "Check npm processing before retrying" >&2
+          exit 1
+
+  github:
+    needs: npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: checked-package
+      - name: Tag the checked commit and publish the changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v$VERSION" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/v$VERSION" --jq .sha)" = "$GITHUB_SHA"
+          else
+            ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" --silent 2>/dev/null || exit 1
+            gh release create "v$VERSION" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Run Analyzer $VERSION" --notes-file notes.md
+          fi
+
+  registry:
+    needs: npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Publish the matching stdio server via GitHub OIDC
+        run: |
+          curl -fsSL https://github.com/modelcontextprotocol/registry/releases/download/v1.8.68/mcp-publisher_linux_amd64.tar.gz -o publisher.tgz
+          echo 'fa5afe0e023bebf4e009d22a719542de96854914d0337d4e619867196c31f362  publisher.tgz' | sha256sum --check
+          tar xzf publisher.tgz mcp-publisher
+          ./mcp-publisher validate server.json
+          ./mcp-publisher wait-for-npm --timeout=6m server.json
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

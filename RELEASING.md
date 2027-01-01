@@ -1,39 +1,15 @@
 # Publish Run Analyzer
 
-The repository is private. An npm release makes the packaged code, declarations, configuration and documentation public. Only release with the owner's explicit approval.
+1. Open a PR from current `main`. Update the version in `package.json`, the lockfile, `src/server.ts` and both versions in `server.json`. Add `## X.Y.Z` and release notes to [CHANGELOG.md](CHANGELOG.md).
+2. Use Node 24. Run `npm ci` and `npm run release:check`. This tests the package and performs a dry run. Inspect the file list. Review CI, including the isolated npm installation on Linux and native credential checks.
+3. After merging and getting release approval, open **Actions → Publish Run Analyzer → Run workflow**. Choose `main` and enter the exact version without `v`. The equivalent CLI command for 0.1.1 is:
 
-## Before the first release
+   ```sh
+   gh workflow run release.yml --ref main -f version=0.1.1
+   ```
 
-- Check the PR's native credential jobs on macOS, Windows and Linux. `npm run check:credentials` exercises a disposable entry on a machine with an unlocked credential store. Never run `verify` with a test key.
-- Check `npm view run-analyzer-mcp name --registry=https://registry.npmjs.org/`. A 404 does not reserve the name. Stop if another publisher owns it.
+The workflow verifies `main` before publishing. npm trusts this repository's `release.yml` in the `npm-release` environment, restricted to `main`. GitHub provides short-lived OIDC credentials. Never add an npm token to the repo.
 
-## Prepare a release
+After npm marks the version `latest`, the workflow compares the public archive with the tested file. It then creates the GitHub tag and release and submits `server.json` to the official MCP Registry. Check both jobs. Confirm the version on [npm](https://www.npmjs.com/package/run-analyzer-mcp) and in the [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.tUnknownLegend%2Frun-analyzer-mcp).
 
-Use Node 24 and a clean checkout of the approved `main` commit. For later releases, update the version in `package.json`, `package-lock.json`, `src/server.ts` and examples together in a PR. npm versions cannot be reused.
-
-```sh
-npm ci
-npm run release:check
-```
-
-This runs the full checks, audits production dependencies, installs and exercises the tarball, then runs `npm publish --dry-run`. It never uploads the package. Stop on any failure. Review the printed file list and integrity value. Publish only the exact archive from this successful run.
-
-## Publish manually
-
-Use the intended npm account with 2FA. Authenticate in the browser; keep credentials out of Git and shell arguments. Replace `0.1.0` below for later releases.
-
-```sh
-npm login --registry=https://registry.npmjs.org/
-npm whoami --registry=https://registry.npmjs.org/
-```
-
-Confirm the account and release approval before continuing. The next command publishes publicly.
-
-```sh
-npm publish ./run-analyzer-mcp-0.1.0.tgz --ignore-scripts --access public --registry=https://registry.npmjs.org/
-npm view run-analyzer-mcp@0.1.0 dist.integrity --registry=https://registry.npmjs.org/
-```
-
-The registry may show `0.0.0-stage` during processing. Check `npm stage list run-analyzer-mcp` with npm 11.15+ for pending approvals. If the queue is empty, allow time for [npm scanning](https://github.blog/changelog/2026-07-28-npm-publish-time-malware-scanning-and-dual-use-metadata/). Avoid resubmitting or bumping the version while processing.
-
-Compare registry integrity with the checked archive and verify `npm view run-analyzer-mcp dist-tags.latest`. Record the version and commit in `.agents/plan/phase-distribution.md`. If a release is broken, deprecate it and ship a corrected version.
+If npm processing times out, check the registry and `npm stage list` before retrying. Rerun only failed jobs for the same commit. A mismatched archive must stop the release. Never reuse a published version. Deprecate a broken version and release a fix.
