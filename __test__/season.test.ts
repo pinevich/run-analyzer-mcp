@@ -55,7 +55,7 @@ test("season: replay the synthetic answer key over MCP stdio", async (t) => {
     }),
   );
   const { tools } = await client.listTools();
-  assert.equal(tools.length, 9);
+  assert.equal(tools.length, 10);
   async function call(name: string, args: Record<string, unknown>) {
     const result = await client.callTool({ name, arguments: args });
     assert.ok(!result.isError, JSON.stringify(result.content));
@@ -71,6 +71,38 @@ test("season: replay the synthetic answer key over MCP stdio", async (t) => {
       .parse(result.structuredContent).data;
   }
   const summary = (args: Record<string, unknown>) => call("get_training_summary", args);
+  await t.test("load uses separate recovery dates and clips incomplete weeks", async () => {
+    assert.partialDeepStrictEqual(
+      await call("get_training_load", {
+        start: "2026-10-12",
+        end: "2026-10-25",
+        include_recovery: true,
+      }),
+      {
+        weeks: [
+          { distance_change_pct: null },
+          { distance_change_pct: 3.13, longest_run_share_pct: 51.52 },
+        ],
+        longest_running_streak_days: 2,
+        recovery: {
+          hrv_ms: { delta: -15 },
+          sleep_minutes: { delta: -60 },
+          resting_hr_bpm: { delta: 8 },
+        },
+      },
+    );
+    assert.partialDeepStrictEqual(
+      await call("get_training_load", { start: "2026-08-10", end: "2026-08-25" }),
+      {
+        weeks: [
+          { distance_km: 0, longest_run_share_pct: null },
+          { distance_change_pct: null },
+          { calendar_days: 2, distance_change_pct: null },
+        ],
+        recovery: null,
+      },
+    );
+  });
   await t.test("profile covers both activity pages; paired changes require evidence", async () => {
     assert.partialDeepStrictEqual(await call("get_running_profile", full), {
       sessions: 48,

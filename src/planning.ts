@@ -1,9 +1,10 @@
 import { z } from "zod";
-import { history, warnMissing } from "./analytics.ts";
-import { round, summarize } from "./metrics.ts";
+import { history, recovery, warnMissing } from "./analytics.ts";
+import { dates, round, summarize } from "./metrics.ts";
 import {
   UserError,
   type Activity,
+  type RecoveryDay,
   type DateRange,
   type TrainingDataProvider,
   type Warn,
@@ -126,6 +127,116 @@ export function profile({ calendar, items }: History) {
         .sort((a, b) => a.duration_s! - b.duration_s!)
         .slice(0, 1),
     ),
+  };
+}
+
+const baselineMetric = z.strictObject({
+  recent_days: z.int(),
+  baseline_days: z.int(),
+  recent_mean: value,
+  baseline_mean: value,
+  delta: value,
+});
+export const loadSchema = z.strictObject({
+  weeks: z.array(
+    week.extend({
+      distance_change_pct: value,
+      duration_change_pct: value,
+      longest_run_share_pct: value,
+    }),
+  ),
+  longest_running_streak_days: z.int(),
+  recovery: z
+    .strictObject({
+      baseline_start: z.iso.date(),
+      baseline_end: z.iso.date(),
+      recent_start: z.iso.date(),
+      recent_end: z.iso.date(),
+      hrv_ms: baselineMetric,
+      sleep_minutes: baselineMetric,
+      resting_hr_bpm: baselineMetric,
+      stress_avg: baselineMetric,
+    })
+    .nullable(),
+});
+
+function compareRecovery(days: RecoveryDay[]) {
+  const recent = days.slice(-7),
+    baseline = days.slice(0, -7);
+  function measure(key: "hrv_ms" | "sleep_minutes" | "resting_hr_bpm" | "stress_avg") {
+    const values = (rows: RecoveryDay[]) => rows.map((r) => r[key]).filter((v) => v !== null);
+    const a = values(baseline),
+      b = values(recent);
+    const baseline_mean = mean(a),
+      recent_mean = mean(b);
+    return {
+      recent_days: b.length,
+      baseline_days: a.length,
+      recent_mean,
+      baseline_mean,
+      delta:
+        b.length >= 4 && a.length >= Math.ceil(baseline.length / 2)
+          ? round(recent_mean! - baseline_mean!)
+          : null,
+    };
+  }
+  return {
+    baseline_start: baseline[0]!.date,
+    baseline_end: baseline.at(-1)!.date,
+    recent_start: recent[0]!.date,
+    recent_end: recent.at(-1)!.date,
+    hrv_ms: measure("hrv_ms"),
+    sleep_minutes: measure("sleep_minutes"),
+    resting_hr_bpm: measure("resting_hr_bpm"),
+    stress_avg: measure("stress_avg"),
+  };
+}
+export async function load(
+  provider: TrainingDataProvider,
+  args: DateRange & { include_recovery: boolean },
+  warn: Warn,
+) {
+  if (args.include_recovery && dates(args, 84).length < 14)
+    throw new UserError("Include at least 14 days for a recovery baseline.");
+  const data = await running(provider, args, warn);
+  const { weeks } = profile(data);
+  const days = new Set(data.items.map((a) => a.start_local!.slice(0, 10)));
+  let streak = 0,
+    longest = 0;
+  for (const date of data.calendar) {
+    streak = days.has(date) ? streak + 1 : 0;
+    longest = Math.max(longest, streak);
+  }
+  return {
+    weeks: weeks.map((w, i) => {
+      function change(key: "distance_km" | "duration_s") {
+        const before = weeks[i - 1]?.[key],
+          current = w[key];
+        return w.calendar_days === 7 && before && current !== null
+          ? round(((current - before) * 100) / before)
+          : null;
+      }
+      const meters = data.items
+        .filter(
+          (a) => a.start_local!.slice(0, 10) >= w.start && a.start_local!.slice(0, 10) <= w.end,
+        )
+        .reduce((sum, a) => sum + (a.distance_m ?? 0), 0);
+      return {
+        ...w,
+        distance_change_pct: change("distance_km"),
+        duration_change_pct: change("duration_s"),
+        longest_run_share_pct:
+          w.distance_km !== null && meters && w.longest_observed_run
+            ? round((100 * w.longest_observed_run.distance_m) / meters)
+            : null,
+      };
+    }),
+    longest_running_streak_days: longest,
+    recovery: args.include_recovery
+      ? compareRecovery(
+          await recovery(provider, { start: data.calendar.slice(-28)[0]!, end: args.end }, warn),
+        )
+      : null,
   };
 }
 

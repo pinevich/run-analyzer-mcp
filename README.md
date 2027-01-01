@@ -92,6 +92,8 @@ For a half marathon, 10K, maintenance or return plan, call `get_running_profile`
 
 `get_performance_trends` compares two equal date spans, dropping an odd middle day. For each recent run in date order, select the closest earlier HR (within 3 bpm) or pace (within 10 s/km) without reuse per comparison, requiring distance within 20% and ascent per km within 5 m. Deltas are mean recent minus earlier, with at least two pairs. Efficiency is metres per heartbeat. Terrain, conditions, workout structure and sensor quality can still differ.
 
+`get_training_load` reports recorded weekly distance and duration changes, longest run share and longest streak. A missing or zero prior total prevents percentage comparisons. With `include_recovery: true` and 14–84 dates, compare the last seven days with the prior 7–21 days inside the request. Differences require readings on at least half the dates in both periods. These are descriptive measures; avoid inferring readiness, injury risk or intensity from them.
+
 ### Optional running dynamics
 
 For local use, add `--fit` after `src/stdio.ts` as a separate argument, then restart the client. For Cloudflare, review the [FIT processing limits](CLOUDFLARE.md#optional-fit-processing) first.
