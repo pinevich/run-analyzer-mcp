@@ -8,20 +8,12 @@ export default defineConfig({
   output: "static",
   trailingSlash: "always",
   integrations: [react(), sitemap()],
-  // Keep the first painted font when the bundled theme fonts arrive late.
+  // Include the four Latin weights in the render-blocking CSS so cold and
+  // cached visits use the same metrics. Keep Vite defaults for other assets.
   vite: {
-    css: {
-      postcss: {
-        plugins: [
-          {
-            postcssPlugin: "stable-theme-fonts",
-            Declaration: {
-              "font-display": (decl) => {
-                if (decl.value === "fallback") decl.value = "optional";
-              },
-            },
-          },
-        ],
+    build: {
+      assetsInlineLimit(path) {
+        if (/\/figtree-latin-\d+-normal\.woff2$/.test(path)) return true;
       },
     },
   },

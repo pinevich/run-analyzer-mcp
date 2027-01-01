@@ -1,5 +1,7 @@
 # Public onboarding and distribution
 
+- [x] Stabilize reloads. With delayed fonts, `font-display: optional` let English and Russian use different fonts across visits even with zero CLS. Bundle the four Latin Figtree weights in CSS and remove the partial preload. This adds about 46 KiB to shared compressed CSS, including on Armenian pages. Compare text rectangles on first load and two reloads at 320, 390, 768 and 1440px. All matched in the production build.
+
 - [x] Remove the shaded hover background on all three feature rows to keep the page background uniform. Retain illustration motion and keyboard focus outlines. Verify each row in all languages.
 
 - [x] Check individual inline links as well as full list items. The previous paragraph check missed periods on short linked instructions. Simplify the setup hints, cloud steps, Armenian introduction and footer while keeping privacy and prompt paragraphs intact.

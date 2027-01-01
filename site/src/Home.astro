@@ -2,8 +2,6 @@
 import { Features, Setup } from "./Interactive";
 import { Site, repo } from "./Site";
 import Language from "./Language";
-import regular from "../node_modules/@astryxdesign/theme-neutral/fonts/figtree-latin-400-normal.woff2?url";
-import bold from "../node_modules/@astryxdesign/theme-neutral/fonts/figtree-latin-700-normal.woff2?url";
 import { messages, type Locale as Props } from "./messages";
 const { lang } = Astro.props;
 const base = import.meta.env.BASE_URL;
@@ -16,9 +14,6 @@ const { title, intro } = messages(lang);
 <html lang={lang}>
   <head>
     <meta charset="utf-8" />
-    {lang === "en" && [regular, bold].map(href => (
-      <link rel="preload" as="font" type="font/woff2" href={href} crossorigin="anonymous" />
-    ))}
     <script is:inline>
       if (
         document.documentElement.lang === "en" &&
