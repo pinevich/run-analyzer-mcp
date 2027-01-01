@@ -18,23 +18,38 @@ import { messages, type Locale } from "./messages";
 function Features({ lang }: Locale) {
   const t = messages(lang);
   const rows = [
-    ["calendar", t.plan, t.planInfo],
-    ["clock", t.progress, t.progressInfo],
-    ["viewColumns", t.sleep, t.sleepInfo],
+    ["run", t.plan, t.planInfo],
+    ["effort", t.progress, t.progressInfo],
+    ["rest", t.sleep, t.sleepInfo],
   ] as const;
   return (
     <section id="features">
       <VStack gap={8}>
-        <Heading level={2}>{t.questions}</Heading>
+        <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+          <Heading level={2}>{t.questions}</Heading>
+          <Text color="secondary">{t.synthetic}</Text>
+        </HStack>
         <Grid columns={{ minWidth: 260, max: 3 }} gap={8}>
-          {rows.map(([icon, q, a]) => (
-            <VStack key={q} gap={3}>
-              <Icon icon={icon} size="lg" className="feature-icon" />
-              <Heading level={3}>{q}</Heading>
+          {rows.map(([art, q, a]) => (
+            <details key={art}>
+              <summary>
+                <img
+                  src={`${import.meta.env.BASE_URL}${art}.svg`}
+                  width="260"
+                  height="128"
+                  alt=""
+                />
+                <HStack as="span" hAlign="between" vAlign="center" gap={3}>
+                  <Text weight="semibold" size="lg">
+                    {q}
+                  </Text>
+                  <Icon icon="chevronDown" className="feature-icon" />
+                </HStack>
+              </summary>
               <Text as="p" color="secondary">
                 {a}
               </Text>
-            </VStack>
+            </details>
           ))}
         </Grid>
         <Link href={`${repo}#what-to-ask`} hasUnderline>
@@ -94,9 +109,6 @@ function Setup({ lang }: Locale) {
           <Text as="p" color="secondary">
             {t.store}
           </Text>
-          <Text as="p" color="secondary">
-            {t.check}
-          </Text>
           <Link hasUnderline href={`${repo}#local-setup`}>
             {t.guide}
           </Link>
@@ -107,20 +119,21 @@ function Setup({ lang }: Locale) {
               <Heading level={3}>
                 {i + 1}. {title}
               </Heading>
+              {i === 2 && <Text color="secondary">{t.check}</Text>}
               {commands.map((code) => (
                 <Snippet key={code} code={code} lang={lang} />
               ))}
             </VStack>
           ))}
-          <Text as="p">
-            {t.fitStart}
-            <code>--fit</code>
-            {t.fitEnd}
-          </Text>
           <Text as="p">{t.first}</Text>
           <details>
             <summary>{t.others}</summary>
             <VStack paddingBlock={3} gap={3}>
+              <Text as="p">
+                {t.fitStart}
+                <code>--fit</code>
+                {t.fitEnd}
+              </Text>
               <Text as="p">{t.path}</Text>
               <Snippet code={config} lang={lang} />
             </VStack>
@@ -140,28 +153,33 @@ function Privacy({ lang }: Locale) {
         <Heading level={2}>{t.who}</Heading>
         <VStack gap={4}>
           <Text as="p">{t.account}</Text>
-          <Text as="p">{t.gps}</Text>
-          <Text as="p">
-            {t.cloud}
-            <Link hasUnderline href={`${repo}/blob/main/CLOUDFLARE.md`}>
-              {t.worker}
-            </Link>
-            {t.hosting}
-          </Text>
-          <Text as="p">
-            <code>run-analyzer-mcp logout</code>
-            {t.logout}
-          </Text>
-          <Text as="p" color="secondary">
-            {t.storage}
-            <Link
-              hasUnderline
-              href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection"
-            >
-              GitHub Pages
-            </Link>
-            {t.logs}
-          </Text>
+          <details>
+            <summary>{t.dataDetails}</summary>
+            <VStack gap={4} paddingBlock={4}>
+              <Text as="p">{t.gps}</Text>
+              <Text as="p">
+                {t.cloud}
+                <Link hasUnderline href={`${repo}/blob/main/CLOUDFLARE.md`}>
+                  {t.worker}
+                </Link>
+                {t.hosting}
+              </Text>
+              <Text as="p">
+                <code>run-analyzer-mcp logout</code>
+                {t.logout}
+              </Text>
+              <Text as="p" color="secondary">
+                {t.storage}
+                <Link
+                  hasUnderline
+                  href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection"
+                >
+                  GitHub Pages
+                </Link>
+                {t.logs}
+              </Text>
+            </VStack>
+          </details>
         </VStack>
       </Grid>
     </section>
