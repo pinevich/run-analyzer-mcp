@@ -1,5 +1,7 @@
 # Public onboarding and distribution
 
+- [x] Simplify the website and README so runners can find setup quickly. Remove the demo, questions and sample labels from every language and the social preview. Keep three illustrated capabilities, the setup prompt and manual instructions. Move calculation details to [Running metrics](../../METRICS.md). Check all three routes, clipboard fallback and mobile navigation.
+
 The owner requested a clean install, public repository improvements, automated releases, directory listings and feedback collection. No user credentials, production reads or paid services.
 
 - [x] [Clean Ubuntu onboarding](https://github.com/tUnknownLegend/run-analyzer-mcp/actions/runs/53169001518/job/164646560118) passed with npm 0.1.0, interactive setup and verification, Secret Service, Codex, a synthetic 10 km result through the registered command and logout. No live Garmin requests.
