@@ -1,17 +1,16 @@
 ---
 import { examples } from "./examples";
-interface Props {
-  ru: boolean;
-}
-const { ru } = Astro.props;
-const demos = examples(ru);
+import { messages, type Locale as Props } from "./messages";
+const { lang } = Astro.props;
+const t = messages(lang);
+const demos = examples(lang);
 ---
 
 <fieldset id="examples">
-  <legend>{ru ? "Пример на вымышленных данных" : "Example with synthetic data"}</legend>
+  <legend>{t.legend}</legend>
   <header>
-    <strong>{ru ? "Пример анализа" : "Sample analysis"}</strong>
-    <small>{ru ? "Вымышленные данные" : "Synthetic data"}</small>
+    <strong>{t.sample}</strong>
+    <small>{t.synthetic}</small>
   </header>
   {demos.map(({ label }, i) => (
     <label>
@@ -32,7 +31,7 @@ const demos = examples(ru);
       <figure>
         <h2>{question}</h2>
         <small>
-          {i < 2 ? `10 ${ru ? "км" : "km"} · 57:00` : ru ? "6 недель" : "6 weeks"} · {unit}
+          {i < 2 ? `10 ${t.km} · 57:00` : t.weeks} · {unit}
         </small>
         <svg
           viewBox="0 0 480 193"
@@ -74,7 +73,7 @@ const demos = examples(ru);
         <figcaption>{answer}</figcaption>
         <code>
           {tool}
-          {i < 2 && (ru ? " · нужен --fit" : " · requires --fit")}
+          {i < 2 && t.requires}
         </code>
       </figure>
     );
