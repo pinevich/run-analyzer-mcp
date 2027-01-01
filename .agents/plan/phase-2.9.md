@@ -2,6 +2,8 @@
 
 ## Request validation
 
+- [x] Reject empty, repeated and unsupported timeline fields before provider access. Never include unknown values in errors.
+
 - [x] [FIT HTTP regression](2027-01-01-fit-timeouts.md): malformed IDs return `invalid_argument` before reading. An upstream 504 returns `unavailable` in both content fields. The reported outer label could not be reproduced on the Worker.
 
 - [x] Follow-up: keep discovery schemas and run validation once in the operation before provider access. The SDK's early validation produced text alone. Return matching redacted errors in `structuredContent` and `content`. HTTP tests cover both and confirm zero calls for invalid input. Protocol and client errors outside the tool handler remain separate.

@@ -59,7 +59,7 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
     {
       title: "Read activity details",
       description:
-        "One session by ID: cadence, moving time, calories, HR, training effect, threshold, power and mechanics when available. Set include_hr_zones=true for running zone seconds, coverage and unaccounted time (extra list reads). Never assign a cause to an unexplained gap. For unknown IDs use get_activities.",
+        "Use get_activities alone for basic stats and recorded HR zones. For moving time, calories, training effect, thresholds, power or mechanics, supply an activity ID. Set include_hr_zones=true only if zone times are needed and not already retrieved (extra list reads). Never infer the cause of a zone gap.",
       inputSchema: api.details.inputSchema,
       outputSchema: api.details.outputSchema,
       annotations,
@@ -204,7 +204,7 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
       {
         title: "Run halves, efficiency, mechanics and Garmin laps",
         description:
-          "Download one running FIT by ID. Compare elapsed halves in metres per heartbeat. Positive efficiency_change_pct means more metres per beat. Consider pauses, speed variation, terrain and workout structure before interpreting drift. Includes recorded session and lap elevation, mechanics and up to 360 Garmin laps.",
+          "Compare elapsed halves in metres per heartbeat. Positive efficiency_change_pct means more metres per beat. Compare each half's active timer_s, pauses, speed variation, terrain and effort before interpreting cardiac drift. Includes recorded session and lap elevation, mechanics and up to 360 Garmin laps from one running FIT.",
         inputSchema: api.dynamics.inputSchema,
         outputSchema: api.dynamics.outputSchema,
         annotations,
@@ -228,7 +228,7 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
       {
         title: "Running metrics over elapsed time",
         description:
-          "Time series within one run: pace, power, HR, elevation, cadence and pauses every 10–60 seconds. Downloads one FIT file by running ID. Up to 360 windows; optional elapsed seconds [start_s,end_s). If next_start_s is present, only part of the run was returned. Use it as start_s with the same interval to continue. For exact timer events use get_activity_pauses. No GPS.",
+          "For time series only. Prefer splits for kilometres or dynamics for halves and laps. Select fields and elapsed range [start_s,end_s) to limit output. Default 60 seconds, range 10–60. Up to 360 windows. Continue with start_s=next_start_s and unchanged fields and interval. For exact timer events use get_activity_pauses. No GPS.",
         inputSchema: api.timeline.inputSchema,
         outputSchema: api.timeline.outputSchema,
         annotations,

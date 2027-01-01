@@ -1,5 +1,7 @@
 # 2.6 — Running dynamics
 
+- [x] Direct clients to compare active time per elapsed half, pauses and effort before interpreting a signed change. Prefer summaries to unnecessary timeline reads.
+
 - [x] [Native elevation and efficiency](phase-2.12.md) supersede profile smoothing and drift eligibility rules. Let the client interpret differences in effort.
 
 - [x] [Drift follow-up](phase-2.12.md): test steady speed, variable speed, a missing elevation sample and high-frequency elevation changes separately. Show measurements alongside eligibility reasons.

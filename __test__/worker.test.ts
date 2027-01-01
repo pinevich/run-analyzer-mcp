@@ -386,7 +386,10 @@ test("FIT is opt-in; invalid ranges and owner overrides are rejected before down
     { interval_seconds: 61 },
     { start_s: 10, end_s: 5 },
     { owner: "other" },
-    { end_s: 18000 },
+    { end_s: 21601 },
+    { fields: [] },
+    { fields: ["hr", "hr"] },
+    { fields: ["private-sentinel"] },
   ]) {
     const response = await app.fetch(
       req(owner, {}, "tools/call", {
@@ -395,7 +398,9 @@ test("FIT is opt-in; invalid ranges and owner overrides are rejected before down
       }),
       enabled,
     );
-    assert.match(await response.text(), /"isError":true|"error":/);
+    const text = await response.text();
+    assert.match(text, /"isError":true|"error":/);
+    assert.doesNotMatch(text, /private-sentinel/);
   }
   assert.equal(calls, 0);
 });

@@ -157,6 +157,26 @@ try {
       );
     }
   }
+  const full = await call("get_activity_timeline", {
+    id: "103",
+    interval_seconds: 30,
+    end_s: 1800,
+  });
+  const minute = await call("get_activity_timeline", { id: "103", end_s: 1800 });
+  const selected = await call("get_activity_timeline", {
+    id: "103",
+    end_s: 1800,
+    fields: ["pace", "hr"],
+  });
+  assert.equal(toolData(selected.text).windows.length, 30);
+  assert.ok(minute.bytes < full.bytes * 0.55 && selected.bytes < full.bytes * 0.3);
+  console.log(
+    JSON.stringify({
+      full_30s: full.bytes,
+      default_60s: minute.bytes,
+      pace_hr_60s: selected.bytes,
+    }),
+  );
   const rejected = await call(
     "get_activity_timeline",
     { id: "103", interval_seconds: 10, end_s: 3610 },

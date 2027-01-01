@@ -8,7 +8,7 @@ Decision: 1 January 2027. Each phase is a separately authorized step.
 | [1.5 — Local validation](phase-1.5.md) | Local acceptance passed: GPT-6.2 Sol 30/30; 32 automated tests passed |
 | [2 — Private ChatGPT pilot](phase-2.md) | Run Analyzer connected; local Garmin read passed, live ChatGPT read pending |
 | [2.1 — Resilience](phase-2.1.md) | Service cooldowns, bounded retries and partial results verified |
-| [2.2 — Activity splits and timeline](phase-2.2.md) | Bounded readers enabled for the private FIT pilot |
+| [2.2 — Activity splits and timeline](phase-2.2.md) | Minute windows by default, optional field selection |
 | [2.3 — Coverage and weeks](phase-2.3.md) | 58 synthetic tests and Worker passed |
 | [2.4 — Running profile and comparisons](phase-2.4.md) | Eligibility limited to comparison periods |
 | [2.5 — Load and baselines](phase-2.5.md) | Weekly percentages use unrounded measurements |

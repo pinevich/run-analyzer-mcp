@@ -1,5 +1,7 @@
 # 2.10 — Offline FIT readiness
 
+- [x] Measure the same 30 minutes through workerd at 30 seconds, the new minute default and selected pace/HR. Require minute windows below 55% and selected windows below 30% of the original response bytes.
+
 [Plan index](README.md) · [Splits and timeline](phase-2.2.md) · [Running dynamics](phase-2.6.md)
 
 The earlier workerd benchmark omitted the additional sensor processing introduced in 2.6. Exercise the current bundled Worker with synthetic FIT files and mocked outbound requests. Keep FIT opt-in.

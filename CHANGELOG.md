@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Timeline windows now default to 60 seconds. Set `interval_seconds: 30` for the previous resolution. Use `fields` to select metrics.
+- Expected pause adjustments and absent optional activity thresholds no longer mark results partial. Numeric output uses up to two decimal places. Trend eligibility excludes the skipped middle day.
+
 - Breaking: use Garmin session and lap elevation. Remove estimated kilometre ascent and descent, and keep elevation coverage on timeline windows only.
 - Breaking: replace `efficiency_loss_pct`, `withheld_reasons` and half elevation rates with signed `efficiency_change_pct`. Positive means more metres per beat.
 - Include laps without intensity. Omit missing triggers and step indices, and omit device intensity when identical to the lap label.
