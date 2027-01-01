@@ -85,6 +85,9 @@ test("steady drift uses complete halves, sensor units and FIT lap labels", () =>
   });
   assert.equal(workout.labeled_laps[0]?.label, "interval");
   assert.equal(workout.efficiency_loss_pct, null);
+  const manual = analyze({ ...steady, labeledLaps: [{ ...labeledLaps[0]!, trigger: "manual" }] });
+  assert.equal(manual.labeled_laps[0]?.label, "manual");
+  assert.equal(manual.efficiency_loss_pct, 10);
   const auto = analyze({
     ...steady,
     labeledLaps: Array.from({ length: 6 }, (_, i) => ({

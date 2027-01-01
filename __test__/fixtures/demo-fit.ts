@@ -114,7 +114,9 @@ export function encodeRun(run: Run, sport = 1) {
               ? 1
               : l.trigger === "session_end"
                 ? 7
-                : 255,
+                : l.trigger === "manual"
+                  ? 0
+                  : 255,
         );
         u16(l.workout_step_index ?? 65535);
         u32(l.elapsed_s == null ? 0xffffffff : Math.round(l.elapsed_s * 1000));

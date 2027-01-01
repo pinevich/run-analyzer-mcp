@@ -12,6 +12,7 @@
 - [x] Report pause time, complete speed window count and each half's vertical change per km. Separate missing data from exceeded limits. Retain the steady-run criteria: elevation noise matters, but the checked run also failed independent pause and speed checks.
 
 - [x] Garmin FIT SDK 21.225.0: distinguish lap intensity (23), trigger (24) and workout step (71). A lone interval intensity no longer blocks drift. Keep rest, recovery, confirmed intervals and all other safety checks.
+- [x] Report a manual trigger without step evidence as `manual` instead of treating a generic interval intensity as workout intent.
 - [x] Preserve valid bounds. Use elapsed duration (7) with a single anchor or a complete sequence matching the recording within one second. Ignore nonpositive timestamp pairs, disclose timing source, and never use timer time to fill offsets. Synthetic tests cover conflicting anchors, incomplete sets, bad clocks, and pauses.
 - [x] Keep raw timeline pace at low speeds. Flag positive speeds below 0.5 m/s for charts. This preserves real slow movement and leaves aggregate pace unchanged.
 

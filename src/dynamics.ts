@@ -415,7 +415,7 @@ export const dynamicsSchema = z.strictObject({
   labeled_laps: z.array(
     z.strictObject({
       lap: z.int(),
-      label: z.enum([...lapLabels, "auto_lap", "session_end", "unclassified"]),
+      label: z.enum([...lapLabels, "auto_lap", "session_end", "manual", "unclassified"]),
       timing_source: z.enum(["recorded", "elapsed", "elapsed_sequence", "partial"]).nullable(),
       device_intensity: z.enum(lapLabels),
       trigger: z.enum(lapTriggers).nullable(),
@@ -557,6 +557,7 @@ export function dynamics(run: Run, warn: Warn) {
     if (l.label !== "interval" || l.workout_step_index != null) return l.label;
     if (l.trigger === "distance" || l.trigger === "time") return "auto_lap";
     if (l.trigger === "session_end") return "session_end";
+    if (l.trigger === "manual") return "manual";
     if (recovery) return "interval";
     return "unclassified";
   });

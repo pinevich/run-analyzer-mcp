@@ -194,11 +194,12 @@ export class GarminPersonalProvider implements TrainingDataProvider {
       .filter((r) => r.sport === "RUNNING")
       .map((r) => {
         if (r.steps == null) return { step_roles: null };
-        const steps = rows(r.steps);
+        if (!Array.isArray(r.steps)) throw new UserError("Unexpected Garmin workout step list.");
+        const steps: unknown[] = r.steps;
         count += steps.length;
         if (count > 360) throw new UserError("Too many workout steps.");
         return {
-          step_roles: steps.map((step) => intensity.safeParse(step.intensity).data ?? null),
+          step_roles: steps.map((step) => intensity.safeParse(row(step).intensity).data ?? null),
         };
       });
   }
