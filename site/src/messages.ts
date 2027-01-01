@@ -7,11 +7,11 @@ const en = {
   cloudHint: "Paste this into Codex, OpenCode or Claude Code to set up ChatGPT with Cloudflare",
   deploy: "Deploy your Cloudflare Worker",
   wrangler: " with Wrangler 4",
-  restrict: "Allow only your email address.",
-  signIn: " Check that signed-out visitors can’t connect.",
+  restrict: "Allow only your email address",
+  signIn: " and check that signed-out visitors can’t connect",
   connectChat: "Connect ChatGPT",
-  owner: " via OAuth. Confirm you can sign in, then ",
-  secret: "save your Garmin key as a Worker secret.",
+  owner: " via OAuth, confirm you can sign in, then ",
+  secret: "save your Garmin key as a Worker secret",
   cloudPrompt: (
     guide: string,
   ) => `Help me connect Run Analyzer to ChatGPT through my own Cloudflare Worker. Follow ${guide}.
@@ -28,7 +28,7 @@ const en = {
   pulse: "bpm",
   setup: "Get started",
   agentHint:
-    "Paste this into Codex, OpenCode or Claude Code. Enter your Garmin key only in your terminal.",
+    "Paste this into Codex, OpenCode or Claude Code and enter your Garmin key only in your terminal",
   copyPrompt: "Copy setup prompt",
   previewPrompt: "Read the prompt",
   prompt: `Set up Run Analyzer locally for Codex, OpenCode or Claude Code. If unsure, ask which one.
@@ -59,7 +59,7 @@ Do not read Garmin data. Offer run-analyzer-mcp verify as an optional check I ca
   start: "Get started",
   feedback: "Feedback",
   security: "Report a vulnerability",
-  legal: "Personal, non-commercial use. Unaffiliated with Garmin.",
+  legal: "Personal, non-commercial use · Unaffiliated with Garmin",
   ai: "With AI",
   recommended: "Recommended",
   byHand: "Manual setup",
@@ -87,11 +87,11 @@ const ru: typeof en = {
     "Вставьте запрос в Codex, OpenCode или Claude Code для подключения ChatGPT через Cloudflare",
   deploy: "Разверните свой Cloudflare Worker",
   wrangler: " через Wrangler 4",
-  restrict: "Разрешите вход только со своей почтой.",
-  signIn: " Проверьте, что без входа подключиться нельзя.",
+  restrict: "Разрешите вход только со своей почтой",
+  signIn: " и проверьте, что без входа подключиться нельзя",
   connectChat: "Подключите ChatGPT",
-  owner: " через OAuth. Убедитесь, что можете войти, затем ",
-  secret: "сохраните ключ Garmin в секретах Worker.",
+  owner: " через OAuth, проверьте вход и ",
+  secret: "сохраните ключ Garmin в секретах Worker",
   cloudPrompt: (
     guide: string,
   ) => `Помоги подключить Run Analyzer к ChatGPT через мой Cloudflare Worker по инструкции ${guide}.
@@ -108,7 +108,7 @@ const ru: typeof en = {
   pulse: "уд/мин",
   setup: "Настройка",
   agentHint:
-    "Вставьте запрос в Codex, OpenCode или Claude Code. Ключ Garmin вводите только в терминале.",
+    "Вставьте запрос в Codex, OpenCode или Claude Code, а ключ Garmin вводите только в терминале",
   copyPrompt: "Скопировать запрос",
   previewPrompt: "Прочитать запрос",
   prompt: `Настрой Run Analyzer локально для Codex, OpenCode или Claude Code. Если неясно, уточни выбор.
@@ -139,7 +139,7 @@ const ru: typeof en = {
   start: "Начать",
   feedback: "Обратная связь",
   security: "Сообщить об уязвимости",
-  legal: "Для личного некоммерческого использования. Проект не связан с Garmin.",
+  legal: "Для личного некоммерческого использования · Проект не связан с Garmin",
   ai: "С ИИ",
   recommended: "Рекомендуем",
   byHand: "Настройка вручную",
@@ -167,11 +167,11 @@ const hy: typeof en = {
     "ChatGPT-ն Cloudflare-ով միացնելու համար ուղարկիր այս պրոմպտը Codex-ին, OpenCode-ին կամ Claude Code-ին",
   deploy: "Գործարկիր Cloudflare Worker-ը",
   wrangler: " Wrangler 4-ով",
-  restrict: "Մուտքը թույլ տուր միայն քո էլ․ հասցեով։",
-  signIn: " Դուրս արի հաշվից ու ստուգիր, որ սերվերը նորից մուտք է պահանջում։",
+  restrict: "Մուտքը թույլ տուր միայն քո էլ․ հասցեով",
+  signIn: " ու ստուգիր, որ հաշվից դուրս գալուց հետո սերվերը նորից մուտք է պահանջում",
   connectChat: "Միացրու ChatGPT-ն",
-  owner: " OAuth-ով։ Մուտք գործիր քո հաշվով, հետո ",
-  secret: "ավելացրու Garmin-ի բանալին Worker-ի Secrets բաժնում։",
+  owner: " OAuth-ով, մուտք գործիր քո հաշվով, հետո ",
+  secret: "ավելացրու Garmin-ի բանալին Worker-ի Secrets բաժնում",
   cloudPrompt: (
     guide: string,
   ) => `Օգնիր Run Analyzer-ը միացնել ChatGPT-ին իմ Cloudflare Worker-ով։ Հետևիր այս ուղեցույցին՝
@@ -190,7 +190,7 @@ ${guide}
   pulse: "զարկ/րոպե",
   setup: "Ինչպե՞ս միացնել",
   agentHint:
-    "Ուղարկիր պրոմպտը Codex-ին, OpenCode-ին կամ Claude Code-ին։ Garmin-ի բանալին գրիր միայն տերմինալում։",
+    "Ուղարկիր պրոմպտը Codex-ին, OpenCode-ին կամ Claude Code-ին, իսկ Garmin-ի բանալին գրիր միայն տերմինալում",
   copyPrompt: "Պատճենել պրոմպտը",
   previewPrompt: "Տեսնել պրոմպտը",
   prompt: `Օգնիր իմ համակարգչում Run Analyzer-ը միացնել Codex-ին, OpenCode-ին կամ Claude Code-ին։ Եթե չգիտես՝ որն եմ օգտագործում, հարցրու։
@@ -229,7 +229,7 @@ Garmin-ից տվյալներ մի վերցրու։ Եթե ուզեմ, ինքս �
   feedback: "Կարծիք հայտնել",
   security: "Հայտնել խոցելիության մասին",
   legal:
-    "Միայն անձնական, ոչ առևտրային օգտագործման համար։ Run Analyzer-ն անկախ նախագիծ է և չի ներկայացնում Garmin-ը։",
+    "Միայն անձնական, ոչ առևտրային օգտագործման համար · Run Analyzer-ն անկախ նախագիծ է և չի ներկայացնում Garmin-ը",
   ai: "AI-ի օգնությամբ",
   recommended: "Առաջարկում ենք",
   byHand: "Ձեռքով միացնել",
@@ -245,7 +245,7 @@ Garmin-ից տվյալներ մի վերցրու։ Եթե ուզեմ, ինքս �
   sleepInfo: "Տես՝ ոնց են փոխվել քունդ ու հանգստի պուլսդ վերջին 4 շաբաթում",
   title: "Run Analyzer — վազքի վերլուծություն ու մարզումների պլան",
   intro:
-    "Միացրու Garmin Connect-ը։ AI-ի հետ վերլուծիր վերջին 12 շաբաթվա վազքերդ ու պլանավորիր մարզումներդ։",
+    "Միացրու Garmin Connect-ը, AI-ի հետ վերլուծիր վերջին 12 շաբաթվա վազքերդ ու պլանավորիր մարզումներդ",
   copied: "Պատճենվեց",
   manual: "Պատճենիր նշված տեքստը",
 };
