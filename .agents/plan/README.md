@@ -13,7 +13,7 @@ Decision: 1 January 2027. Each phase is a separately authorized step.
 | [2.4 — Running profile and comparisons](phase-2.4.md) | Implemented with synthetic season coverage |
 | [2.5 — Load and baselines](phase-2.5.md) | Weekly percentages use unrounded measurements |
 | [2.6 — Running dynamics](phase-2.6.md) | 61 tests passed; FIT remains opt-in |
-| [2.7 — Garmin capabilities](phase-2.7.md) | Deployed; live Garmin verification pending |
+| [2.7 — Garmin capabilities](phase-2.7.md) | Unknown workout roles retain step positions; manual laps distinguished |
 | [2.8 — Planning evaluation](phase-2.8.md) | Eight scripted scenarios passed; 71 total tests |
 | [2.9 — Request errors and zone coverage](phase-2.9.md) | Matching text and structured tool errors verified |
 | [2.10 — FIT readiness](phase-2.10.md) | Private pilot enabled; production CPU and memory unverified |
