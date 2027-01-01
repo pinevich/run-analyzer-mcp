@@ -11,7 +11,7 @@ import {
   vo2Schema,
   workoutSchema,
 } from "./provider.ts";
-import { dates, trends } from "./metrics.ts";
+import { dates, trends, round } from "./metrics.ts";
 import { inputError, toolInput } from "./validation.ts";
 import { activityDetails } from "./zones.ts";
 import {
@@ -75,7 +75,7 @@ const output = <T extends z.ZodType>(data: T) =>
     partial: z
       .boolean()
       .describe(
-        "Some readings or sources were unavailable. Check warnings before interpreting results.",
+        "Requested data is incomplete. Adjustments alone and absent optional thresholds on activities do not set partial.",
       ),
     warnings: z.array(warningSchema),
   });
@@ -153,12 +153,25 @@ function operation<I extends z.ZodType, O extends z.ZodType>(
     },
   };
 }
+// Round only the public result. Never mutate provider records used by calculations.
+function displayValues(value: unknown): unknown {
+  if (typeof value === "number" && !Number.isInteger(value)) return round(value);
+  if (Array.isArray(value)) return value.map(displayValues);
+  if (value && typeof value === "object")
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, displayValues(v)]));
+  return value;
+}
 export function operations(createProvider: () => TrainingDataProvider, enableFit: boolean) {
   async function result<T>(read: (provider: TrainingDataProvider, warn: Warn) => Promise<T>) {
     const provider = createProvider();
     const warnings: z.infer<typeof warningSchema>[] = [];
     const data = await read(provider, (w) => warnings.push(w));
-    const output = { source: provider.source, data, partial: warnings.length > 0, warnings };
+    const output = {
+      source: provider.source,
+      data: displayValues(data),
+      partial: warnings.some((w) => w.code !== "adjustment"),
+      warnings,
+    };
     return output;
   }
   async function run(provider: TrainingDataProvider, id: string) {

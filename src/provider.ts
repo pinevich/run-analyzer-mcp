@@ -35,7 +35,7 @@ export function checkTimeout(error: unknown) {
 }
 export const warningSchema = z.strictObject({
   component: z.enum(["daily", "sleep", "hrv", "activity", "recovery"]),
-  code: failureCode.or(z.literal("page_limit")),
+  code: failureCode.or(z.enum(["page_limit", "adjustment"])),
   message: z.string(),
   retry_after_seconds: z.int().nonnegative().nullable(),
 });

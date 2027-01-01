@@ -14,7 +14,9 @@ export function warnMissing(rows: object[], component: "activity" | "daily", war
     for (const [key, value] of Object.entries(row)) {
       if (
         (value === null || (Array.isArray(value) && value.includes(null))) &&
-        key !== "pace_s_per_km"
+        key !== "pace_s_per_km" &&
+        key !== "threshold_hr_bpm" &&
+        key !== "threshold_pace_s_per_km"
       )
         fields.add(key);
     }

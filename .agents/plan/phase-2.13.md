@@ -1,5 +1,7 @@
 # 2.13 — Historical running thresholds and daily recovery coverage
 
+- [x] Missing optional thresholds on activity lists and details stay null without warnings. Direct threshold requests still flag missing readings. Round public measurements to two decimal places after calculations to suppress floating-point noise.
+
 - [x] Rechecked Garmin Personal API Swagger and FIT SDK 21.225.0. Activity summaries and details expose threshold fields when populated. Found no dedicated measured threshold history route or direct lactate reading in FIT session or lap fields. Keep configured HR separate. No inferred values or extra requests.
 
 - [x] A bad sleep date previously discarded the whole source. Index daily, sleep and HRV records independently by requested calendar date. Skip undated, malformed and out-of-range rows. Discard conflicting dates and report one count per source without raw values. Keep transport and malformed envelope failures separate.

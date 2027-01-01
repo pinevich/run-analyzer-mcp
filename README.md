@@ -167,7 +167,9 @@ Activity lists and details use `YYYY-MM-DDTHH:mm:ss` for `start_local`. This is 
 
 Recovery, trends and training load keep valid days when a record lacks a usable date. Check `warnings` for skipped records. A duplicate date leaves that source blank for the day. Averages count only measured days.
 
-`get_training_summary` and `get_trends` accept `alignment: "monday"` for Monday–Sunday weeks clipped to the requested dates. Default blocks begin on `start`. Use completed dates when comparing weeks. `partial` flags warnings, including missing readings; it cannot prove device wear. Check measured days per metric and `hr_covered_s`, `cadence_covered_s`, `elevation_covered_s` separately from FIT recording coverage.
+`get_training_summary` and `get_trends` accept `alignment: "monday"` for Monday–Sunday weeks clipped to the requested dates. Default blocks begin on `start`. Use completed dates when comparing weeks.
+
+`partial` flags incomplete requested data. An `adjustment` such as excluding paused distance is informational. Missing thresholds stay null on activities and count as missing when you request thresholds directly. Measurements display up to two decimal places. For performance comparisons, `sessions` includes the entire range; `eligible_sessions` excludes the middle day of an odd range and runs missing required metrics.
 
 For a half marathon, 10K, maintenance or return plan, call `get_running_profile` with `start` and `end` (up to 84 inclusive dates). Full weeks start at the requested start. Gaps describe recorded history only. Confirm effort for benchmark candidates before setting targets. Ask for goals, schedule and limitations separately.
 

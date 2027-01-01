@@ -321,9 +321,13 @@ export function performance({ calendar, items }: History, warn: Warn) {
   if (!half) throw new UserError("Use at least two days to compare periods.");
   const previous_end = calendar[half - 1]!,
     recent_start = calendar[calendar.length - half]!;
-  const valid = items.flatMap(eligible);
+  const compared = items.filter(({ start_local }) => {
+    const date = start_local!.slice(0, 10);
+    return date <= previous_end || date >= recent_start;
+  });
+  const valid = compared.flatMap(eligible);
   warnMissing(
-    items.map(({ avg_hr_bpm, ascent_m, avg_running_cadence_spm }) => ({
+    compared.map(({ avg_hr_bpm, ascent_m, avg_running_cadence_spm }) => ({
       avg_hr_bpm,
       ascent_m,
       avg_running_cadence_spm: avg_running_cadence_spm ?? null,

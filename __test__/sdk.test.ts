@@ -4,6 +4,59 @@ import { RunAnalyzer, RunAnalyzerError } from "../src/sdk.ts";
 import { demoFetch } from "./fixtures/demo.ts";
 import { seasonFetch } from "./fixtures/season.ts";
 
+test("optional thresholds, display precision and a middle-day run", async () => {
+  const client = new RunAnalyzer({
+    apiKey: "synthetic",
+    fetch: async (url, init) => {
+      if (init.method === "POST") return new Response("token");
+      const run = {
+        activityId: 103,
+        startTimeLocal: "2026-12-30 09:00:00",
+        activityType: { typeKey: "running" },
+        distance: 7007.56982421875,
+        duration: 2400,
+        averageHR: 142,
+        maxHR: 160,
+        elevationGain: 10,
+        averageRunCadence: 170,
+        hrTimeInZone_1: 0,
+        hrTimeInZone_2: 2400,
+        hrTimeInZone_3: 0,
+        hrTimeInZone_4: 0,
+        hrTimeInZone_5: 0,
+      };
+      return Response.json(
+        url.includes("activitylist-service")
+          ? [run]
+          : {
+              ...run,
+              summaryDTO: {
+                ...run,
+                groundContactTime: 303.79998779296875,
+                trainingEffect: 3.299999952316284,
+              },
+            },
+      );
+    },
+  });
+  const range = { start: "2026-12-29", end: "2026-12-31" };
+  const page = await client.activities.list({ limit: 1 });
+  assert.equal(page.partial, false);
+  assert.deepEqual(page.warnings, []);
+  assert.equal(page.data.items[0]?.distance_m, 7007.57);
+  assert.partialDeepStrictEqual((await client.activities.details({ id: "103" })).data, {
+    ground_contact_ms: 303.8,
+    aerobic_training_effect: 3.3,
+  });
+  assert.equal((await client.training.threshold(range)).partial, true);
+  assert.partialDeepStrictEqual((await client.training.performance(range)).data, {
+    sessions: 1,
+    eligible_sessions: 0,
+    similar_hr: { pairs: 0 },
+    similar_pace: { pairs: 0 },
+  });
+});
+
 test("unknown workout steps retain their positions without exposing notes", async () => {
   const client = new RunAnalyzer({
     apiKey: "synthetic",
