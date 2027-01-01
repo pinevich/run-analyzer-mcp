@@ -12,6 +12,7 @@ import {
 
 const value = z.number().nullable();
 const example = z.strictObject({
+  race_tag: z.boolean().optional(),
   id: z.string(),
   date: z.iso.date(),
   distance_m: z.number(),
@@ -48,7 +49,7 @@ export const profileSchema = z.strictObject({
   benchmark_candidates: z
     .array(example)
     .describe(
-      "Fastest whole sessions within 1% of 5 km, 10 km or half marathon. Race status unknown.",
+      "Fastest whole sessions within 1% of 5 km, 10 km or half marathon. Only race_tag=true indicates a Garmin race classification.",
     ),
 });
 function mean(values: (number | null)[]) {
@@ -84,6 +85,7 @@ export function profile({ calendar, items }: History) {
         : [
             {
               id: a.id,
+              ...(a.race_tag !== undefined && { race_tag: a.race_tag }),
               date: a.start_local!.slice(0, 10),
               distance_m: a.distance_m,
               duration_s: a.duration_s,
@@ -138,6 +140,13 @@ const baselineMetric = z.strictObject({
   delta: value,
 });
 export const loadSchema = z.strictObject({
+  hr_zone_seconds: z
+    .array(value)
+    .length(5)
+    .describe(
+      "Total seconds per Garmin zone 1–5 only where every session reports that zone. Zone definitions may differ over time.",
+    ),
+  sessions_with_all_zones: z.int(),
   weeks: z.array(
     week.extend({
       distance_change_pct: value,
@@ -200,6 +209,10 @@ export async function load(
     throw new UserError("Include at least 14 days for a recovery baseline.");
   const data = await running(provider, args, warn);
   const { weeks } = profile(data);
+  const zones = data.items.map((a) => a.hr_zone_seconds);
+  const sessions_with_all_zones = zones.filter((z) => z && !z.includes(null)).length;
+  if (sessions_with_all_zones < data.items.length)
+    warnMissing([{ hr_zone_seconds: null }], "activity", warn);
   const days = new Set(data.items.map((a) => a.start_local!.slice(0, 10)));
   let streak = 0,
     longest = 0;
@@ -208,6 +221,12 @@ export async function load(
     longest = Math.max(longest, streak);
   }
   return {
+    sessions_with_all_zones,
+    hr_zone_seconds: Array.from({ length: 5 }, (_, i) =>
+      zones.length && zones.every((z) => z?.[i] != null)
+        ? round(zones.reduce((s, z) => s + z![i]!, 0))
+        : null,
+    ),
     weeks: weeks.map((w, i) => {
       function change(key: "distance_km" | "duration_s") {
         const before = weeks[i - 1]?.[key],

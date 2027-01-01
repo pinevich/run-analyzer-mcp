@@ -12,7 +12,11 @@ export function warnMissing(rows: object[], component: "activity" | "daily", war
   const fields = new Set<string>();
   for (const row of rows) {
     for (const [key, value] of Object.entries(row)) {
-      if (value === null && key !== "pace_s_per_km") fields.add(key);
+      if (
+        (value === null || (Array.isArray(value) && value.includes(null))) &&
+        key !== "pace_s_per_km"
+      )
+        fields.add(key);
     }
   }
   if (fields.size)

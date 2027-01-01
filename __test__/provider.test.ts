@@ -6,6 +6,7 @@ import { type Activity, type RecoveryDay, type TrainingDataProvider } from "../s
 import { GarminPersonalProvider } from "../src/garmin-provider.ts";
 import { garmin } from "../src/garmin.ts";
 import { demoFetch } from "./fixtures/demo.ts";
+import { load } from "../src/planning.ts";
 
 const range = { start: "2026-11-02", end: "2026-11-08", sport: "running" };
 test("Garmin local times reject invalid clocks and preserve the local date and seconds", async () => {
@@ -25,6 +26,46 @@ test("Garmin local times reject invalid clocks and preserve the local date and s
   );
 });
 const demo = new GarminPersonalProvider(garmin("synthetic", demoFetch), "synthetic demo");
+test("training evidence uses documented units and keeps gaps explicit", async () => {
+  const summaries = [1, 2].map((activityId) => ({
+    activityId,
+    activityType: { typeKey: "running" },
+    startTimeLocal: "2026-11-04 09:00:00",
+    distance: 5000,
+    duration: 1500,
+    eventType: { typeKey: "race" },
+    hrTimeInZone_1: 0,
+    hrTimeInZone_2: 301.5,
+    hrTimeInZone_3: activityId === 1 ? 100 : undefined,
+  }));
+  const p = new GarminPersonalProvider(async () => summaries);
+  const list = await p.listActivities({ offset: 0, limit: 10 });
+  assert.equal(list.items[0]?.race_tag, true);
+  const data = await load(p, { ...range, include_recovery: false }, () => {});
+  assert.deepEqual(data.hr_zone_seconds, [0, 603, null, null, null]);
+  assert.equal(data.sessions_with_all_zones, 0);
+  const detail = await new GarminPersonalProvider(async () => ({
+    activityId: 1,
+    activityTypeDTO: { typeKey: "running" },
+    summaryDTO: { lactateThresholdSpeed: 4, lactateThresholdHeartRate: 168, strideLength: 110 },
+  })).getActivity("1");
+  assert.equal(detail.threshold_pace_s_per_km, 250);
+  assert.equal(detail.stride_length_cm, 110);
+  assert.deepEqual((await demo.getZones())[0]?.floors_bpm, [95, 114, 133, 152, 171]);
+  assert.deepEqual(
+    (await demo.getVO2(range)).map((r) => r.vo2_max),
+    [null, null, null, null, null, null, 48.6],
+  );
+  assert.deepEqual(await demo.getWorkout("103"), [{ step_roles: ["WARMUP", "ACTIVE"] }]);
+  await assert.rejects(p.getWorkout("../secret"), /ID/);
+  await assert.rejects(p.getVO2(range), /date/);
+  await assert.rejects(
+    new GarminPersonalProvider(async () => [
+      { sport: "RUNNING", zone1Floor: 150, zone2Floor: 140 },
+    ]).getZones(),
+    /zone order/,
+  );
+});
 const run: Activity = {
   id: "run:A",
   sport: "running",

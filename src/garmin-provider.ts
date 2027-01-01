@@ -2,6 +2,8 @@ import type { Get } from "./garmin.ts";
 import {
   UserError,
   activityId,
+  zonesSchema,
+  intensity,
   type ActivityQuery,
   type DateRange,
   type TrainingDataProvider,
@@ -54,10 +56,16 @@ function activity(r: Row) {
   const meters = num(s.distance);
   const seconds = num(s.duration);
   const sport = typeof type === "string" && /^[a-z0-9_]{1,64}$/.test(type) ? type : null;
+  const event = row(r.eventTypeDTO ?? r.eventType).typeKey;
   // A positive allowlist keeps descriptions, coordinates and profile data out of tool results.
   return {
     id: identifier(r.activityId),
     sport,
+    ...(typeof event === "string" && { race_tag: event === "race" }),
+    ...(!r.summaryDTO &&
+      sport?.includes("running") && {
+        hr_zone_seconds: Array.from({ length: 5 }, (_, i) => num(r[`hrTimeInZone_${i + 1}`])),
+      }),
     start_local: localStart(start),
     distance_m: meters,
     duration_s: seconds,
@@ -109,8 +117,18 @@ export class GarminPersonalProvider implements TrainingDataProvider {
     if (!r.activityId || identifier(r.activityId) !== id)
       throw new UserError("Activity not found.");
     const s = row(r.summaryDTO);
+    const speed = num(s.lactateThresholdSpeed);
+    const base = activity(r);
     return {
-      ...activity(r),
+      ...base,
+      ...(base.sport?.includes("running") && {
+        threshold_hr_bpm: num(s.lactateThresholdHeartRate) || null,
+        threshold_pace_s_per_km: speed ? Math.round(1000 / speed) : null,
+        ground_contact_ms: num(s.groundContactTime),
+        stride_length_cm: num(s.strideLength),
+        vertical_oscillation_cm: num(s.verticalOscillation),
+        avg_power_w: num(s.averagePower),
+      }),
       moving_s: num(s.movingDuration),
       elapsed_s: num(s.elapsedDuration),
       descent_m: num(s.elevationLoss),
@@ -119,6 +137,63 @@ export class GarminPersonalProvider implements TrainingDataProvider {
       anaerobic_training_effect: num(s.anaerobicTrainingEffect),
       calories_kcal: num(s.calories),
     };
+  }
+
+  async getZones() {
+    const result = rows(
+      await this.get("/biometric-service/heartRateZones/v2", { generateDefaults: "false" }),
+    );
+    return result.flatMap((r) => {
+      if (r.sport !== "RUNNING" && r.sport !== "DEFAULT") return [];
+      const floors = Array.from({ length: 5 }, (_, i) => num(r[`zone${i + 1}Floor`]));
+      const present = floors.filter((x) => x !== null);
+      if (present.some((x, i) => i > 0 && x <= present[i - 1]!))
+        throw new UserError("Invalid zone order.");
+      const parsed = zonesSchema.safeParse({
+        sport: r.sport,
+        method: r.trainingMethod ?? null,
+        floors_bpm: floors,
+        threshold_hr_used_bpm: num(r.lactateThresholdHeartRateUsed) || null,
+        max_hr_used_bpm: num(r.maxHeartRateUsed) || null,
+      });
+      if (!parsed.success) throw new UserError("Unsupported zone configuration.");
+      return [parsed.data];
+    });
+  }
+
+  async getVO2(range: DateRange) {
+    const calendar = dates(range, 84);
+    const readings = new Map<string, number | null>();
+    for (const entry of rows(
+      await this.get(`/metrics-service/metrics/maxmet/daily/${range.start}/${range.end}`, {
+        sport: "RUNNING",
+      }),
+    )) {
+      if (entry.generic == null && (entry.cycling || entry.rowing)) continue;
+      const r = row(entry.generic),
+        date = r.calendarDate;
+      if (typeof date !== "string" || !calendar.includes(date) || readings.has(date))
+        throw new UserError("Missing, duplicate or unexpected VO2 date.");
+      readings.set(date, num(r.vo2MaxPreciseValue) || num(r.vo2MaxValue) || null);
+    }
+    return calendar.map((date) => ({ date, vo2_max: readings.get(date) ?? null }));
+  }
+
+  async getWorkout(id: string) {
+    const workouts = rows(await this.get(`/activity-service/activity/${identifier(id)}/workouts`));
+    let count = 0;
+    if (workouts.length > 40) throw new UserError("Too many workouts.");
+    return workouts
+      .filter((r) => r.sport === "RUNNING")
+      .map((r) => {
+        if (r.steps == null) return { step_roles: null };
+        const steps = rows(r.steps);
+        count += steps.length;
+        if (count > 360) throw new UserError("Too many workout steps.");
+        return {
+          step_roles: steps.map((step) => intensity.safeParse(step.intensity).data ?? null),
+        };
+      });
   }
 
   async getRecovery(range: DateRange, warn?: Warn) {

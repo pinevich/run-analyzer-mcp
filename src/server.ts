@@ -9,6 +9,9 @@ import {
   pageSchema,
   detailSchema,
   recoverySchema,
+  zonesSchema,
+  vo2Schema,
+  workoutSchema,
 } from "./provider.ts";
 import { dates, trends } from "./metrics.ts";
 import {
@@ -162,7 +165,7 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
     {
       title: "List activities",
       description:
-        "List individual sessions, newest first, with IDs, pace, heart rate and running cadence when available. Skip lookup when the activity ID is supplied. For all records, set limit=40 and follow next_offset with unchanged filters until null. For counts and totals use get_training_summary. Local dates are inclusive (up to 366 days).",
+        "List sessions newest first, IDs, race tags, pace, HR, running cadence and recorded seconds in zones 1–5 when available. For all records, set limit=40 and follow next_offset with unchanged filters until null. For counts and totals use get_training_summary. Local dates are inclusive (up to 366 days).",
       outputSchema: outputs.list,
       inputSchema: listQuery,
       annotations,
@@ -182,7 +185,7 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
     {
       title: "Read activity details",
       description:
-        "One overall summary for a known activity ID: average cadence, total ascent, moving time, calories, peak HR and training effect. No time series or kilometre splits. Find unknown IDs with get_activities first. GPS tracks and exact time in HR zones are unsupported.",
+        "One overall summary by ID: cadence, ascent, moving time, calories, peak HR, training effect, threshold HR and pace, contact time, stride length, power and vertical oscillation where available. No time series or splits. For recorded zone seconds or unknown IDs use get_activities.",
       inputSchema: detailQuery,
       outputSchema: outputs.detail,
       annotations,
@@ -265,7 +268,7 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
     {
       title: "Running volume changes and optional recovery baseline",
       description:
-        "Up to 84 inclusive days: distance and duration changes for full weeks from start, longest run share and streaks. No Garmin load, intensity zones or hard-session classification. Optional recovery compares last 7 days to preceding 7–21 days in range; delta requires at least half of each measured. Garmin may substitute daily minimum HR for resting HR.",
+        "Up to 84 inclusive days: distance and duration changes for full weeks from start, longest run share, streaks, recorded HR zone seconds where complete. No proprietary load or inferred hard sessions. Optional recovery compares last 7 days to preceding 7–21 days; delta requires half of each measured. Garmin may substitute daily minimum HR for resting HR.",
       inputSchema: range.extend({
         include_recovery: z
           .boolean()
@@ -276,6 +279,64 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
       annotations,
     },
     (args) => result((p, warn) => load(p, args, warn)),
+  );
+  server.registerTool(
+    "get_running_zones",
+    {
+      title: "Configured heart rate zones",
+      description:
+        "Current running and default HR zone floors 1–5 in bpm and settings used, without generating defaults. Threshold used for configuration may differ from measured threshold. For historical time in zones use get_training_load.",
+      inputSchema: z.strictObject({}),
+      outputSchema: output(z.array(zonesSchema)),
+      annotations,
+    },
+    () =>
+      result(async (p, warn) => {
+        if (!p.getZones) throw new UserError("Zone settings unavailable.", "disabled");
+        const settings = await p.getZones();
+        warnMissing(
+          settings.map(({ floors_bpm, method }) => ({ floors_bpm, method })),
+          "daily",
+          warn,
+        );
+        return settings;
+      }),
+  );
+  server.registerTool(
+    "get_vo2_max",
+    {
+      title: "Garmin running VO₂ max estimates",
+      description:
+        "Daily generic VO₂ max estimates returned by Garmin with the RUNNING filter, up to 84 inclusive days. Missing dates are null. Do not infer race times or threshold pace.",
+      inputSchema: range,
+      outputSchema: output(z.array(vo2Schema)),
+      annotations,
+    },
+    (args) =>
+      result(async (p, warn) => {
+        if (!p.getVO2) throw new UserError("VO2 max unavailable.", "disabled");
+        const values = await p.getVO2(args);
+        warnMissing(values, "daily", warn);
+        return values;
+      }),
+  );
+  server.registerTool(
+    "get_activity_workout",
+    {
+      title: "Running workout step roles",
+      description:
+        "Running workouts linked to an activity ID. Step roles in returned order, without names or notes. Roles describe structure; use FIT laps for measured execution. Empty means no linked running workout returned.",
+      inputSchema: detailQuery,
+      outputSchema: output(z.array(workoutSchema)),
+      annotations,
+    },
+    ({ id }) =>
+      result(async (p, warn) => {
+        if (!p.getWorkout) throw new UserError("Workout structure unavailable.", "disabled");
+        const entries = await p.getWorkout(id);
+        warnMissing(entries, "activity", warn);
+        return entries;
+      }),
   );
   if (enableFit) {
     async function run(provider: TrainingDataProvider, id: string) {

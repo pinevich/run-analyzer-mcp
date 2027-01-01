@@ -94,6 +94,18 @@ For a half marathon, 10K, maintenance or return plan, call `get_running_profile`
 
 `get_training_load` reports recorded weekly distance and duration changes, longest run share and longest streak. A missing or zero prior total prevents percentage comparisons. With `include_recovery: true` and 14–84 dates, compare the last seven days with the prior 7–21 days inside the request. Differences require readings on at least half the dates in both periods. These are descriptive measures; avoid inferring readiness, injury risk or intensity from them.
 
+### Garmin training evidence
+
+| Question | Tool and limits |
+|---|---|
+| What are my HR zones? | `get_running_zones` reads configured running and default floors in bpm without generating defaults. |
+| How long did I spend in Zone 2? | `get_activities` returns recorded seconds for zones 1–5. `get_training_load` totals each zone only with complete records. Settings may change. |
+| What was my threshold pace? | `get_activity_details` returns Garmin's activity threshold when present, plus running power, contact time, stride length and vertical oscillation. |
+| Was this a structured run? | `get_activity_workout` returns linked running step roles, excluding names and notes. Empty results cannot establish intent. |
+| How has VO₂ max changed? | `get_vo2_max` requests the running filter and returns Garmin's daily generic estimates for up to 84 days. Missing estimates stay null. |
+
+These reads were tested against synthetic responses based on the public Personal API specification. Availability on a particular device or account has not been verified.
+
 ### Optional running dynamics
 
 For local use, add `--fit` after `src/stdio.ts` as a separate argument, then restart the client. For Cloudflare, review the [FIT processing limits](CLOUDFLARE.md#optional-fit-processing) first.

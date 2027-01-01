@@ -44,6 +44,26 @@ export type ActivityQuery = Partial<DateRange> & { sport?: string; offset: numbe
 
 // These allowlists also define the public result schemas.
 const measurement = z.number().nonnegative().nullable();
+export const zonesSchema = z.strictObject({
+  sport: z.enum(["RUNNING", "DEFAULT"]),
+  method: z.enum(["HR_MAX", "LACTATE_THRESHOLD", "HR_RESERVE", "CUSTOM"]).nullable(),
+  floors_bpm: z.array(measurement).length(5),
+  threshold_hr_used_bpm: measurement,
+  max_hr_used_bpm: measurement,
+});
+export const vo2Schema = z.strictObject({ date: z.iso.date(), vo2_max: measurement });
+export const intensity = z.enum([
+  "ACTIVE",
+  "WARMUP",
+  "COOLDOWN",
+  "REST",
+  "RECOVERY",
+  "INTERVAL",
+  "OTHER",
+]);
+export const workoutSchema = z.strictObject({
+  step_roles: z.array(intensity.nullable()).nullable(),
+});
 export const activityId = z.string().regex(/^[1-9]\d{0,18}$/);
 export const activitySchema = z.strictObject({
   id: z.string(),
@@ -56,8 +76,20 @@ export const activitySchema = z.strictObject({
   max_hr_bpm: measurement,
   ascent_m: measurement,
   avg_running_cadence_spm: measurement.optional(),
+  race_tag: z.boolean().optional(),
+  hr_zone_seconds: z
+    .array(measurement)
+    .length(5)
+    .optional()
+    .describe("Recorded seconds in Garmin zones 1 through 5. Missing entries are unknown."),
 });
 export const detailSchema = activitySchema.extend({
+  threshold_hr_bpm: measurement.optional(),
+  threshold_pace_s_per_km: measurement.optional(),
+  ground_contact_ms: measurement.optional(),
+  stride_length_cm: measurement.optional(),
+  vertical_oscillation_cm: measurement.optional(),
+  avg_power_w: measurement.optional(),
   moving_s: measurement,
   elapsed_s: measurement,
   descent_m: measurement,
@@ -94,6 +126,9 @@ export interface TrainingDataProvider {
   listActivities(query: ActivityQuery): Promise<ActivityPage>;
   getActivity(id: string): Promise<ActivityDetail>;
   getRun?(id: string): Promise<Run>;
+  getZones?(): Promise<z.infer<typeof zonesSchema>[]>;
+  getVO2?(range: DateRange): Promise<z.infer<typeof vo2Schema>[]>;
+  getWorkout?(id: string): Promise<z.infer<typeof workoutSchema>[]>;
   /** One row per requested calendar day in ascending order. Missing readings are null. */
   getRecovery(range: DateRange, warn?: Warn): Promise<RecoveryDay[]>;
 }
