@@ -246,6 +246,7 @@ test("monthly activity requests distinguish date range and page size before Garm
     const response = await call(bad);
     assert.match(response, /"isError":true/);
     assert.match(response, hint);
+    assert.match(response, /"structuredContent":\{"error":\{"code":"invalid_argument","message":/);
     assert.doesNotMatch(response, /PRIVATE-|demo-token/);
   }
   assert.equal(calls, 0);
@@ -305,9 +306,9 @@ test("MCP exposes partial recovery and trend coverage; access failures and total
     t.mock.timers.tick(31000);
     const error = await call("get_recovery");
     assert.equal(error.isError, true);
-    assert.equal(error.structuredContent, undefined);
     const block = error.content[0];
     assert.ok(block?.type === "text");
+    assert.deepEqual(error.structuredContent, JSON.parse(block.text));
     assert.equal(
       JSON.parse(block.text).error.code,
       mode === "denied" ? "access_denied" : "unavailable",

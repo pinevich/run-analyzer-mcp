@@ -75,7 +75,29 @@ export function encodeRun(run: Run, sport = 1) {
     }
   }
   if (run.labeledLaps) {
-    define(3, 19, [8, 4, 134, 9, 4, 134, 15, 1, 2, 23, 1, 0]);
+    const extended = run.labeledLaps.some(
+      (l) =>
+        l.trigger != null ||
+        l.workout_step_index != null ||
+        l.elapsed_s != null ||
+        l.start_s != null ||
+        l.end_s != null,
+    );
+    define(3, 19, [
+      8,
+      4,
+      134,
+      9,
+      4,
+      134,
+      15,
+      1,
+      2,
+      23,
+      1,
+      0,
+      ...(extended ? [24, 1, 0, 71, 2, 132, 7, 4, 134, 2, 4, 134, 253, 4, 134] : []),
+    ]);
     for (const l of run.labeledLaps) {
       bytes.push(3);
       u32(l.timer_s === null ? 0xffffffff : l.timer_s * 1000);
@@ -84,6 +106,21 @@ export function encodeRun(run: Run, sport = 1) {
         l.avg_hr_bpm ?? 255,
         ["active", "rest", "warmup", "cooldown", "recovery", "interval", "other"].indexOf(l.label),
       );
+      if (extended) {
+        bytes.push(
+          l.trigger === "distance"
+            ? 2
+            : l.trigger === "time"
+              ? 1
+              : l.trigger === "session_end"
+                ? 7
+                : 255,
+        );
+        u16(l.workout_step_index ?? 65535);
+        u32(l.elapsed_s == null ? 0xffffffff : Math.round(l.elapsed_s * 1000));
+        u32(l.start_s == null ? 0xffffffff : epoch + l.start_s);
+        u32(l.end_s == null ? 0xffffffff : epoch + l.end_s);
+      }
     }
   }
   for (const e of run.timers) {

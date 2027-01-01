@@ -2,6 +2,8 @@
 
 ## Request validation
 
+- [x] Follow-up: keep discovery schemas and run validation once in the operation before provider access. The SDK's early validation produced text alone. Return matching redacted errors in `structuredContent` and `content`. HTTP tests cover both and confirm zero calls for invalid input. Protocol and client errors outside the tool handler remain separate.
+
 - [x] Reproduce a 31-day query over authenticated synthetic HTTP. The inclusive range succeeds with `limit=40`. A page limit of 100, negative offset, malformed dates, reversed and excessive ranges, uppercase sports and unknown keys fail before any upstream request. Exact arguments for the original client error remain unknown.
 - [x] Use a Standard Schema adapter so MCP's validation before the handler gives the same field guidance as the TypeScript SDK. Preserve discovery constraints and redact unknown keys and submitted values. The MCP framework formats early failures as text. Client-side rejection outside the server is still possible.
 

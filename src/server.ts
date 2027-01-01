@@ -28,14 +28,18 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
         e instanceof UserError
           ? e
           : new UserError("Unexpected response. Check the integration.", "unexpected");
-      const text = JSON.stringify({
+      const structuredContent = {
         error: error.details(),
         guidance:
           error.retryAfter !== undefined
             ? `Wait at least ${error.retryAfter} seconds before another request. Report this limitation and wait for user confirmation.`
             : "Report this limitation. Do not automatically retry or switch sources.",
-      });
-      return { isError: true, content: [{ type: "text" as const, text }] };
+      };
+      return {
+        isError: true,
+        structuredContent,
+        content: [{ type: "text" as const, text: JSON.stringify(structuredContent) }],
+      };
     }
   }
   server.registerTool(
@@ -139,7 +143,7 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
     {
       title: "Latest recorded running lactate thresholds",
       description:
-        "Latest observed threshold HR and pace from running summaries over up to 84 inclusive local days. Each result has its own date and activity ID. No estimate from ordinary pace or configured zones. For a specific activity use get_activity_details.",
+        "Measured threshold HR and pace reported in running summaries over up to 84 local days. Null means unavailable in those summaries. For zone settings use get_running_zones; never report configured HR as measured. For one run use get_activity_details.",
       inputSchema: api.threshold.inputSchema,
       outputSchema: api.threshold.outputSchema,
       annotations,
@@ -200,7 +204,7 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
       {
         title: "Run halves, mechanics, labeled laps and drift",
         description:
-          "Download one running FIT by ID. Compare elapsed halves, efficiency in metres per beat, cadence, mechanics and speed variability. Positive efficiency loss indicates drift toward fewer metres per heartbeat; only estimated for steady runs. Up to 360 device-labeled laps with interval pace, HR, power and timing where recorded.",
+          "Download one running FIT by ID. Compare elapsed halves, efficiency in metres per beat, cadence, mechanics and speed variability. Positive efficiency loss indicates drift for steady runs. Up to 360 laps with trigger, workout step and elapsed offsets. Use label for classification. Device intensity alone cannot establish a structured interval.",
         inputSchema: api.dynamics.inputSchema,
         outputSchema: api.dynamics.outputSchema,
         annotations,

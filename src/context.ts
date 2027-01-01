@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { history, recovery, warnMissing } from "./analytics.ts";
+import { history, recovery } from "./analytics.ts";
 import {
   recoverySchema,
   UserError,
@@ -31,6 +31,8 @@ const observation = z.strictObject({
 export const thresholdSchema = z
   .strictObject({
     runs_checked: z.int().nonnegative(),
+    measured_status: z.enum(["available", "partial", "unavailable", "no_runs"]),
+    source: z.literal("running_summaries"),
     threshold_hr_bpm: observation.nullable(),
     threshold_pace_s_per_km: observation.nullable(),
   })
@@ -55,17 +57,35 @@ export function latestThreshold(calendar: readonly string[], items: readonly Act
     }
     return null;
   }
+  const hr = latest("threshold_hr_bpm"),
+    pace = latest("threshold_pace_s_per_km");
   return {
     runs_checked: runs.length,
-    threshold_hr_bpm: latest("threshold_hr_bpm"),
-    threshold_pace_s_per_km: latest("threshold_pace_s_per_km"),
+    source: "running_summaries" as const,
+    measured_status: !runs.length
+      ? "no_runs"
+      : hr && pace
+        ? "available"
+        : hr || pace
+          ? "partial"
+          : "unavailable",
+    threshold_hr_bpm: hr,
+    threshold_pace_s_per_km: pace,
   };
 }
 
 export async function threshold(provider: TrainingDataProvider, range: DateRange, warn: Warn) {
   const { calendar, items } = await history(provider, { ...range, sport: "running" });
   const result = latestThreshold(calendar, items);
-  warnMissing([result], "activity", warn);
+  if (result.measured_status !== "available")
+    warn({
+      component: "activity",
+      code: "missing_reading",
+      retry_after_seconds: null,
+      message: !result.runs_checked
+        ? "No runs found in this date range."
+        : `No measured ${[!result.threshold_hr_bpm && "threshold HR", !result.threshold_pace_s_per_km && "threshold pace"].filter(Boolean).join(" or ")} in ${result.runs_checked} running summaries. get_running_zones reports configured HR separately.`,
+    });
   return result;
 }
 

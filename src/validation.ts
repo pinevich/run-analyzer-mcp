@@ -29,18 +29,18 @@ export function inputError(error: z.ZodError) {
   return new UserError([...new Set(messages)].join(" "), "invalid_argument");
 }
 
-// The MCP SDK validates before calling our handler. Preserve Zod's discovery
-// schema and use the same sanitized field guidance here and in the direct SDK.
+// Keep discovery constraints, but let operation.execute validate the raw
+// arguments before any provider access. SDK pre-validation returns text only.
 export function toolInput<I extends z.ZodType>(
   schema: I,
-): Pick<z.ZodType<z.output<I>, z.input<I>>, "~standard"> {
+): Pick<z.ZodType<z.input<I>, z.input<I>>, "~standard"> {
   return {
     "~standard": {
-      ...schema["~standard"],
+      version: 1,
+      vendor: schema["~standard"].vendor,
+      jsonSchema: schema["~standard"].jsonSchema,
       validate(input: unknown) {
-        const parsed = schema.safeParse(input);
-        if (parsed.success) return { value: parsed.data as z.output<I> };
-        return { issues: [{ message: inputError(parsed.error).message }] };
+        return { value: input as z.input<I> };
       },
     },
   };

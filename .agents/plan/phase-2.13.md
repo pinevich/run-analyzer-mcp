@@ -1,5 +1,7 @@
 # 2.13 — Historical running thresholds and daily recovery coverage
 
+- [x] After a reported search with no measurements, expose `source: running_summaries` and `measured_status` (`available`, `partial`, `unavailable`, `no_runs`). Explain missing metrics and direct users to `get_running_zones` for configuration. Avoid extra detail requests or estimates. Test absent and partial readings separately.
+
 - [x] Reuse `history` (84 days, up to ten pages of 40) for running summaries. Select each latest positive threshold independently by local start and retain its activity ID and date. Reject missing or out-of-range run dates. Missing thresholds remain null and trigger a warning. Historical observations cannot establish current settings.
 - [x] Check the [Personal API Swagger](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/). `SummarizedActivityDTO.lactateThresholdBpm` is in bpm; `getlactateThresholdSpeed` is in cm/ms, so seconds per km = 100 / speed. Using these exact list fields avoids additional detail reads. Keep the separate `SummaryDTO` conversion from m/s in phase 2.7.
 - [x] Preserve the daily recovery array and readings. Report available, partial, missing or failed for daily, sleep and HRV groups. Component failures take precedence even if sleep supplies fallback resting HR. A general missing-reading warning does not imply a failed request. Flag a possibly ongoing day only by equality with an explicit `today_local`; otherwise leave the flag null when that input is absent.

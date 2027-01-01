@@ -87,6 +87,8 @@ test("threshold uses bounded running pages and dates each latest observation ind
   };
   const result = await threshold(provider, range, () => assert.fail());
   assert.deepEqual(thresholdSchema.parse(result), {
+    source: "running_summaries",
+    measured_status: "available",
     runs_checked: 3,
     threshold_hr_bpm: { date: range.end, activity_id: "3", value: 171 },
     threshold_pace_s_per_km: { date: range.start, activity_id: "1", value: 250 },
@@ -99,6 +101,12 @@ test("threshold uses bounded running pages and dates each latest observation ind
 });
 
 test("undated observations are rejected and ordinary run metrics cannot fill missing thresholds", async () => {
+  const runs = Array.from({ length: 34 }, (_, i) => ({ ...run, id: String(i + 1) }));
+  assert.equal(latestThreshold([range.start], runs).measured_status, "unavailable");
+  assert.equal(
+    latestThreshold([range.start], [{ ...run, threshold_hr_bpm: 165 }]).measured_status,
+    "partial",
+  );
   assert.throws(() => latestThreshold([range.start], [{ ...run, start_local: null }]), UserError);
   assert.equal(latestThreshold([range.start], [run]).threshold_hr_bpm, null);
   const warnings: Parameters<Warn>[0][] = [];
@@ -106,6 +114,8 @@ test("undated observations are rejected and ordinary run metrics cannot fill mis
     warnings.push(w),
   );
   assert.deepEqual(empty, {
+    source: "running_summaries",
+    measured_status: "no_runs",
     runs_checked: 0,
     threshold_hr_bpm: null,
     threshold_pace_s_per_km: null,
