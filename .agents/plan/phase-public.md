@@ -1,5 +1,11 @@
 # Public onboarding and distribution
 
+- [x] Keep the sign-in step focused on the Cloudflare email from step 2. Leave tool verification in the detailed Cloudflare guide.
+
+- [x] Let expanded manual instructions follow their content height. Reserving the full Cloud walkthrough left up to 556px of empty space below Local on phones. Keep collapsed setup stable.
+
+- [x] Approved after local review: replace the short OAuth instruction with the ChatGPT Plugins menu path, example Worker URL, registration fields, Cloudflare settings and sign-in before adding the Garmin key. Check all three languages at phone and desktop widths without connecting an account.
+
 - [x] Limit automatic Website builds to changes under `site/`, the Pages workflow or `.nvmrc` so unrelated PRs skip the build. Validate on PRs and publish from `main` only.
 
 - [x] Point the npm Homepage link to the [setup website](https://pinevich.github.io/run-analyzer-mcp/) so users can find the guided setup. Keep the source repository link separate.

@@ -406,10 +406,35 @@ function Manual({
             {t.signIn}
           </li>
           <li>
-            <Link type="inherit" href="https://chatgpt.com/plugins" hasUnderline>
+            <Link
+              type="inherit"
+              href="https://chatgpt.com/plugins"
+              target="_blank"
+              rel="noreferrer"
+              hasUnderline
+            >
               {t.connectChat}
             </Link>
-            {t.owner}
+            {t.chooseServer} <strong>+ → Add custom MCP server</strong>
+          </li>
+          <li>
+            {t.endpoint} <code>/mcp</code>
+            <span className="worker-example">
+              {t.exampleUrl} <code>https://my-pace.example.workers.dev/mcp</code>
+            </span>
+          </li>
+          <li>{t.oauth}</li>
+          <li>
+            <Link
+              type="inherit"
+              href={`${guide}#4-verify-access-and-set-the-five-secrets`}
+              hasUnderline
+            >
+              {t.accessSettings}
+            </Link>
+          </li>
+          <li>{t.owner}</li>
+          <li>
             <Link
               type="inherit"
               href={`${guide}#4-verify-access-and-set-the-five-secrets`}
@@ -417,6 +442,7 @@ function Manual({
             >
               {t.secret}
             </Link>
+            {t.noChat}
           </li>
         </ol>
         <div inert={cloud} aria-hidden={cloud}>

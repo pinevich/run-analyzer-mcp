@@ -167,8 +167,17 @@ const { title, intro } = messages(lang);
     list-style: decimal;
     padding-inline-start: 1.4rem;
   }
+  body :global(#manual-steps ol[aria-hidden="true"]) {
+    display: none;
+  }
   body :global(#manual-steps li) {
     margin-bottom: var(--spacing-3);
+  }
+  body :global(.worker-example) {
+    display: block;
+    overflow-wrap: anywhere;
+    margin-top: var(--spacing-1);
+    color: var(--color-text-secondary);
   }
   @media (max-width: 720px) {
     body :global(.setup-step) {
