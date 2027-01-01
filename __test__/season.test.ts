@@ -174,7 +174,7 @@ test("season: replay the synthetic answer key over MCP stdio", async (t) => {
     assert.partialDeepStrictEqual(day("2026-10-20"), { battery_low: 20, battery_high: 58 });
   });
   await t.test("22–26: weekly means and per-metric sample counts", async () => {
-    assert.deepEqual(await call("get_trends", month), {
+    assert.partialDeepStrictEqual(await call("get_trends", month), {
       periods: [
         ["2026-10-12", "2026-10-18", 63, 7, 435, 7, 50, 24],
         ["2026-10-19", "2026-10-25", 48, 7, 375, 7, 58, 42],
@@ -191,6 +191,26 @@ test("season: replay the synthetic answer key over MCP stdio", async (t) => {
       })),
     });
   });
+  await t.test(
+    "Monday alignment clips edges; missing readings warn and measured zeros count",
+    async () => {
+      assert.partialDeepStrictEqual(
+        await summary({ start: "2026-10-31", end: "2026-11-03", alignment: "monday" }),
+        {
+          periods: [
+            { calendar_days: 2, distance_km: 18 },
+            { calendar_days: 2, distance_km: 5 },
+          ],
+        },
+      );
+      const response = await client.callTool({ name: "get_trends", arguments: week });
+      assert.partialDeepStrictEqual(response.structuredContent, {
+        partial: true,
+        warnings: [{ code: "missing_reading" }],
+        data: { periods: [{ steps: { days: 6 }, battery_high: { days: 6 } }] },
+      });
+    },
+  );
   await t.test("reject invalid arguments, excessive windows and owner overrides", async () => {
     for (const [name, args] of [
       ["get_activity_details", { id: "999999" }],

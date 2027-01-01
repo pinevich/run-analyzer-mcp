@@ -37,6 +37,9 @@ test("recorded timer pauses, weighted sensor means, fractional cadence and negat
       distance_m: 60,
       timer_s: 15,
       covered_s: 15,
+      hr_covered_s: 15,
+      cadence_covered_s: 15,
+      elevation_covered_s: 15,
       pace_s_per_km: 250,
       avg_hr_bpm: 146.67,
       max_hr_bpm: 160,
@@ -140,6 +143,10 @@ test("gaps and missing sensors stay unavailable; missing distance or resets prev
     warnings.push(w.message),
   );
   assert.partialDeepStrictEqual(windows[0], {
+    covered_s: 10,
+    hr_covered_s: 0,
+    cadence_covered_s: 0,
+    elevation_covered_s: 0,
     avg_hr_bpm: null,
     avg_cadence_spm: null,
     avg_elevation_m: null,

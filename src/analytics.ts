@@ -1,4 +1,4 @@
-import { dates, summarize } from "./metrics.ts";
+import { dates, summarize, type Alignment } from "./metrics.ts";
 import {
   UserError,
   type Activity,
@@ -7,9 +7,27 @@ import {
   type Warn,
 } from "./provider.ts";
 
+export function warnMissing(rows: object[], component: "activity" | "daily", warn?: Warn) {
+  if (!warn) return;
+  const fields = new Set<string>();
+  for (const row of rows) {
+    for (const [key, value] of Object.entries(row)) {
+      if (value === null && key !== "pace_s_per_km") fields.add(key);
+    }
+  }
+  if (fields.size)
+    warn({
+      component,
+      code: "missing_reading",
+      message: `Missing in one or more records: ${[...fields].join(", ")}.`,
+      retry_after_seconds: null,
+    });
+}
+
 export async function training(
   provider: TrainingDataProvider,
-  range: DateRange & { sport: string },
+  { alignment, ...range }: DateRange & { sport: string; alignment?: Alignment },
+  warn?: Warn,
 ) {
   const calendar = dates(range, 84);
   const items = new Map<string, Activity>();
@@ -18,7 +36,11 @@ export async function training(
     const result = await provider.listActivities({ ...range, offset, limit: 40 });
     const before = items.size;
     for (const item of result.items) items.set(item.id, item);
-    if (result.next_offset === null) return summarize(calendar, range.sport, [...items.values()]);
+    if (result.next_offset === null) {
+      const summary = summarize(calendar, range.sport, [...items.values()], alignment);
+      warnMissing(summary.periods, "activity", warn);
+      return summary;
+    }
     if (result.next_offset <= offset || items.size === before)
       throw new UserError("Activity pagination stalled. Narrow the date range.");
     offset = result.next_offset;
@@ -31,5 +53,6 @@ export async function recovery(provider: TrainingDataProvider, range: DateRange,
   const days = await provider.getRecovery(range, warn);
   if (days.length !== calendar.length || days.some((d, i) => d.date !== calendar[i]))
     throw new UserError("Incomplete recovery calendar. Try a shorter range.");
+  warnMissing(days, "daily", warn);
   return days;
 }

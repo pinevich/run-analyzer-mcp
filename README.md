@@ -86,6 +86,8 @@ If **Add custom MCP server** is missing, check your [plan and workspace permissi
 
 Dates follow your Garmin calendar and include both endpoints. Weekly blocks start on the first date you request. Training summaries cover up to 84 days per sport. Recovery and trends cover up to 28 days. Averages exclude missing readings.
 
+`get_training_summary` and `get_trends` accept `alignment: "monday"` for Monday–Sunday weeks clipped to the requested dates. Default blocks begin on `start`. Use completed dates when comparing weeks. `partial` flags warnings, including missing readings; it cannot prove device wear. Check measured days per metric and `hr_covered_s`, `cadence_covered_s`, `elevation_covered_s` separately from FIT recording coverage.
+
 ### Optional running dynamics
 
 For local use, add `--fit` after `src/stdio.ts` as a separate argument, then restart the client. For Cloudflare, review the [FIT processing limits](CLOUDFLARE.md#optional-fit-processing) first.

@@ -10,7 +10,14 @@ const metrics = z.strictObject({
   pace_s_per_km: measurement,
   avg_hr_bpm: measurement,
   avg_cadence_spm: measurement,
-  covered_s: z.number(),
+  covered_s: z
+    .number()
+    .describe(
+      "Active seconds excluding recording gaps. Check coverage for each sensor separately.",
+    ),
+  hr_covered_s: z.number(),
+  cadence_covered_s: z.number(),
+  elevation_covered_s: z.number(),
 });
 export const splitsSchema = z.strictObject({
   splits: z.array(
@@ -57,6 +64,9 @@ function stats(b: Bucket) {
   return {
     timer_s: round(b.timer),
     covered_s: round(b.covered),
+    hr_covered_s: round(b.hrTime),
+    cadence_covered_s: round(b.cadenceTime),
+    elevation_covered_s: round(b.altTime),
     distance_m: b.unknown ? null : round(b.distance),
     pace_s_per_km: b.unknown ? null : pace(b.distance, b.timer),
     avg_hr_bpm: b.hrTime ? round(b.hr / b.hrTime) : null,

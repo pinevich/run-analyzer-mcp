@@ -9,6 +9,12 @@ Decision: 1 January 2027. Each phase is a separately authorized step.
 | [2 — Private ChatGPT pilot](phase-2.md) | Run Analyzer connected; local Garmin read passed, live ChatGPT read pending |
 | [2.1 — Resilience](phase-2.1.md) | Garmin list validation verified locally; deployment of these changes pending |
 | [2.2 — Activity splits and timeline](phase-2.2.md) | Kept bounded readers after ZIP and FIT trials; prior Sol routing 30/30 on each set, Apple 26/30; remote enablement pending |
+| [2.3 — Coverage and weeks](phase-2.3.md) | 58 synthetic tests and Worker passed |
+| [2.4 — Running profile and comparisons](phase-2.4.md) | Planned |
+| [2.5 — Load and baselines](phase-2.5.md) | Planned |
+| [2.6 — Running dynamics](phase-2.6.md) | Planned |
+| [2.7 — Garmin capabilities](phase-2.7.md) | Planned; no live access |
+| [2.8 — Planning evaluation](phase-2.8.md) | Planned |
 | [3 — Shared plugin and D1](phase-3.md) | Pending program approval and authorization |
 
 Preserve MIT and independent personal installations. Use Hono for HTTP policies and routing on workerd, native MCP SDK Fetch handling, and Node 24/npm for development and stdio. Keep calculations deterministic with Memory disabled. Pace has no model calls, conversation storage, separate chat UI or PWA.
