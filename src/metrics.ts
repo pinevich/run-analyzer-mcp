@@ -32,12 +32,26 @@ export function pace(meters: number | null, seconds: number | null) {
 function period(days: string[]) {
   return { start: days[0]!, end: days.at(-1)!, calendar_days: days.length };
 }
-export function summarize(calendar: string[], sport: string, items: Activity[]) {
+export type Alignment = "start" | "monday";
+export function blocks(calendar: string[], alignment: Alignment = "start") {
+  const weeks = [];
+  for (let i = 0; i < calendar.length;) {
+    const size = alignment === "monday" ? 7 - ((new Date(calendar[i]!).getUTCDay() + 6) % 7) : 7;
+    weeks.push(calendar.slice(i, i + size));
+    i += size;
+  }
+  return weeks;
+}
+export function summarize(
+  calendar: string[],
+  sport: string,
+  items: Activity[],
+  alignment?: Alignment,
+) {
   if (items.some((a) => !a.start_local))
     throw new UserError("Cannot group an activity without a local date.");
   const periods = [];
-  for (let i = 0; i < calendar.length; i += 7) {
-    const days = calendar.slice(i, i + 7);
+  for (const days of blocks(calendar, alignment)) {
     const group = items.filter((a) => days.includes(a.start_local!.slice(0, 10)));
     const distance = sum(group.map((a) => a.distance_m));
     const duration = sum(group.map((a) => a.duration_s));
@@ -52,16 +66,26 @@ export function summarize(calendar: string[], sport: string, items: Activity[]) 
   }
   return { sport, periods };
 }
-export function trends(days: RecoveryDay[]) {
+export function trends(days: RecoveryDay[], alignment?: Alignment) {
   const periods = [];
-  for (let i = 0; i < days.length; i += 7) {
-    const week = days.slice(i, i + 7);
+  let offset = 0;
+  for (const block of blocks(
+    days.map((d) => d.date),
+    alignment,
+  )) {
+    const week = days.slice(offset, offset + block.length);
+    offset += block.length;
     periods.push({
       ...period(week.map((d) => d.date)),
       hrv_ms: avg(week.map((d) => d.hrv_ms)),
       sleep_minutes: avg(week.map((d) => d.sleep_minutes)),
       resting_hr_bpm: avg(week.map((d) => d.resting_hr_bpm)),
       stress_avg: avg(week.map((d) => d.stress_avg)),
+      sleep_score: avg(week.map((d) => d.sleep_score)),
+      hrv_7d_ms: avg(week.map((d) => d.hrv_7d_ms)),
+      steps: avg(week.map((d) => d.steps)),
+      battery_low: avg(week.map((d) => d.battery_low)),
+      battery_high: avg(week.map((d) => d.battery_high)),
     });
   }
   return { periods };

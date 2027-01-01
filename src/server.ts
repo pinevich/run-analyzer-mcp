@@ -11,7 +11,7 @@ import {
   recoverySchema,
 } from "./provider.ts";
 import { dates, trends } from "./metrics.ts";
-import { recovery, training } from "./analytics.ts";
+import { recovery, training, warnMissing } from "./analytics.ts";
 import { splits, splitsSchema, timeline, timelineSchema } from "./dynamics.ts";
 
 const annotations = {
@@ -22,6 +22,14 @@ const annotations = {
 };
 const date = z.iso.date().describe("Garmin local calendar date, YYYY-MM-DD.");
 const range = z.strictObject({ start: date, end: date });
+const weekly = range.extend({
+  alignment: z
+    .enum(["start", "monday"])
+    .default("start")
+    .describe(
+      "Start-based blocks or Monday–Sunday weeks clipped to the requested range. Compare seven-day blocks only; end on a completed day.",
+    ),
+});
 const sport = z
   .string()
   .regex(/^[a-z][a-z0-9_]{0,63}$/)
@@ -86,6 +94,13 @@ const outputs = {
             "Garmin may substitute the daily minimum when resting heart rate is unavailable.",
           ),
           stress_avg: mean,
+          sleep_score: mean,
+          hrv_7d_ms: mean.describe(
+            "Mean of Garmin rolling seven-day HRV readings, not independent nights.",
+          ),
+          steps: mean,
+          battery_low: mean,
+          battery_high: mean,
         }),
       ),
     }),
@@ -94,7 +109,7 @@ const outputs = {
 const detailQuery = z.strictObject({
   id: activityId.describe("Exact string ID from get_activities."),
 });
-const trainingQuery = range.extend({ sport: sport.default("running") });
+const trainingQuery = weekly.extend({ sport: sport.default("running") });
 
 export function makeServer(createProvider: () => TrainingDataProvider, enableFit = false) {
   const server = new McpServer(
@@ -137,11 +152,12 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
       annotations,
     },
     (args) =>
-      result(async (provider) => {
+      result(async (provider, warn) => {
         if (args.start && args.end) dates({ start: args.start, end: args.end }, 366);
         const page = await provider.listActivities(args);
         if (page.next_offset !== null && page.next_offset > 100000)
           throw new UserError("Pagination limit reached. Narrow the date range.");
+        warnMissing(page.items, "activity", warn);
         return page;
       }),
   );
@@ -155,19 +171,29 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
       outputSchema: outputs.detail,
       annotations,
     },
-    ({ id }) => result((provider) => provider.getActivity(id)),
+    ({ id }) =>
+      result(async (provider, warn) => {
+        const activity = await provider.getActivity(id);
+        const { avg_running_cadence_spm, ...common } = activity;
+        warnMissing(
+          [activity.sport?.includes("running") ? { ...common, avg_running_cadence_spm } : common],
+          "activity",
+          warn,
+        );
+        return activity;
+      }),
   );
   server.registerTool(
     "get_training_summary",
     {
       title: "Total distance, time, session count and running pace",
       description:
-        "Total recorded sessions, distance and duration for one sport (running by default, cycling or strength_training); call once per sport. Running pace uses total seconds per total km. Returns 7-day blocks from start with a possible shorter final block, up to 84 inclusive days. Clarify unspecified periods. Zero sessions means no records.",
+        "Recorded sessions, distance and duration per block for one sport (default running). Aggregate seconds/km mixes efforts; never use as prescribed pace. Up to 84 inclusive days, 7-day blocks from start or Monday alignment with clipped edges. Clarify unspecified periods. Zero sessions means no records.",
       inputSchema: trainingQuery,
       outputSchema: outputs.training,
       annotations,
     },
-    (args) => result((provider) => training(provider, args)),
+    (args) => result((provider, warn) => training(provider, args, warn)),
   );
   server.registerTool(
     "get_recovery",
@@ -186,12 +212,13 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
     {
       title: "Recovery averages and sample counts",
       description:
-        "Calculate mean HRV, sleep, resting HR and stress and sample counts, even for a single week. Garmin may substitute daily minimum HR for missing resting HR. Returns 7-day blocks from start, up to 28 inclusive days. Compare measured days with calendar_days; missing readings are excluded.",
+        "Recovery only: weekly means and measured days for HRV, sleep duration and score, resting HR, stress, Body Battery high/low and steps. Garmin may substitute daily minimum HR for missing resting HR. Up to 28 inclusive days, start or Monday alignment. Compare measured days with calendar_days; missing readings are excluded.",
       outputSchema: outputs.trends,
-      inputSchema: range,
+      inputSchema: weekly,
       annotations,
     },
-    (args) => result(async (provider, warn) => trends(await recovery(provider, args, warn))),
+    ({ alignment, ...args }) =>
+      result(async (provider, warn) => trends(await recovery(provider, args, warn), alignment)),
   );
   if (enableFit) {
     async function run(provider: TrainingDataProvider, id: string) {

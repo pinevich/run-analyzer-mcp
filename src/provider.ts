@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Run } from "./fit.ts";
 
 export const failureCode = z.enum([
+  "missing_reading",
   "invalid_data",
   "access_denied",
   "not_found",
