@@ -96,6 +96,22 @@ function Setup({ lang }: Locale) {
       <Grid columns={{ minWidth: 380, max: 2 }} gap={10}>
         <VStack as="header" gap={5} maxWidth={430}>
           <Heading level={2}>{t.setup}</Heading>
+          <VStack gap={3} hAlign="start">
+            <Text as="p">{t.agentHint}</Text>
+            <span className="copy" data-prompt>
+              <Button
+                size="lg"
+                variant="primary"
+                icon={<Icon icon="copy" />}
+                label={t.copyPrompt}
+              />
+            </span>
+            <details id="agent-prompt">
+              <summary>{t.previewPrompt}</summary>
+              <p>{t.prompt}</p>
+            </details>
+          </VStack>
+          <Divider />
           <Text as="p">
             <Link href="https://nodejs.org/" hasUnderline>
               Node.js 24+
