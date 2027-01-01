@@ -2,7 +2,7 @@
 
 Use your Garmin Connect history to plan training with your AI assistant. Review up to 12 weeks of runs and compare pace and heart rate.
 
-**[Copy the setup prompt](https://tunknownlegend.github.io/run-analyzer-mcp/#setup)** · [Русский](https://tunknownlegend.github.io/run-analyzer-mcp/ru/#setup) · [Հայերեն](https://tunknownlegend.github.io/run-analyzer-mcp/hy/#setup)
+**[Copy the setup prompt](https://pinevich.github.io/run-analyzer-mcp/#setup)** · [Русский](https://pinevich.github.io/run-analyzer-mcp/ru/#setup) · [Հայերեն](https://pinevich.github.io/run-analyzer-mcp/hy/#setup)
 
 Paste the prompt into Codex or OpenCode. **Enter your [Garmin key](https://connect.garmin.com/app/settings/personalApiToken) only in your terminal.**
 

@@ -1,5 +1,7 @@
 # Public onboarding and distribution
 
+- [x] Use the renamed `pinevich.github.io` origin for Pages and setup links because the old site returns 404. Share the Worker guide URL with the copied cloud prompt.
+
 - [x] Use an Astryx bottom sheet for the demos on screens up to 720px so the controls are within thumb reach. Keep centered dialogs on larger screens. Test swipe, close button, focus and scroll position.
   Align the three chevrons using a fixed-width slot. Styling the inner SVG left a 57px difference in English at 1440px because the icon wrapper still followed the text. Compare arrow positions in every translation.
 

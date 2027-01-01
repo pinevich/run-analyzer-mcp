@@ -143,7 +143,7 @@ export function Features({ lang }: Locale) {
   );
 }
 
-function Prompt({ cloud, t }: { cloud: boolean; t: Copy }) {
+function Prompt({ cloud, t, guide }: { cloud: boolean; t: Copy; guide: string }) {
   const preview = useRef<HTMLDetailsElement>(null);
   const [status, setStatus] = useState("");
   useEffect(() => {
@@ -151,7 +151,7 @@ function Prompt({ cloud, t }: { cloud: boolean; t: Copy }) {
     const timer = setTimeout(() => setStatus(""), 2300);
     return () => clearTimeout(timer);
   }, [status]);
-  const prompt = cloud ? t.cloudPrompt : t.prompt;
+  const prompt = cloud ? t.cloudPrompt(guide) : t.prompt;
   async function copy() {
     try {
       await navigator.clipboard.writeText(prompt);
@@ -191,6 +191,7 @@ export function Setup({ lang, repo }: { repo: string } & Locale) {
   const t = messages(lang);
   const [mode, setMode] = useState("local");
   const cloud = mode === "cloud";
+  const guide = cloud ? `${repo}/blob/main/CLOUDFLARE.md` : `${repo}#local-setup`;
   return (
     <Theme theme={neutralTheme} mode="light">
       <Grid columns={{ minWidth: 380, max: 2 }} gap={10}>
@@ -200,7 +201,7 @@ export function Setup({ lang, repo }: { repo: string } & Locale) {
             <SegmentedControlItem value="local" label={t.local} />
             <SegmentedControlItem value="cloud" label={t.remote} />
           </SegmentedControl>
-          <Prompt key={mode} cloud={cloud} t={t} />
+          <Prompt key={mode} cloud={cloud} t={t} guide={guide} />
         </VStack>
         <VStack gap={4} hAlign="start">
           <Heading level={2}>{t.need}</Heading>
@@ -217,10 +218,7 @@ export function Setup({ lang, repo }: { repo: string } & Locale) {
           <Link href="https://connect.garmin.com/app/settings/personalApiToken" hasUnderline>
             {t.key}
           </Link>
-          <Link
-            hasUnderline
-            href={cloud ? `${repo}/blob/main/CLOUDFLARE.md` : `${repo}#local-setup`}
-          >
+          <Link hasUnderline href={guide}>
             {cloud ? t.cloudGuide : t.guide}
           </Link>
         </VStack>

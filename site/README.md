@@ -1,6 +1,6 @@
 # Run Analyzer website
 
-[English](https://tunknownlegend.github.io/run-analyzer-mcp/?lang=en) · [Русский](https://tunknownlegend.github.io/run-analyzer-mcp/ru/) · [Հայերեն](https://tunknownlegend.github.io/run-analyzer-mcp/hy/)
+[English](https://pinevich.github.io/run-analyzer-mcp/?lang=en) · [Русский](https://pinevich.github.io/run-analyzer-mcp/ru/) · [Հայերեն](https://pinevich.github.io/run-analyzer-mcp/hy/)
 
 Use Node.js 24 in `site/`. Run `npm ci`, then `npm run dev`. Open `/run-analyzer-mcp/` on the local server.
 

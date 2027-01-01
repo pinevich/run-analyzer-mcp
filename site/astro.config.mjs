@@ -3,7 +3,7 @@ import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
 
 export default defineConfig({
-  site: "https://tunknownlegend.github.io",
+  site: "https://pinevich.github.io",
   base: "/run-analyzer-mcp/",
   output: "static",
   trailingSlash: "always",
