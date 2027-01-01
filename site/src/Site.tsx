@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CodeXml, MessageSquare, Package, Scale, ShieldAlert } from "lucide-react";
 import { Theme } from "@astryxdesign/core/theme";
 import { neutralTheme } from "@astryxdesign/theme-neutral/built";
 import { Button } from "@astryxdesign/core/Button";
@@ -17,45 +18,49 @@ import "@astryxdesign/theme-neutral/theme.css";
 import { messages, type Locale } from "./messages";
 export const repo = "https://github.com/pinevich/run-analyzer-mcp";
 
-function Privacy({ lang }: Locale) {
+function Question({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details>
+      <summary>
+        <Text size="lg" weight="semibold">
+          {title}
+        </Text>
+        <Icon icon="chevronDown" />
+      </summary>
+      <Text as="p" display="block" color="secondary">
+        {children}
+      </Text>
+    </details>
+  );
+}
+
+function Faq({ lang }: Locale) {
   const t = messages(lang);
   return (
     <section id="privacy">
-      <Grid columns={{ minWidth: 380, max: 2 }} gap={10}>
-        <Heading level={2}>{t.who}</Heading>
-        <VStack gap={4}>
-          <Text as="p" size="lg">
-            {t.account}
-          </Text>
-          <details>
-            <summary>{t.dataDetails}</summary>
-            <VStack gap={4} paddingBlock={4}>
-              <Text as="p">{t.gps}</Text>
-              <Text as="p">
-                {t.cloud}
-                <Link hasUnderline href={`${repo}/blob/main/CLOUDFLARE.md`}>
-                  {t.worker}
-                </Link>
-                {t.hosting}
-              </Text>
-              <Text as="p">
-                <code>run-analyzer-mcp logout</code>
-                {t.logout}
-              </Text>
-              <Text as="p" color="secondary">
-                {t.storage}
-                <Link
-                  hasUnderline
-                  href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection"
-                >
-                  GitHub Pages
-                </Link>
-                {t.logs}
-              </Text>
-            </VStack>
-          </details>
+      <VStack gap={5} maxWidth={824}>
+        <Heading level={2}>{t.faq}</Heading>
+        <VStack gap={0}>
+          <Question title={t.canEdit}>{t.readOnly}</Question>
+          <Divider />
+          <Question title={t.who}>{t.account}</Question>
+          <Divider />
+          <Question title={t.whereKey}>
+            {t.cloud}
+            <Link type="inherit" hasUnderline href={`${repo}/blob/main/CLOUDFLARE.md`}>
+              {t.worker}
+            </Link>
+            {t.hosting}
+          </Question>
+          <Divider />
+          <Question title={t.route}>{t.gps}</Question>
+          <Divider />
+          <Question title={t.remove}>
+            {t.logout} <code>run-analyzer-mcp logout</code>
+            {t.revoke}
+          </Question>
         </VStack>
-      </Grid>
+      </VStack>
     </section>
   );
 }
@@ -110,7 +115,6 @@ export function Site({
         <section>
           <Grid columns={{ minWidth: 390, max: 2 }} gap={10} align="center">
             <VStack gap={6} maxWidth={560}>
-              <Text type="code">{t.open}</Text>
               <Heading level={1} type="display-1">
                 {t.headline}
                 <br />
@@ -141,16 +145,25 @@ export function Site({
         <Divider variant="strong" />
         <section id="setup">{setup}</section>
         <Divider variant="strong" />
-        <Privacy lang={lang} />
+        <Faq lang={lang} />
       </main>
       <Divider variant="strong" />
       <VStack as="footer" gap={4} paddingBlock={8}>
-        <HStack wrap="wrap" gap={5}>
-          <Link href={repo}>GitHub</Link>
-          <Link href={`${repo}/blob/main/LICENSE`}>MIT</Link>
-          <Link href="https://www.npmjs.com/package/run-analyzer-mcp">npm</Link>
-          <Link href={`${repo}/issues/new/choose`}>{t.feedback}</Link>
-          <Link href={`${repo}/security/advisories/new`}>{t.security}</Link>
+        <HStack wrap="wrap" gap={6} className="footer-links">
+          {[
+            { href: repo, label: t.source, icon: CodeXml },
+            { href: `${repo}/blob/main/LICENSE`, label: t.license, icon: Scale },
+            { href: "https://www.npmjs.com/package/run-analyzer-mcp", label: t.npm, icon: Package },
+            { href: `${repo}/issues/new/choose`, label: t.feedback, icon: MessageSquare },
+            { href: `${repo}/security/advisories/new`, label: t.security, icon: ShieldAlert },
+          ].map(({ href, label, icon }) => (
+            <Link key={href} href={href} weight="medium">
+              <HStack as="span" gap={2} vAlign="center">
+                <Icon icon={icon} size="sm" />
+                {label}
+              </HStack>
+            </Link>
+          ))}
         </HStack>
         <Text color="secondary">{t.legal}</Text>
       </VStack>

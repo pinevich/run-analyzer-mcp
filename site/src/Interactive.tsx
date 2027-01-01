@@ -5,13 +5,11 @@ import { Button } from "@astryxdesign/core/Button";
 import { Icon } from "@astryxdesign/core/Icon";
 import { HStack, VStack } from "@astryxdesign/core/Layout";
 import { Heading, Text } from "@astryxdesign/core/Text";
-import { Badge } from "@astryxdesign/core/Badge";
-import { Selector } from "@astryxdesign/core/Selector";
 import { Link } from "@astryxdesign/core/Link";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { BottomSheet } from "@astryxdesign/core/BottomSheet";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
-import { claudeCommand, messages, type Locale } from "./messages";
+import { apps, messages, type Locale } from "./messages";
 
 type Copy = ReturnType<typeof messages>;
 
@@ -163,7 +161,13 @@ function Preview({
       </VStack>
     </BottomSheet>
   ) : (
-    <Dialog width={subtitle ? 440 : 680} isOpen={open} onOpenChange={setOpen} padding={5}>
+    <Dialog
+      width={subtitle ? 440 : 680}
+      maxHeight={subtitle ? "75dvh" : "86dvh"}
+      isOpen={open}
+      onOpenChange={setOpen}
+      padding={5}
+    >
       <DialogHeader title={title} subtitle={subtitle} onOpenChange={setOpen} />
       {children}
     </Dialog>
@@ -199,23 +203,31 @@ function useCopy(t: Copy) {
 type CopyAction = ReturnType<typeof useCopy>["copy"];
 
 function Prompt({
+  app,
   cloud,
   t,
   guide,
   copy,
 }: {
+  app: (typeof apps)[number];
   cloud: boolean;
   t: Copy;
   guide: string;
   copy: CopyAction;
 }) {
-  const preview = useRef<HTMLParagraphElement>(null);
+  const preview = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const copyTrigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [manual, setManual] = useState(false);
-  const text = cloud ? t.cloudPrompt(guide) : t.prompt;
+  const dialogCopy = useCopy(t);
+  const lines = (cloud ? t.cloudPrompt(guide, app.label) : t.prompt(app)).split("\n");
+  const text = lines
+    .map((line, i) =>
+      i && !/^(https:\/\/|npm |run-analyzer-mcp |claude mcp )/.test(line) ? `\n${line}` : line,
+    )
+    .join("\n");
   function show(fallback: boolean) {
     setMobile(window.matchMedia("(max-width: 720px)").matches);
     setManual(fallback);
@@ -227,45 +239,85 @@ function Prompt({
   return (
     <VStack gap={3} hAlign="start">
       <HStack gap={2} vAlign="center" wrap="wrap">
-        <Heading level={3}>{t.ai}</Heading>
-        <Badge label={t.recommended} />
+        <span data-prompt>
+          <Button
+            ref={copyTrigger}
+            size="lg"
+            variant="primary"
+            icon={<Icon icon="copy" />}
+            label={t.copyPrompt}
+            onClick={() => copy(text, () => show(true))}
+          />
+        </span>
+        <span data-prompt>
+          <Button
+            ref={trigger}
+            variant="ghost"
+            label={t.previewPrompt}
+            icon={<Icon icon="chevronRight" />}
+            onClick={() => show(false)}
+          />
+        </span>
       </HStack>
       <div className="alternatives">
-        <Text as="p" size="lg" aria-hidden={cloud}>
-          {t.agentHint}
-        </Text>
-        <Text as="p" size="lg" aria-hidden={!cloud}>
-          {t.cloudHint}
-        </Text>
+        {apps.flatMap((a) =>
+          [t.agentHint, t.cloudHint].map((hint, i) => (
+            <Text
+              as="p"
+              color="secondary"
+              key={`${a.value}-${i}`}
+              aria-hidden={a !== app || Boolean(i) !== cloud}
+            >
+              {hint(a.label)}
+            </Text>
+          )),
+        )}
       </div>
-      <span data-prompt>
-        <Button
-          ref={copyTrigger}
-          size="lg"
-          variant="primary"
-          icon={<Icon icon="copy" />}
-          label={t.copyPrompt}
-          onClick={() => copy(text, () => show(true))}
-        />
-      </span>
-      <span data-prompt>
-        <Button
-          ref={trigger}
-          variant="ghost"
-          label={t.previewPrompt}
-          icon={<Icon icon="chevronRight" />}
-          onClick={() => show(false)}
-        />
-      </span>
       <Preview
         {...{ mobile, open, setOpen, t }}
         trigger={manual ? copyTrigger : trigger}
-        title={t.previewPrompt}
+        title={t.promptTitle}
       >
         {manual && <Text weight="bold">{t.manual}</Text>}
-        <p id="agent-prompt" ref={preview}>
-          {text}
-        </p>
+        <div id="agent-prompt" ref={preview}>
+          {text.split("\n\n").map((block, i) => {
+            const [paragraph, ...details] = block.split("\n");
+            const number = paragraph.match(/^\d+\. /)?.[0];
+            return (
+              <div key={i} className={number ? "prompt-step" : undefined}>
+                {number && <strong>{number}</strong>}
+                <div>
+                  {paragraph.slice(number?.length ?? 0)}
+                  {details.map((detail) =>
+                    detail.startsWith("https://") ? (
+                      <a key={detail} href={detail} target="_blank" rel="noreferrer">
+                        {detail}
+                      </a>
+                    ) : (
+                      <code key={detail}>{detail}</code>
+                    ),
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="prompt-footer">
+          <HStack gap={2} vAlign="center" hAlign="end" wrap="wrap">
+            <span role="status">{dialogCopy.status}</span>
+            <Button
+              size="lg"
+              variant="primary"
+              label={t.copyPrompt}
+              icon={<Icon icon={dialogCopy.status === t.copied ? "checkDouble" : "copy"} />}
+              onClick={() =>
+                dialogCopy.copy(text, () => {
+                  if (preview.current) select(preview.current);
+                })
+              }
+            />
+          </HStack>
+        </div>
       </Preview>
       <noscript>
         <details>
@@ -323,78 +375,53 @@ function Command({
   );
 }
 
-const apps = [
-  { value: "codex", label: "Codex", command: "run-analyzer-mcp connect codex" },
-  { value: "opencode", label: "OpenCode", command: "run-analyzer-mcp connect opencode" },
-  { value: "claude", label: "Claude Code", command: claudeCommand },
-];
-
 function Manual({
+  app,
   t,
   cloud,
   copy,
   guide,
 }: {
+  app: (typeof apps)[number];
   t: Copy;
   cloud: boolean;
   copy: CopyAction;
   guide: string;
 }) {
-  const [expanded, setExpanded] = useState(false);
-  const [app, setApp] = useState(apps[0]);
   return (
-    <VStack gap={3}>
-      <div className="manual-heading">
-        <Heading level={3}>{t.byHand}</Heading>
-      </div>
-      <div className="manual-toggle">
-        <Button
-          label={t.byHand}
-          size="lg"
-          aria-controls="manual-steps"
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
-          endContent={<Icon icon="chevronDown" />}
-        />
-      </div>
-      <div id="manual-steps" className="alternatives" data-expanded={expanded}>
+    <details className="manual">
+      <summary>{t.byHand}</summary>
+      <div id="manual-steps" className="alternatives">
         <ol inert={!cloud} aria-hidden={!cloud}>
           <li>
-            <Link href={`${guide}#1-check-the-build`} hasUnderline>
+            <Link type="inherit" href={`${guide}#1-check-the-build`} hasUnderline>
               {t.deploy}
             </Link>
             {t.wrangler}
           </li>
           <li>
-            <Link href={`${guide}#3-require-owner-sign-in`} hasUnderline>
+            <Link type="inherit" href={`${guide}#3-require-owner-sign-in`} hasUnderline>
               {t.restrict}
             </Link>
             {t.signIn}
           </li>
           <li>
-            <Link href="https://chatgpt.com/plugins" hasUnderline>
+            <Link type="inherit" href="https://chatgpt.com/plugins" hasUnderline>
               {t.connectChat}
             </Link>
             {t.owner}
-            <Link href={`${guide}#4-verify-access-and-set-the-five-secrets`} hasUnderline>
+            <Link
+              type="inherit"
+              href={`${guide}#4-verify-access-and-set-the-five-secrets`}
+              hasUnderline
+            >
               {t.secret}
             </Link>
           </li>
         </ol>
         <div inert={cloud} aria-hidden={cloud}>
           <VStack gap={2}>
-            <HStack vAlign="center" gap={2} wrap="wrap">
-              <Text>{t.terminal}</Text>
-              <Selector
-                label={t.client}
-                isLabelHidden
-                width="10rem"
-                size="sm"
-                options={apps}
-                value={app.value}
-                onChange={(value) => setApp(apps.find((item) => item.value === value) ?? apps[0])}
-              />
-            </HStack>
+            <Text>{t.terminal}</Text>
             {["npm install -g run-analyzer-mcp", "run-analyzer-mcp setup"].map((command) => (
               <Command key={command} command={command} copy={copy} t={t} />
             ))}
@@ -414,30 +441,60 @@ function Manual({
           </VStack>
         </div>
       </div>
-    </VStack>
+    </details>
+  );
+}
+
+function Step({ number, title, children }: { number: string; title: string; children: ReactNode }) {
+  return (
+    <div className="setup-step">
+      <HStack gap={4} vAlign="center">
+        <span className="step-number" aria-hidden="true">
+          {number}
+        </span>
+        <Heading level={3}>{title}</Heading>
+      </HStack>
+      {children}
+    </div>
   );
 }
 
 export function Setup({ lang, repo }: { repo: string } & Locale) {
   const t = messages(lang);
   const [mode, setMode] = useState("local");
+  const [app, setApp] = useState(apps[0]);
   const cloud = mode === "cloud";
   const guide = `${repo}/blob/main/CLOUDFLARE.md`;
   const { copy, status } = useCopy(t);
   return (
     <Theme theme={neutralTheme} mode="light">
-      <VStack gap={6}>
-        <VStack gap={4} maxWidth={430}>
-          <Heading level={2}>{t.setup}</Heading>
-          <SegmentedControl label={t.setup} value={mode} onChange={setMode} layout="fill" size="lg">
+      <VStack gap={8}>
+        <Heading level={2}>{t.setup}</Heading>
+        <Step number="01" title={t.where}>
+          <SegmentedControl label={t.where} value={mode} onChange={setMode} layout="fill" size="lg">
             <SegmentedControlItem value="local" label={t.local} />
             <SegmentedControlItem value="cloud" label={t.remote} />
           </SegmentedControl>
-        </VStack>
-        <div className="setup-methods">
-          <Prompt key={mode} cloud={cloud} t={t} guide={guide} copy={copy} />
-          <Manual cloud={cloud} t={t} copy={copy} guide={guide} />
-        </div>
+        </Step>
+        <Step number="02" title={t.client}>
+          <SegmentedControl
+            label={t.client}
+            value={app.value}
+            onChange={(v) => setApp(apps.find((a) => a.value === v) ?? apps[0])}
+            layout="fill"
+            size="lg"
+          >
+            {apps.map((a) => (
+              <SegmentedControlItem key={a.value} value={a.value} label={a.label} />
+            ))}
+          </SegmentedControl>
+        </Step>
+        <Step number="03" title={t.connect}>
+          <VStack gap={2}>
+            <Prompt key={mode} {...{ cloud, t, guide, copy, app }} />
+            <Manual {...{ cloud, t, guide, copy, app }} />
+          </VStack>
+        </Step>
       </VStack>
       <output aria-live="polite">
         {status === t.copied && <Icon icon="checkDouble" />}

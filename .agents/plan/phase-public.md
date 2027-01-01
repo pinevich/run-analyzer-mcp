@@ -1,5 +1,21 @@
 # Public onboarding and distribution
 
+- [x] Local typography review: use inherited Astryx text for links inside Cloud steps and FAQ answers. The anchor measured 16px while its inner text was 14px on desktop. Compare actual link text size and line height with the surrounding prose, including prompt URLs.
+
+- [x] Local footer review: pair each link with an action label and a small icon from the neutral theme’s Lucide library. Keep the existing destinations, including private vulnerability reporting. Check narrow screens and keyboard focus in each language.
+
+- [x] Explain GPS privacy through pace per kilometre, leaving the command flag in the setup documentation. End with what happens to any coordinates in the file: Run Analyzer excludes them from the results sent to the assistant.
+
+- [x] Local FAQ review: keep five questions about Run Analyzer and remove the unrelated website collection question. Keep `#privacy` links working. Use native disclosures with Astryx text, icons and dividers to support keyboard access without hydrating another island. Check narrow layouts, expanded links and key removal instructions.
+
+- [x] Local iteration: bring the step controls closer to their labels on desktop. Use a short prompt title, separate instructions, commands and links, and keep a copy action at the bottom of the preview. Compare clipboard text from both actions in each language.
+
+- [x] Simplify the local preview header. Remove the read-only/open-source line in all languages and hide the two section links through 720px. Keep the language selector in the header flow and the setup and privacy sections reachable.
+
+- [x] Local preview: remove the entrance animation so all three illustrations appear in place on load and reload. Keep hover and keyboard focus motion when reduced motion is off.
+
+- [x] Approved after local review on `preview/guided-setup`: replace competing AI and manual columns with three numbered steps. Select hosting and assistant, then copy the tailored prompt or expand manual setup. For Cloud the assistant guides setup of ChatGPT. Check both modes, all three clients and narrow labels.
+
 - [x] Stabilize reloads. With delayed fonts, `font-display: optional` let English and Russian use different fonts across visits even with zero CLS. Bundle the four Latin Figtree weights in CSS and remove the partial preload. This adds about 46 KiB to shared compressed CSS, including on Armenian pages. Compare text rectangles on first load and two reloads at 320, 390, 768 and 1440px. All matched in the production build.
 
 - [x] Remove the shaded hover background on all three feature rows to keep the page background uniform. Retain illustration motion and keyboard focus outlines. Verify each row in all languages.
