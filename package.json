@@ -5,6 +5,10 @@
   "type": "module",
   "description": "A single-user, read-only MCP server for the Garmin Connect Personal API",
   "license": "MIT",
+  "prettier": {
+    "printWidth": 100,
+    "trailingComma": "all"
+  },
   "engines": {
     "node": ">=24"
   },

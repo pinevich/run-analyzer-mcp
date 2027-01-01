@@ -2,7 +2,7 @@ name: Pace CI
 
 on:
   push:
-    branches: [v0, main]
+    branches: [v0]
   pull_request:
 
 permissions:
@@ -28,8 +28,20 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: package-lock.json
-      - run: npm ci --no-audit --no-fund
+      - run: npm ci --prefer-offline --no-audit --no-fund
       - name: Lint, typecheck, test and exercise the compiled Worker
-        run: npm run check
+        shell: bash
+        run: |
+          # Share one install and run independent checks on the same runner.
+          pids=()
+          for task in lint typecheck test check:worker; do
+            npm run "$task" &
+            pids+=("$!")
+          done
+          status=0
+          for pid in "${pids[@]}"; do
+            wait "$pid" || status=1
+          done
+          exit "$status"
       - name: Run synthetic stdio demo
         run: npm run demo

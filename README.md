@@ -1,7 +1,5 @@
 # Pace — Running Analytics
 
-Local prototype. See the [phase plans](.agents/plan/README.md), [local validation checklist](.agents/plan/phase-1.5.md) and [CI workflow](.github/workflows/ci.yml). One authorized live check verified Garmin authentication and parsing a single activity. All automated checks use synthetic data. Deployment requires separate approval.
-
 Ask your MCP client about runs, training volume, sleep and recovery using the [Garmin Connect Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/). Five read-only tools are enabled by default. Two optional tools analyze splits and time series within a run.
 
 **One person per installation.** Each user runs their own copy and supplies their own Garmin key. The server has no database, account signup, shared analytics or public demo. This independent project has no affiliation with Garmin.
@@ -119,8 +117,6 @@ Successful MCP results keep `source` and `data` and add `partial` and `warnings`
 Access failures, total outages and failed training pages return MCP `isError` with JSON text containing `error.code`, `error.message`, `error.retry_after_seconds` and guidance. Clients should report the limitation and ask before retrying or switching services.
 
 Each tool call has a 24-second upstream deadline and a 12-second per-request timeout. Concurrent sources and pages share one extra GET for HTTP 502/503/504 after 200–400 ms of jitter, skipped when `Retry-After` is present. The token exchange POST has no transient retry. A 429 blocks new requests on that warm token cache for the indicated delay (default 60 seconds); other isolates can have independent caches. In-flight reads may still complete. The manual live check disables all retries.
-
-See [testing and benchmark results](__test__/README.md) for fixture locations, evaluation reports and historical measurements.
 
 ### Privacy and sharing
 

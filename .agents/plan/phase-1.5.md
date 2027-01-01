@@ -4,7 +4,7 @@ Between the [personal MVP](phase-1.md) and the [private pilot](phase-2.md). Vali
 
 **Status: local acceptance passed.** January 1, 2027: 32 automated tests passed and 5 tools inspected. After the [original 25/30 routing trial](../../__test__/eval/VALIDATION.md#results), clarify list pagination, sport totals and average selection. Evaluate model-generated arguments and answers using [30 fresh GPT-6.2 Sol questions](../../__test__/eval/SOL-EVAL.md), as requested. The model, prompts and evaluation method changed.
 
-- [x] Isolate all validation code, benchmarks, demo data and reports under [__test__](../../__test__/README.md) to keep production independent of fixtures. Use a separate synthetic entry point and reject legacy fixture flags before production loads credentials.
+- [x] Isolate all validation code, benchmarks, demo data and reports under [the test directory](../../__test__/eval/VALIDATION.md) to keep production independent of fixtures. Use a separate synthetic entry point and reject legacy fixture flags before production loads credentials.
 
 ## 1. Reproduce the baseline
 

@@ -1,4 +1,8 @@
-# Phase 1.5 — Synthetic evaluation
+# Testing and synthetic evaluation
+
+From the repository root, `npm run check` covers lint, type checking, `__test__/*.test.ts` and the compiled Worker. `__test__/fixtures/` contains fictional activities, FIT files and the workerd harness. Run `npm run bench` or `npm run bench:fit` for local benchmarks. The manual `npm run verify:live` requires separate authorization and is excluded from CI.
+
+Reports: [five-tool GPT-6.2 Sol](SOL-EVAL.md), [seven-tool comparison and FIT benchmarks](FIT-EVAL.md), [fresh seven-tool GPT-6.2 Sol](FIT-SOL.md).
 
 Use Node 24 from the repository root. The original `--demo` and the new `--season` are separate offline scenarios. Set the reference date to Monday 2026-11-09. All questions below use `--season`, in 2026. Start each question fresh except for explicit follow-ups. Never load `.env` for these exercises.
 
@@ -20,7 +24,7 @@ Optional offline routing test on a Mac with Swift and an available Apple Foundat
 node __test__/eval/score-routes.ts --questions --metadata | swift __test__/eval/route-local.swift | node __test__/eval/score-routes.ts
 ```
 
-The first process discovers descriptions over MCP. The Swift client sees only those descriptions and the questions and starts a fresh on-device session per question. It selects a call sequence from nine choices using greedy sampling. The final process checks the choices against the table. Swift is optional and excluded from CI and the application. This exercise measures routing. Argument generation, follow-up memory and prose accuracy in a conversational client require separate review.
+The first process discovers descriptions over MCP. The Swift client sees only those descriptions and the questions and starts a fresh on-device session per question. It selects a call sequence using greedy sampling. The final process checks the choices against the table. Swift is optional and excluded from CI and the application. This exercise measures routing. Argument generation, follow-up memory and prose accuracy in a conversational client require separate review.
 
 ## Independent answer key
 
@@ -98,3 +102,13 @@ The model saw no answer key or user health data. This constrained routing test c
 ### Fresh GPT-6.2 Sol evaluation
 
 The [separate 30-question evaluation](SOL-EVAL.md#results--january-1-2027) passed local routing and factual checks using synthetic stdio calls. The model, questions and client differed from the Apple trial. Phase 2 still requires authorization.
+
+## Historical Worker benchmarks
+
+Local wall time on macOS arm64, Node 24.24.0, Wrangler 4.177.0 and Miniflare 5.20261217.1. Median of three processes, 20 warm-ups and 100 timed requests per case. Each request reads the full response. All outbound calls were mocked. These measurements do not establish production CPU or billing.
+
+| Workload | Warm reads | Baseline p50/p95 ms | Provider refactor | Hono |
+|---|---:|---:|---:|---:|
+| 10 recent activities | 1 | 1.49/2.18 | 1.56/2.88 | 1.80/3.08 |
+| 84 days, 84 runs | 3 sequential | 2.49/4.01 | 2.86/4.23 | 2.62/4.19 |
+| 28 recovery days | 3 parallel | 1.91/3.37 | 2.11/3.31 | 2.07/3.39 |
