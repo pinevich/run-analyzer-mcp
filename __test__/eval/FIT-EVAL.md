@@ -1,5 +1,19 @@
 # Seven-tool routing check
 
+## Reader experiments
+
+From `0115451`, Node 24.24.0, synthetic local workerd. For each build run `npm run check` then `node __test__/scripts/bench-fit.ts`. Six-hour splits show the median of five timed calls after one warm-up. RSS is the largest process reading sampled across all 12 cases, including runtime overhead. These are single local trials, not deployed CPU or isolate measurements.
+
+| Build | Six-hour splits | Process RSS | Worker gzip |
+|---|---:|---:|---:|
+| Existing readers | 16.53 ms | 173 MiB | 256.35 KiB |
+| `experiment/fit` · fit-file-parser/raw 7.2.0 | 103.90 ms | 284 MiB | 258.17 KiB |
+| `experiment/zip` · zip.js 2.33.0 native core | 18.76 ms | 249 MiB | 334.33 KiB |
+
+Both prototypes passed the original suite and used one download per call. The raw FIT reader copies all fields of selected messages, including coordinates, before enforcing the record cap. The ZIP reader accepted an eight-byte gap before the directory that the current parser rejects. Keep both existing readers. The [Garmin SDK license](https://unpkg.com/@garmin/fitsdk@21.225.0/LICENSE.txt) restricts distribution and prohibits benchmarking (§2f). The `experiment/garmin-sdk` review covered documentation only.
+
+## Routing setup
+
 Fictional season, reference date 2026-11-09. Use the [existing codes](VALIDATION.md) plus K for `get_activity_splits` and W for `get_activity_timeline`. Exact route decisions only.
 
 ## Questions and acceptable calls
