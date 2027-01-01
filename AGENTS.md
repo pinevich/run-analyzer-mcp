@@ -21,6 +21,7 @@ When fixing a recurring bug, add a synthetic regression test and a one-line prev
 - Join recovery data by Garmin local date. Isolate invalid and duplicate dates, preserve valid days and count measured zeroes.
 - Share one transient GET retry per tool call. Keep the single 401 refresh separate, never replay failed token POSTs and honor service-specific `Retry-After` across calls.
 - Calculate split mean and peak heart rate from the same active intervals.
+- Keep Worker FIT reuse opt-in and account-specific. Never cache archives, failures, GPS or in-flight requests.
 - Never infer a structured workout from FIT intensity alone. Use elapsed lap durations for timing, never timer durations.
 - Check lap duration totals against the FIT session clock. Keep sensor analysis within recorded samples.
 - Use Garmin’s recorded session and lap elevation totals. Never derive ascent or descent from altitude samples or assign lap totals to kilometre splits.

@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { garmin, type TokenCache, type FetchFn } from "./garmin.ts";
 import { makeServer } from "./server.ts";
-import { GarminPersonalProvider } from "./garmin-provider.ts";
+import { GarminPersonalProvider, type RunCache } from "./garmin-provider.ts";
 import { UserError } from "./provider.ts";
 
 // Allow the verified owner to test MCP discovery before enabling health reads.
@@ -13,6 +13,7 @@ async function unavailable(): Promise<never> {
 
 export type Env = {
   ENABLE_FIT?: string;
+  ENABLE_FIT_CACHE?: string;
   MCP_HOST?: string;
   MCP_LIMIT?: { limit(options: { key: string }): Promise<{ success: boolean }> };
   GARMIN_PERSONAL_API_KEY?: string;
@@ -31,7 +32,14 @@ type WorkerContext = {
 export function buildWorker(keys = createRemoteJWKSet, send?: FetchFn) {
   const instances = new WeakMap<
     Env,
-    { jwks: ReturnType<typeof createRemoteJWKSet>; tokens: TokenCache }
+    {
+      jwks: ReturnType<typeof createRemoteJWKSet>;
+      tokens: TokenCache;
+      runs: RunCache;
+      owner: string;
+      key: string | undefined;
+      issuer: string;
+    }
   >();
   const app = new Hono<WorkerContext>({
     getPath: (request) => new URL(request.url).pathname,
@@ -72,8 +80,20 @@ export function buildWorker(keys = createRemoteJWKSet, send?: FetchFn) {
     if (!token) return c.body(null, 401);
     const issuer = "https://" + team + ".cloudflareaccess.com";
     let instance = instances.get(env);
-    if (!instance) {
-      instance = { jwks: keys(new URL(issuer + "/cdn-cgi/access/certs")), tokens: {} };
+    if (
+      !instance ||
+      instance.owner !== owner ||
+      instance.key !== key ||
+      instance.issuer !== issuer
+    ) {
+      instance = {
+        jwks: keys(new URL(issuer + "/cdn-cgi/access/certs")),
+        tokens: {},
+        runs: {},
+        owner,
+        key,
+        issuer,
+      };
       instances.set(env, instance);
     }
     try {
@@ -96,7 +116,30 @@ export function buildWorker(keys = createRemoteJWKSet, send?: FetchFn) {
       const { success } = await limiter.limit({ key: "pace-owner" });
       if (!success) return c.body(null, 429, { "Retry-After": "60" });
       const get = key?.trim() ? garmin(key.trim(), send, instance.tokens) : unavailable;
-      c.set("provider", new GarminPersonalProvider(get));
+      const reuse = key?.trim() && env.ENABLE_FIT === "true" && env.ENABLE_FIT_CACHE === "true";
+      if (
+        !reuse ||
+        !instance.tokens.value ||
+        Date.now() >= (instance.tokens.renewAt ?? 0) ||
+        Date.now() >= (instance.runs.entry?.expires ?? Infinity)
+      )
+        instance.runs = {};
+      const account = instance;
+      c.set(
+        "provider",
+        new GarminPersonalProvider(
+          async (path, params) => {
+            try {
+              return await get(path, params);
+            } catch (error) {
+              if (error instanceof UserError && error.code === "access_denied") account.runs = {};
+              throw error;
+            }
+          },
+          "Garmin Connect",
+          reuse ? account.runs : undefined,
+        ),
+      );
     }
     await next();
   });

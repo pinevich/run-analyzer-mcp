@@ -12,7 +12,7 @@ import {
 } from "./provider.ts";
 import { dates, pace } from "./metrics.ts";
 import { z } from "zod";
-import { decodeRun } from "./fit.ts";
+import { decodeRun, type Run } from "./fit.ts";
 import { zoneTimes } from "./zones.ts";
 
 type Row = Record<string, unknown>;
@@ -74,12 +74,21 @@ function activity(r: Row) {
   };
 }
 
+// Owned by a single authenticated Worker installation. Never share an in-flight
+// request between isolates or retain the original archive.
+export type RunCache = { entry?: { id: string; run: Run; expires: number } };
 export class GarminPersonalProvider implements TrainingDataProvider {
   readonly source: string;
   private readonly get: Get;
-  constructor(get: Get, source: "Garmin Connect" | "synthetic demo" = "Garmin Connect") {
+  private readonly runs: RunCache | undefined;
+  constructor(
+    get: Get,
+    source: "Garmin Connect" | "synthetic demo" = "Garmin Connect",
+    runs?: RunCache,
+  ) {
     this.get = get;
     this.source = source;
+    this.runs = runs;
   }
   async listActivities(filter: ActivityQuery) {
     const result = await this.get("/activitylist-service/activities/search/activities", {
@@ -113,10 +122,16 @@ export class GarminPersonalProvider implements TrainingDataProvider {
   }
 
   async getRun(id: string) {
-    const bytes = await this.get("/download-service/files/activity/" + identifier(id));
+    const key = identifier(id);
+    const cached = this.runs?.entry;
+    if (cached?.id === key && Date.now() < cached.expires) return cached.run;
+    if (this.runs) delete this.runs.entry;
+    const bytes = await this.get("/download-service/files/activity/" + key);
     if (!(bytes instanceof Uint8Array))
       throw new UserError("No supported activity file available.", "not_found");
-    return decodeRun(bytes);
+    const run = decodeRun(bytes);
+    if (this.runs) this.runs.entry = { id: key, run, expires: Date.now() + 60_000 };
+    return run;
   }
 
   async getActivity(id: string) {

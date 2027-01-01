@@ -16,7 +16,7 @@ Decision: 1 January 2027. Each phase is a separately authorized step.
 | [2.7 — Garmin capabilities](phase-2.7.md) | Unknown workout roles retain step positions; manual laps distinguished |
 | [2.8 — Planning evaluation](phase-2.8.md) | Eight scripted scenarios passed; 71 total tests |
 | [2.9 — Request errors and zone coverage](phase-2.9.md) | Matching text and structured tool errors verified |
-| [2.10 — FIT readiness](phase-2.10.md) | Private pilot enabled; production CPU and memory unverified |
+| [2.10 — FIT readiness](phase-2.10.md) | Optional Worker reuse tested locally; production reuse off |
 | [2.11 — Power and pauses](phase-2.11.md) | Pause-distance regression covered; 97 tests passed |
 | [2.12 — Efficiency and intervals](phase-2.12.md) | Native session and lap totals; signed efficiency change |
 | [2.13 — Thresholds and recovery](phase-2.13.md) | Invalid dates isolated across recovery, trends and load |
@@ -32,7 +32,7 @@ The plan is split by phase so verification and decisions stay with the work they
 ## Experiment results
 
 - [Timeline response sizes](2027-01-01-timeline-fields.md): 76% fewer response bytes for minute pace and HR windows.
-
+- [Optional Worker FIT reuse](2027-01-01-worker-fit-cache.md): three downloads for twelve synthetic calls.
 - [2027-01-01 — Native FIT metrics](2027-01-01-native-fit.md): independent lap and split tests, signed efficiency and response sizes.
 
 - [2027-01-01 — FIT timeout responses](2027-01-01-fit-timeouts.md): checked raw HTTP replies and MCP client results for splits and dynamics.

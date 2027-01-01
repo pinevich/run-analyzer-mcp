@@ -1,5 +1,7 @@
 # Phase 2.2 — Activity splits and timeline
 
+- [x] Independent downloads remain the default. The private Worker can opt into [bounded reuse](phase-2.md) between FIT operations. No archive, raw coordinates or promise is shared.
+
 Report FIT session fields 22 and 23 as recorded ascent and descent. Preserve zeroes and return null when absent. Leave timeline samples unchanged. A synthetic recording verifies 23 watch laps and 13 independently calculated kilometre rows. Only Garmin laps carry lap elevation.
 
 Timeline windows flag `low_movement: true` for positive speeds below 0.5 m/s. Keep the raw pace. Tests cover slow movement, the cutoff and zero distance.

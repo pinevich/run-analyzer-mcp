@@ -57,6 +57,6 @@ Add `--fit` to the connect command and restart the client. For Cloudflare, revie
 
 **Slow movement:** At speeds above zero and below 0.5 m/s, the timeline keeps the pace and adds `low_movement: true`. You can skip these points in pace charts. For overall pace, divide total timer seconds by total kilometres.
 
-Each call downloads the full activity archive, which can contain GPS data. Run Analyzer processes it in memory and returns only derived metrics. Run Analyzer excludes pauses from split times when timer events are available. Gaps over 30 active seconds are excluded from sensor averages.
+By default each call downloads the full activity archive, which can contain GPS data. Run Analyzer processes it in memory and returns only derived metrics. The [private Worker](CLOUDFLARE.md#optional-fit-processing) can optionally reuse one decoded run for 60 seconds. Run Analyzer excludes pauses from split times when timer events are available. Gaps over 30 active seconds are excluded from sensor averages.
 
-For long runs, omit `end_s` to get up to 360 windows per page. If you see `next_start_s`, use it as `start_s` and keep the same interval. Each page downloads the file again. Explicit ranges over 360 windows fail before download.
+For long runs, omit `end_s` to get up to 360 windows per page. If you see `next_start_s`, use it as `start_s` and keep the same interval. Each page can require another download. Explicit ranges over 360 windows fail before download.

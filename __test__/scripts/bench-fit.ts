@@ -191,3 +191,35 @@ try {
 } finally {
   await worker.dispose();
 }
+
+// Exercise the real Worker environment identity across separate authenticated requests.
+const cached = await fixtureWorker(async (_url, init) => {
+  if (init.method === "POST") return new Response("token");
+  reads++;
+  return new Response(archive);
+}, true);
+try {
+  reads = 0;
+  for (const id of ["103", "104", "103"]) {
+    const before = reads;
+    for (const name of [
+      "get_activity_splits",
+      "get_running_dynamics",
+      "get_activity_timeline",
+      "get_activity_pauses",
+    ]) {
+      const response = await cached.worker.dispatchFetch(
+        "https://pace-mcp.example.workers.dev/mcp",
+        toolRequest(cached.proof, name, { id }),
+      );
+      assert.equal(response.headers.get("cache-control"), "private, no-store");
+      const text = await response.text();
+      toolData(text);
+      assert.doesNotMatch(text, /987654321|123456789|1100000000|fictional\.fit/);
+    }
+    assert.equal(reads - before, 1);
+  }
+  console.log(JSON.stringify({ cached_calls: 12, downloads: reads, process_rss_mib: rss() }));
+} finally {
+  await cached.worker.dispose();
+}
