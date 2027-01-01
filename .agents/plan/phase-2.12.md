@@ -2,6 +2,8 @@
 
 [Lap classification and timing results](2027-01-01-lap-timing.md)
 
+[Session clock and drift checks](2027-01-01-session-clock.md)
+
 - [x] Follow-up: compare complete lap sequences with the FIT session elapsed duration (18:7) when available. The last sample can precede the session end. Keep the one-second tolerance, reject conflicting anchors and leave sample-based halves and timers unchanged.
 - [x] Report pause time, complete speed window count and each half's vertical change per km. Separate missing data from exceeded limits. Retain the steady-run criteria: elevation noise matters, but the checked run also failed independent pause and speed checks.
 
