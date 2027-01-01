@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Report recorded FIT ascent and descent separately from filtered split estimates.
+- Breaking: use Garmin session and lap elevation. Remove estimated kilometre ascent and descent, and keep elevation coverage on timeline windows only.
+- Breaking: replace `efficiency_loss_pct`, `withheld_reasons` and half elevation rates with signed `efficiency_change_pct`. Positive means more metres per beat.
+- Include laps without intensity. Omit missing triggers and step indices, and omit device intensity when identical to the lap label.
 
 - Keep valid nights when a sleep record has a missing or invalid date.
 

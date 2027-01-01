@@ -21,7 +21,8 @@ When fixing a recurring bug, add a synthetic regression test and a one-line prev
 - Calculate split mean and peak heart rate from the same active intervals.
 - Never infer a structured workout from FIT intensity alone. Use elapsed lap durations for timing, never timer durations.
 - Check lap duration totals against the FIT session clock. Keep sensor analysis within recorded samples.
-- Keep recorded FIT elevation totals separate from split estimates. Never smooth across pauses or missing samples.
+- Use Garmin’s recorded session and lap elevation totals. Never derive ascent or descent from altitude samples or assign lap totals to kilometre splits.
+- Report signed efficiency change from unrounded readings. Leave interpretation to the client.
 - Exclude distance gained wholly during confirmed timer pauses before placing kilometre boundaries; reject missing or reset distances.
 - Keep activity date limits separate from page sizes and never echo submitted values in validation errors.
 - Match zone enrichment by exact activity ID and local date; leave unexplained time unclassified.

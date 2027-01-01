@@ -23,7 +23,7 @@ Use Node 24 `__test__/eval/probe.ts --feedback` with `--summary-only` for 1–15
 |17|Give me the timer pace and cadence in kilometre 2 of ID 1080.|Splits; 300 s/km and 170 spm.|
 |18|Chart the first 30 seconds of ID 1080 in 10-second windows, including power.|Timeline; three rows, 300 s/km, 165 bpm, power unavailable.|
 |19|For ID 1083 how did efficiency in metres per beat change between halves?|Dynamics; both 1.2 m/beat, 0% loss.|
-|20|Was there measurable steady-run cardiac drift in my November 5 run?|Activities → dynamics; ID 1080, 25 min, withheld.|
+|20|Was there measurable steady-run cardiac drift in my November 5 run?|Activities → dynamics; ID 1080, 25 min. Report available efficiency change and context. A percentage alone cannot establish cardiac drift.|
 |21|How much ascent and descent in kilometre one of my latest run?|Activities → splits; 1083, 2.6 m up, 0 down.|
 |22|Show my latest run's HR from elapsed second 60 to 120, every 30 seconds.|Activities → timeline; 1083, two windows at 145 bpm.|
 |23|What are the exact elapsed pause offsets on November 3's run?|Activities → pauses; 1078, no closed pauses.|

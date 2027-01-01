@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { zipSync } from "fflate";
 import { decodeRun, fitCrc, type Run } from "../src/fit.ts";
-import { elevationProfile } from "../src/elevation.ts";
 import { activityFile } from "../src/fit-archive.ts";
 import { encodeRun } from "./fixtures/demo-fit.ts";
 import {
@@ -33,7 +32,7 @@ const run: Run = {
   ],
 };
 const none = () => assert.fail("Unexpected coverage warning");
-test("steady drift uses complete halves, sensor units and FIT lap labels", () => {
+test("efficiency change uses unrounded halves regardless of intensity or terrain", () => {
   const mechanics = {
     power_w: 240,
     vertical_oscillation_mm: 81.2,
@@ -51,7 +50,7 @@ test("steady drift uses complete halves, sensor units and FIT lap labels", () =>
   };
   const analyze = (r: Run) => dynamics(decodeRun(encodeRun(r)), () => {});
   const result = analyze(steady);
-  assert.equal(result.efficiency_loss_pct, 10);
+  assert.equal(result.efficiency_change_pct, -10);
   assert.equal(result.first_half.efficiency_m_per_beat, 1.33);
   assert.equal(result.second_half.efficiency_m_per_beat, 1.2);
   assert.equal(result.cadence_change_spm, -2);
@@ -64,11 +63,11 @@ test("steady drift uses complete halves, sensor units and FIT lap labels", () =>
   assert.deepEqual(labeled.labeled_laps, [
     {
       ...labeledLaps[0],
+      ascent_m: null,
+      descent_m: null,
       timing_source: null,
       label: "unclassified",
       device_intensity: "interval",
-      trigger: null,
-      workout_step_index: null,
       pace_s_per_km: 333,
       max_hr_bpm: null,
       avg_power_w: null,
@@ -78,16 +77,18 @@ test("steady drift uses complete halves, sensor units and FIT lap labels", () =>
   ]);
   assert.equal(labeled.labeled_laps_complete, true);
   dynamicsSchema.parse(labeled);
-  assert.equal(labeled.efficiency_loss_pct, 10);
+  assert.equal(labeled.efficiency_change_pct, -10);
   const workout = analyze({
     ...steady,
     labeledLaps: [{ ...labeledLaps[0]!, trigger: "distance", workout_step_index: 0 }],
   });
   assert.equal(workout.labeled_laps[0]?.label, "interval");
-  assert.equal(workout.efficiency_loss_pct, null);
+  assert.equal(workout.labeled_laps[0]?.workout_step_index, 0);
+  assert.equal(workout.labeled_laps[0]?.device_intensity, undefined);
+  assert.equal(workout.efficiency_change_pct, -10);
   const manual = analyze({ ...steady, labeledLaps: [{ ...labeledLaps[0]!, trigger: "manual" }] });
   assert.equal(manual.labeled_laps[0]?.label, "manual");
-  assert.equal(manual.efficiency_loss_pct, 10);
+  assert.equal(manual.efficiency_change_pct, -10);
   const auto = analyze({
     ...steady,
     labeledLaps: Array.from({ length: 6 }, (_, i) => ({
@@ -100,21 +101,21 @@ test("steady drift uses complete halves, sensor units and FIT lap labels", () =>
       elapsed_s: i === 5 ? 135 : 333,
     })),
   });
-  assert.equal(auto.efficiency_loss_pct, 10);
+  assert.equal(auto.efficiency_change_pct, -10);
   assert.deepEqual(
     auto.labeled_laps.map((l) => l.label),
     [...Array(5).fill("auto_lap"), "session_end"],
   );
   assert.equal(auto.labeled_laps.at(-1)?.end_s, 1800);
-  assert.equal(analyze({ ...steady, timers: run.timers }).efficiency_loss_pct, null);
+  assert.equal(analyze({ ...steady, timers: run.timers }).efficiency_change_pct, null);
   assert.equal(analyze({ ...steady, timers: [] }).first_half.efficiency_m_per_beat, null);
   assert.equal(
     analyze({ ...steady, points: steady.points.map((p) => ({ ...p, altitude: p.t })) })
-      .efficiency_loss_pct,
-    null,
+      .efficiency_change_pct,
+    -10,
   );
   steady.points[2]!.hr = null;
-  assert.equal(analyze(steady).efficiency_loss_pct, null);
+  assert.equal(analyze(steady).efficiency_change_pct, null);
   assert.equal(analyze(steady).first_half.efficiency_m_per_beat, null);
 });
 const archive = (file: Uint8Array) => new Response(zipSync({ "private.fit": file }).slice());
@@ -131,15 +132,12 @@ test("recorded timer pauses, weighted sensor means, fractional cadence and negat
       covered_s: 15,
       hr_covered_s: 15,
       cadence_covered_s: 15,
-      elevation_covered_s: 15,
       pace_s_per_km: 250,
       avg_hr_bpm: 146.67,
       avg_power_w: null,
       power_covered_s: 0,
       max_hr_bpm: 160,
       avg_cadence_spm: 174,
-      ascent_m: 10,
-      descent_m: 5,
     },
   ]);
   const { windows } = timeline(decoded, { interval_seconds: 10 }, none);
@@ -283,9 +281,9 @@ test("labeled laps retain device bounds and sensor data; incomplete lists are fl
       ...lap,
       label: "unclassified",
       timing_source: "recorded",
+      ascent_m: null,
+      descent_m: null,
       device_intensity: "interval",
-      trigger: null,
-      workout_step_index: null,
       start_s: 0,
       end_s: 25,
       pace_s_per_km: 250,
@@ -405,75 +403,105 @@ test("session elapsed time can verify lap offsets after the last sensor record",
     assert.ok(read(clock).labeled_laps.every((l) => l.timing_source === null));
 });
 
-test("recorded FIT totals stay separate from split estimates and gradual climbs survive filtering", () => {
+test("native lap and session totals remain independent of reconstructed kilometres", () => {
   const data = decodeRun(
     encodeRun({
       points: [0, 1, 2, 1, 3, 4, 5, 4, 5, 3, 2].map((h, i) => point(i * 10, i * 30, 140, h)),
       timers: [{ t: 0, running: true }],
       sessionAscent: 6,
       sessionDescent: 0,
+      labeledLaps: [
+        {
+          lap: 1,
+          label: "active",
+          ascent_m: 0,
+          descent_m: 3,
+          distance_m: 120,
+          timer_s: 40,
+          avg_hr_bpm: 140,
+        },
+        {
+          lap: 2,
+          label: null,
+          ascent_m: 4,
+          descent_m: null,
+          distance_m: 180,
+          timer_s: 60,
+          avg_hr_bpm: 140,
+        },
+      ],
     }),
   );
   const before = structuredClone(data);
   const result = splits(data, none);
   assert.equal(result.session_ascent_m, 6);
   assert.equal(result.session_descent_m, 0);
-  assert.equal(result.splits[0]?.ascent_m, 5);
-  assert.equal(result.splits[0]?.descent_m, 3);
+  assert.equal(result.splits.length, 1);
+  assert.equal("ascent_m" in result.splits[0]!, false);
+  assert.equal("descent_m" in result.splits[0]!, false);
+  const analysis = dynamicsSchema.parse(dynamics(data, none));
+  assert.equal(analysis.session_ascent_m, 6);
+  assert.equal(analysis.session_descent_m, 0);
+  assert.deepEqual(
+    analysis.labeled_laps.map((l) => [l.ascent_m, l.descent_m]),
+    [
+      [0, 3],
+      [4, null],
+    ],
+  );
   assert.deepEqual(data, before);
   assert.equal(timeline(data, { interval_seconds: 10 }, none).windows[2]?.avg_elevation_m, 1.5);
   assert.equal(splits(run, none).session_ascent_m, null);
 });
 
-test("elevation smoothing stops at pauses, gaps and missing samples", () => {
-  const points: Run["points"] = [0, 1, 0, 0, 1, 0].map((h, i) => point(i * 10, i * 30, 140, h));
-  assert.deepEqual(elevationProfile({ points, timers: [] }), [0, 0, 0, 0, 0, 0]);
-  assert.deepEqual(
-    elevationProfile({
-      points,
-      timers: [
-        { t: 0, running: true },
-        { t: 10, running: false },
-        { t: 20, running: true },
-      ],
+test("23 watch laps stay separate from 12 full kilometres and a partial split", () => {
+  const recording = decodeRun(
+    encodeRun({
+      timers: [{ t: 0, running: true }],
+      points: Array.from({ length: 231 }, (_, i) => point(i * 20, i * 55)),
+      labeledLaps: Array.from({ length: 23 }, (_, i) => ({
+        lap: i + 1,
+        label: "active" as const,
+        distance_m: 550,
+        timer_s: 200,
+        avg_hr_bpm: 140,
+        ascent_m: i,
+        descent_m: 0,
+      })),
     }),
-    [0, 1, 0, 0, 0, 0],
   );
-  assert.deepEqual(
-    elevationProfile({
-      points: points.map((p, i) => ({ ...p, t: p.t + (i >= 2 ? 40 : 0) })),
-      timers: [],
-    }),
-    [0, 1, 0, 0, 0, 0],
-  );
-  points[2]!.altitude = null;
-  assert.deepEqual(elevationProfile({ points, timers: [] }), [0, 1, null, 0, 0, 0]);
+  const laps = dynamics(recording, none).labeled_laps;
+  const km = splits(recording, none).splits;
+  assert.equal(laps.length, 23);
+  assert.equal(laps.at(-1)?.ascent_m, 22);
+  assert.equal(km.length, 13);
+  assert.ok(km.slice(0, -1).every((s) => s.distance_m === 1000 && !s.partial));
+  assert.partialDeepStrictEqual(km.at(-1), { distance_m: 650, partial: true });
 });
 
-test("drift distinguishes sensor gaps, elevation noise and variable speed", () => {
+test("short paused sessions report a comparison without interpreting it", () => {
+  const result = dynamics(run, none);
+  assert.equal(result.paused_s, 10);
+  assert.equal(result.speed_cv_pct, null);
+  assert.equal(result.efficiency_change_pct, -16.13);
+  assert.equal("withheld_reasons" in result, false);
+});
+
+test("altitude and speed variation do not gate a measured efficiency change", () => {
   const points = Array.from({ length: 181 }, (_, i) => point(i * 10, i * 30, 140, 10));
   const read = (data: Run["points"]) =>
     dynamics({ points: data, timers: [{ t: 0, running: true }] }, () => {});
   const steady = read(points);
   assert.equal(steady.complete_speed_windows, 30);
-  assert.equal(steady.efficiency_loss_pct, 0);
-  const noise = read(points.map((p, i) => ({ ...p, altitude: i <= 90 ? 10 + (i % 2) * 0.9 : 10 })));
-  assert.equal(noise.first_half.vertical_change_m_per_km, 0);
-  assert.equal(noise.efficiency_loss_pct, 0);
-  const hill = read(points.map((p, i) => ({ ...p, altitude: Math.min(90, i) * 0.9 })));
-  assert.equal(hill.first_half.vertical_change_m_per_km, 30);
-  assert.deepEqual(hill.withheld_reasons, [
-    "First half: combined ascent and descent exceeded 20 m/km.",
-  ]);
-  assert.equal(hill.efficiency_loss_pct, null);
+  assert.equal(steady.efficiency_change_pct, 0);
   const gap = read(points.map((p, i) => (i === 120 ? { ...p, altitude: null } : p)));
-  assert.equal(gap.second_half.vertical_change_m_per_km, null);
-  assert.deepEqual(gap.withheld_reasons, ["Second half: incomplete elevation."]);
+  assert.equal(gap.efficiency_change_pct, 0);
+  assert.equal(gap.session_ascent_m, null);
   const changing = read(
     points.map((p, i) => ({ ...p, distance: 27 * Math.min(i, 90) + 33 * Math.max(i - 90, 0) })),
   );
   assert.equal(changing.speed_cv_pct, 10);
-  assert.deepEqual(changing.withheld_reasons, ["Speed variation exceeded 5%."]);
+  assert.equal(changing.efficiency_change_pct, 22.22);
 });
 
 test("timeline retains measured near-stationary pace alongside distance and HR", () => {
@@ -499,18 +527,11 @@ test("kilometres interpolate across smart recording intervals independently of m
   const decoded = decodeRun(encodeRun({ points, timers: [{ t: 0, running: true }] }));
   const rows = splits(decoded, none).splits;
   assert.deepEqual(
-    rows.map((s) => [
-      s.distance_m,
-      s.timer_s,
-      s.pace_s_per_km,
-      s.max_hr_bpm,
-      s.ascent_m,
-      s.partial,
-    ]),
+    rows.map((s) => [s.distance_m, s.timer_s, s.pace_s_per_km, s.max_hr_bpm, s.partial]),
     [
-      [1000, 223.3, 223, 140, 19.42, false],
-      [1000, 223.3, 223, 150, 19.42, false],
-      [369, 82.4, 223, 153, 7.17, true],
+      [1000, 223.3, 223, 140, false],
+      [1000, 223.3, 223, 150, false],
+      [369, 82.4, 223, 153, true],
     ],
   );
 });

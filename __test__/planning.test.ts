@@ -75,7 +75,7 @@ test("synthetic planning conversations over MCP", async (t) => {
       {
         data: {
           speed_cv_pct: 20,
-          efficiency_loss_pct: null,
+          efficiency_change_pct: -3.92,
           labeled_laps: [
             { label: "interval", distance_m: 1200, avg_hr_bpm: 165 },
             { label: "recovery", distance_m: 800, avg_hr_bpm: 135 },
@@ -105,7 +105,7 @@ test("synthetic planning conversations over MCP", async (t) => {
           first_half: { avg_hr_bpm: 135 },
           second_half: { avg_hr_bpm: 150 },
           speed_cv_pct: 0,
-          efficiency_loss_pct: 10,
+          efficiency_change_pct: -10,
         },
       },
     ),
@@ -131,7 +131,7 @@ test("synthetic planning conversations over MCP", async (t) => {
         data: {
           first_half: { hr_covered_s: 300 },
           second_half: { hr_covered_s: 0, avg_hr_bpm: null },
-          efficiency_loss_pct: null,
+          efficiency_change_pct: null,
         },
       },
     ),

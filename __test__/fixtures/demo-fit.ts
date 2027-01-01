@@ -75,6 +75,9 @@ export function encodeRun(run: Run, sport = 1) {
     }
   }
   if (run.labeledLaps) {
+    const elevation = run.labeledLaps.some(
+      (l) => l.ascent_m !== undefined || l.descent_m !== undefined,
+    );
     const extended = run.labeledLaps.some(
       (l) =>
         l.trigger != null ||
@@ -97,6 +100,7 @@ export function encodeRun(run: Run, sport = 1) {
       1,
       0,
       ...(extended ? [24, 1, 0, 71, 2, 132, 7, 4, 134, 2, 4, 134, 253, 4, 134] : []),
+      ...(elevation ? [21, 2, 132, 22, 2, 132] : []),
     ]);
     for (const l of run.labeledLaps) {
       bytes.push(3);
@@ -104,7 +108,11 @@ export function encodeRun(run: Run, sport = 1) {
       u32(l.distance_m === null ? 0xffffffff : l.distance_m * 100);
       bytes.push(
         l.avg_hr_bpm ?? 255,
-        ["active", "rest", "warmup", "cooldown", "recovery", "interval", "other"].indexOf(l.label),
+        l.label === null
+          ? 255
+          : ["active", "rest", "warmup", "cooldown", "recovery", "interval", "other"].indexOf(
+              l.label,
+            ),
       );
       if (extended) {
         bytes.push(
@@ -122,6 +130,10 @@ export function encodeRun(run: Run, sport = 1) {
         u32(l.elapsed_s == null ? 0xffffffff : Math.round(l.elapsed_s * 1000));
         u32(l.start_s == null ? 0xffffffff : epoch + l.start_s);
         u32(l.end_s == null ? 0xffffffff : epoch + l.end_s);
+      }
+      if (elevation) {
+        u16(l.ascent_m ?? 65535);
+        u16(l.descent_m ?? 65535);
       }
     }
   }

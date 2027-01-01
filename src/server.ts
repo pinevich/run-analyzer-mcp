@@ -12,7 +12,7 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
     { name: "run-analyzer-mcp", version: "0.1.1" },
     {
       instructions:
-        "Use get_activities to resolve a date or latest session to an ID before calling an ID-based tool. Report unavailable sources and partial results. Never infer missing readings or totals from incomplete pages. GPS tracks and coordinates are private and unavailable. On errors, explain the limitation and wait for the user before retrying or consulting another service.",
+        "Use get_activities to resolve dates to IDs. Report partial results. Never infer missing readings or totals from incomplete pages. GPS tracks and coordinates are private and unavailable. Use structuredContent.error.code for tool errors. Garmin HTTP 504 means unavailable; keep the same arguments. Respect retry_after_seconds and wait for user confirmation before retrying or switching services.",
     },
   );
   const api = operations(createProvider, enableFit);
@@ -202,9 +202,9 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
     server.registerTool(
       "get_running_dynamics",
       {
-        title: "Run halves, mechanics, labeled laps and drift",
+        title: "Run halves, efficiency, mechanics and Garmin laps",
         description:
-          "Download one running FIT by ID. Compare elapsed halves, efficiency in metres per beat, cadence and mechanics. For withheld drift, check withheld_reasons, paused_s, speed_cv_pct and each half's vertical_change_m_per_km. Up to 360 laps. Use label for classification. Lap offsets use the session clock, which can extend beyond the last sample.",
+          "Download one running FIT by ID. Compare elapsed halves in metres per heartbeat. Positive efficiency_change_pct means more metres per beat. Consider pauses, speed variation, terrain and workout structure before interpreting drift. Includes recorded session and lap elevation, mechanics and up to 360 Garmin laps.",
         inputSchema: api.dynamics.inputSchema,
         outputSchema: api.dynamics.outputSchema,
         annotations,
@@ -216,7 +216,7 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
       {
         title: "Running splits by kilometre",
         description:
-          "Download one running FIT by ID for kilometre splits, final partial distance, timer seconds, pace, HR, power, elevation and cadence. Use session_ascent_m and session_descent_m for recorded totals. Split estimates filter reversals under 2 m and may differ. Report excluded_paused_distance_m if positive. Timer time may include stationary periods.",
+          "Download one running FIT by ID for kilometre splits including the final partial kilometre, timer seconds, pace, HR, power and cadence. Report excluded_paused_distance_m if positive. Elevation totals cover the session. Use get_running_dynamics for Garmin laps and lap elevation.",
         inputSchema: api.splits.inputSchema,
         outputSchema: api.splits.outputSchema,
         annotations,
