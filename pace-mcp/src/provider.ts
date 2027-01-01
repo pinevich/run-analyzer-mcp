@@ -1,0 +1,56 @@
+import { z } from "zod";
+
+export class UserError extends Error {}
+export type DateRange = { start: string; end: string };
+export type ActivityQuery = Partial<DateRange> & { sport?: string; offset: number; limit: number };
+
+// These allowlists also define the public result schemas.
+const measurement = z.number().nonnegative().nullable();
+export const activitySchema = z.strictObject({
+  id: z.string(),
+  sport: z.string().nullable(),
+  start_local: z.string().nullable(),
+  distance_m: measurement,
+  duration_s: measurement,
+  pace_s_per_km: measurement,
+  avg_hr_bpm: measurement,
+  max_hr_bpm: measurement,
+  ascent_m: measurement,
+});
+export const detailSchema = activitySchema.extend({
+  moving_s: measurement,
+  elapsed_s: measurement,
+  descent_m: measurement,
+  avg_running_cadence_spm: measurement,
+  aerobic_training_effect: measurement,
+  anaerobic_training_effect: measurement,
+  calories_kcal: measurement,
+});
+export const pageSchema = z.strictObject({
+  items: z.array(activitySchema),
+  next_offset: z.int().nonnegative().nullable(),
+});
+export const recoverySchema = z.strictObject({
+  date: z.iso.date(),
+  sleep_minutes: measurement,
+  sleep_score: measurement,
+  hrv_ms: measurement,
+  hrv_7d_ms: measurement,
+  resting_hr_bpm: measurement,
+  stress_avg: measurement,
+  battery_high: measurement,
+  battery_low: measurement,
+  steps: measurement,
+});
+export type Activity = z.infer<typeof activitySchema>;
+export type ActivityPage = z.infer<typeof pageSchema>;
+export type ActivityDetail = z.infer<typeof detailSchema>;
+export type RecoveryDay = z.infer<typeof recoverySchema>;
+
+export interface TrainingDataProvider {
+  readonly source: string;
+  listActivities(query: ActivityQuery): Promise<ActivityPage>;
+  getActivity(id: string): Promise<ActivityDetail>;
+  /** One row per requested calendar day in ascending order. Missing readings are null. */
+  getRecovery(range: DateRange): Promise<RecoveryDay[]>;
+}

@@ -1,0 +1,52 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+import { Miniflare, Response as RuntimeResponse } from "miniflare";
+import { exportJWK, generateKeyPair, SignJWT } from "jose";
+import type { FetchFn } from "../src/garmin.ts";
+
+export async function fixtureWorker(send: FetchFn) {
+  const issuer = "https://test-only.cloudflareaccess.com";
+  const { publicKey, privateKey } = await generateKeyPair("RS256");
+  const publicJwk = await exportJWK(publicKey);
+  const proof = await new SignJWT({ email: "runner@example.com" })
+    .setProtectedHeader({ alg: "RS256" })
+    .setIssuer(issuer)
+    .setAudience("demo-audience")
+    .setExpirationTime("2m")
+    .sign(privateKey);
+  const worker = new Miniflare({
+    workers: [
+      {
+        config: {
+          name: "pace-mcp",
+          manifest: {
+            mainModule: "worker.js",
+            modules: {
+              "worker.js": { type: "esm", contents: readFileSync("dist/worker.js", "utf8") },
+            },
+          },
+          compatibilityDate: "2026-12-01",
+          env: {
+            ACCESS_TEAM: { type: "text", value: "test-only" },
+            ACCESS_AUD: { type: "text", value: "demo-audience" },
+            OWNER_EMAIL: { type: "text", value: "runner@example.com" },
+            GARMIN_PERSONAL_API_KEY: { type: "text", value: "fake" },
+          },
+        },
+        dev: {
+          outboundService: {
+            type: "fetcher",
+            async handler(request) {
+              if (request.url === issuer + "/cdn-cgi/access/certs")
+                return RuntimeResponse.json({ keys: [publicJwk] });
+              assert.equal(new URL(request.url).origin, "https://personal.connectapi.garmin.com");
+              const data = await send(request.url, { method: request.method });
+              return new RuntimeResponse(await data.text(), { status: data.status });
+            },
+          },
+        },
+      },
+    ],
+  });
+  return { worker, proof };
+}

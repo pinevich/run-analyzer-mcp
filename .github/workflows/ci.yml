@@ -1,0 +1,38 @@
+name: Pace CI
+
+on:
+  push:
+    branches: [v0, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pace-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Node 24 and workerd
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: pace-mcp
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: pace-mcp/.nvmrc
+          cache: npm
+          cache-dependency-path: pace-mcp/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Typecheck, test and exercise the compiled Worker
+        run: npm run check
+      - name: Run synthetic stdio demo
+        run: npm run demo

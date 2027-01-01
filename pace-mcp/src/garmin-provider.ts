@@ -1,0 +1,152 @@
+import type { Get } from "./garmin.ts";
+import {
+  UserError,
+  type ActivityQuery,
+  type DateRange,
+  type TrainingDataProvider,
+} from "./provider.ts";
+import { dates, pace } from "./metrics.ts";
+import { z } from "zod";
+
+type Row = Record<string, unknown>;
+const localDate = z.iso.date();
+
+function row(value: unknown): Row {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Row) : {};
+}
+
+function rows(value: unknown, envelope?: string) {
+  if (value == null) return [];
+  const list = envelope && !Array.isArray(value) ? row(value)[envelope] : value;
+  if (list === null) return [];
+  if (!Array.isArray(list)) throw new UserError("Unexpected Garmin list format.");
+  return list.map(row);
+}
+
+function num(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+}
+function identifier(id: unknown) {
+  const value = typeof id === "string" || Number.isSafeInteger(id) ? String(id) : "";
+  if (!/^[1-9]\d{0,18}$/.test(value)) throw new UserError("Missing or unsupported activity ID.");
+  return value;
+}
+function activity(r: Row) {
+  const s = r.summaryDTO ? row(r.summaryDTO) : r;
+  const type = row(r.activityTypeDTO ?? r.activityType).typeKey;
+  const start = s.startTimeLocal ?? r.startTimeLocal;
+  const meters = num(s.distance);
+  const seconds = num(s.duration);
+  const sport = typeof type === "string" && /^[a-z0-9_]{1,64}$/.test(type) ? type : null;
+  // A positive allowlist keeps descriptions, coordinates and profile data out of tool results.
+  return {
+    id: identifier(r.activityId),
+    sport,
+    start_local:
+      typeof start === "string" &&
+      localDate.safeParse(start.slice(0, 10)).success &&
+      /^\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d/.test(start)
+        ? start.slice(0, 19)
+        : null,
+    distance_m: meters,
+    duration_s: seconds,
+    pace_s_per_km: sport && /running|walking|hiking/.test(sport) ? pace(meters, seconds) : null,
+    avg_hr_bpm: num(s.averageHR ?? s.averageHeartRate),
+    max_hr_bpm: num(s.maxHR ?? s.maxHeartRate),
+    ascent_m: num(s.elevationGain),
+  };
+}
+
+export class GarminPersonalProvider implements TrainingDataProvider {
+  readonly source: string;
+  private readonly get: Get;
+  constructor(get: Get, source: "Garmin Connect" | "synthetic demo" = "Garmin Connect") {
+    this.get = get;
+    this.source = source;
+  }
+  async listActivities(filter: ActivityQuery) {
+    const result = await this.get("/activitylist-service/activities/search/activities", {
+      start: filter.offset,
+      limit: filter.limit,
+      ...(filter.start && { startDate: filter.start }),
+      ...(filter.end && { endDate: filter.end }),
+      ...(filter.sport && { activityType: filter.sport }),
+    });
+    const items = rows(result).map(activity);
+    if (items.length > filter.limit)
+      throw new UserError("Unexpected Garmin page size. Narrow the date range.");
+    return {
+      items,
+      next_offset: items.length === filter.limit ? filter.offset + items.length : null,
+    };
+  }
+
+  async getActivity(id: string) {
+    const r = row(await this.get("/activity-service/activity/" + identifier(id)));
+    if (!r.activityId || identifier(r.activityId) !== id)
+      throw new UserError("Activity not found.");
+    const s = row(r.summaryDTO);
+    return {
+      ...activity(r),
+      moving_s: num(s.movingDuration),
+      elapsed_s: num(s.elapsedDuration),
+      descent_m: num(s.elevationLoss),
+      avg_running_cadence_spm: num(s.averageRunCadence ?? s.averageRunningCadenceInStepsPerMinute),
+      aerobic_training_effect: num(s.trainingEffect ?? s.aerobicTrainingEffect),
+      anaerobic_training_effect: num(s.anaerobicTrainingEffect),
+      calories_kcal: num(s.calories),
+    };
+  }
+
+  async getRecovery(range: DateRange) {
+    const calendar = dates(range, 28);
+    const params = { startDate: range.start, endDate: range.end };
+    const [daily, sleep, hrv] = await Promise.all([
+      this.get("/usersummary-service/v2/dailysummaries", params),
+      this.get("/sleep-service/sleep/dailySleepSummariesByDate", params),
+      this.get("/hrv-service/hrv/daily/" + range.start + "/" + range.end),
+    ]);
+    return joinDays(calendar, daily, sleep, hrv);
+  }
+}
+
+function byDate(input: Row[]) {
+  const result = new Map<string, Row>();
+  for (const r of input) {
+    const record = r.dailySleepDTO ? row(r.dailySleepDTO) : r;
+    if (
+      typeof record.calendarDate !== "string" ||
+      !localDate.safeParse(record.calendarDate).success
+    )
+      throw new UserError("Missing date in Garmin data.");
+    result.set(record.calendarDate, record);
+  }
+  return result;
+}
+
+function joinDays(calendar: string[], daily: unknown, sleep: unknown, hrv: unknown) {
+  const summaries = byDate(rows(daily, "data"));
+  const nights = byDate(rows(sleep));
+  const variability = byDate(rows(hrv, "hrvSummaries"));
+  return calendar.map((date) => {
+    const d = summaries.get(date) ?? {};
+    const s = nights.get(date) ?? {};
+    const h = variability.get(date) ?? {};
+    const sleepTime = num(s.sleepTimeSeconds);
+    const battery = row(d.bodyBattery);
+    return {
+      date,
+      sleep_minutes: sleepTime === null ? null : Math.round(sleepTime / 60),
+      sleep_score: num(row(row(s.sleepScores).overall).value ?? s.overallSleepScore),
+      hrv_ms: num(h.lastNightAvg),
+      hrv_7d_ms: num(h.weeklyAvg),
+      resting_hr_bpm: num(
+        row(d.heartRate).restingValue ?? d.restingHeartRate ?? s.restingHeartRate,
+      ),
+      stress_avg: num(row(d.stress).avgLevel ?? d.averageStressLevel),
+      battery_high: num(battery.maxValue ?? d.bodyBatteryHighestValue),
+      battery_low: num(battery.minValue ?? d.bodyBatteryLowestValue),
+      steps: num(row(row(d.movement).steps).value ?? d.totalSteps),
+    };
+  });
+}

@@ -1,0 +1,52 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+
+test("MCP over real stdio discovers and exercises all tools in demo mode", async () => {
+  const client = new Client({ name: "pace-test", version: "1.0.0" });
+  try {
+    await client.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: ["src/stdio.ts", "--demo"],
+        env: { GARMIN_PERSONAL_API_KEY: "unused-sentinel", HOME: "/nonexistent-pace-demo" },
+      }),
+    );
+    const { tools } = await client.listTools();
+    assert.equal(tools.length, 5);
+    const range = { start: "2026-11-02", end: "2026-11-08" };
+    for (const t of tools) {
+      assert.equal(t.annotations?.readOnlyHint, true);
+      assert.equal(t.annotations?.openWorldHint, false);
+      assert.ok(t.title && t.outputSchema);
+      const result = await client.callTool({
+        name: t.name,
+        arguments: t.name === "get_activity_details" ? { id: "103" } : range,
+      });
+      assert.ok(!result.isError, JSON.stringify(result.content));
+      assert.match(JSON.stringify(result.structuredContent), /synthetic demo/);
+      assert.doesNotMatch(JSON.stringify(result), /unused-sentinel|demo-token/);
+      const block = result.content[0];
+      assert.ok(block?.type === "text");
+      assert.deepEqual(JSON.parse(block.text), result.structuredContent);
+      if (t.name === "get_training_summary")
+        assert.match(JSON.stringify(result.structuredContent), /"distance_km":15/);
+    }
+    const unknown = await client.callTool({
+      name: "get_activity_details",
+      arguments: { id: "999999" },
+    });
+    assert.equal(unknown.isError, true);
+    assert.doesNotMatch(JSON.stringify(unknown), /999999|unused-sentinel|demo-token/);
+    await assert.rejects(async () => {
+      const result = await client.callTool({
+        name: "get_recovery",
+        arguments: { ...range, end: "2026-02-30" },
+      });
+      if (result.isError) throw Error("rejected");
+    }, /rejected|valid|date/i);
+  } finally {
+    await client.close();
+  }
+});

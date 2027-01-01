@@ -1,0 +1,39 @@
+{
+  "name": "pace-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A single-user, read-only MCP server for the Garmin Connect Personal API",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/stdio.ts",
+    "demo": "node scripts/demo.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "dev:worker": "wrangler dev --local",
+    "build:worker": "wrangler deploy --dry-run --outdir dist",
+    "deploy": "wrangler deploy",
+    "check": "npm run typecheck && npm test && npm run check:worker",
+    "format": "prettier --write src scripts test",
+    "check:worker": "npm run build:worker && node scripts/check-worker.ts",
+    "verify:live": "node scripts/verify-live.ts",
+    "setup": "bash scripts/setup.sh"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "hono": "5.0.7",
+    "jose": "6.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "@types/node": "24.19.5",
+    "miniflare": "5.20261217.1",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2",
+    "wrangler": "4.177.0"
+  }
+}

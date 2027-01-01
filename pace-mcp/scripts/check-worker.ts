@@ -1,0 +1,46 @@
+import { fixtureWorker } from "./fixture-worker.ts";
+// Exercise the actual bundle in workerd with an isolated mock for every outbound call.
+import assert from "node:assert/strict";
+import { demoFetch } from "../src/demo.ts";
+
+let calls = 0;
+const { worker, proof } = await fixtureWorker(async (url, init) => {
+  calls++;
+  return demoFetch(url, init);
+});
+try {
+  const url = "https://pace-mcp.example.workers.dev/mcp";
+  const blocked = await worker.dispatchFetch(url, { method: "POST" });
+  assert.equal(blocked.status, 401);
+  assert.equal(blocked.headers.get("Cache-Control"), "private, no-store");
+  const unsupported = await worker.dispatchFetch(url, {
+    method: "GET",
+    headers: { "Cf-Access-Jwt-Assertion": proof },
+  });
+  assert.equal(unsupported.status, 405);
+  assert.equal(unsupported.headers.get("Allow"), "POST");
+  assert.equal(calls, 0);
+  const result = await worker.dispatchFetch(url, {
+    method: "POST",
+    headers: {
+      Accept: "application/json, text/event-stream",
+      "Content-Type": "application/json",
+      "MCP-Protocol-Version": "2025-11-25",
+      "Cf-Access-Jwt-Assertion": proof,
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name: "get_recovery", arguments: { start: "2026-11-07", end: "2026-11-08" } },
+    }),
+  });
+  const body = await result.text();
+  assert.equal(result.status, 200, body);
+  assert.equal(result.headers.get("Cache-Control"), "private, no-store");
+  assert.match(body, /"hrv_ms":65/);
+  assert.equal(calls, 4);
+  console.log("Worker OK · unsigned call blocked, signed call returned synthetic recovery data");
+} finally {
+  await worker.dispose();
+}

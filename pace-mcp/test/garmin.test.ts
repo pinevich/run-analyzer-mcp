@@ -1,0 +1,220 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { garmin } from "../src/garmin.ts";
+import { GarminPersonalProvider } from "../src/garmin-provider.ts";
+import { recovery, training } from "../src/analytics.ts";
+import { trends } from "../src/metrics.ts";
+
+test("concurrent reads share one exchange and correctly encode range and authorization", async () => {
+  const requests: { url: URL; auth: string | null; method: string | undefined }[] = [];
+  const get = garmin("test-key", async (url, init) => {
+    requests.push({
+      url: new URL(url),
+      auth: new Headers(init.headers).get("authorization"),
+      method: init.method,
+    });
+    if (init.method === "POST") return new Response("  token1\n");
+    return Response.json([]);
+  });
+  const args = { start: "2026-11-01", end: "2026-11-07", sport: "running", offset: 0, limit: 10 };
+  const provider = new GarminPersonalProvider(get);
+  await Promise.all([provider.listActivities(args), provider.listActivities(args)]);
+  await provider.listActivities(args);
+  assert.equal(requests.length, 4);
+  assert.equal(
+    requests[0]?.url.href,
+    "https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token",
+  );
+  assert.equal(requests[0]?.auth, "ApiKey test-key");
+  for (const req of requests.slice(1)) {
+    assert.equal(req.auth, "Bearer token1");
+    assert.equal(req.method, "GET");
+    assert.equal(req.url.pathname, "/activitylist-service/activities/search/activities");
+    assert.deepEqual(Object.fromEntries(req.url.searchParams), {
+      start: "0",
+      limit: "10",
+      startDate: args.start,
+      endDate: args.end,
+      activityType: "running",
+    });
+  }
+});
+
+test("stale token is exchanged once after 401, empty data is supported", async () => {
+  let exchanges = 0;
+  const get = garmin("k", async (_, init) => {
+    if (init.method === "POST") return new Response("b" + ++exchanges);
+    return new Response(null, {
+      status: new Headers(init.headers).get("Authorization") === "Bearer b1" ? 401 : 204,
+    });
+  });
+  assert.equal(await get("/test"), null);
+  assert.equal(exchanges, 2);
+});
+
+test("secrets and upstream bodies never appear in rate-limit or network errors", async () => {
+  const key = "test-private";
+  let calls = 0;
+  const get = garmin(key, async (_, init) => {
+    if (init.method === "POST") return new Response("secret-token");
+    calls++;
+    return new Response(key, { status: 429 });
+  });
+  await assert.rejects(get("/test"), {
+    message: "Garmin rate limit reached. Wait before trying again.",
+  });
+  assert.equal(calls, 1);
+  const bad = garmin(key, async () => {
+    throw Error(key);
+  });
+  await assert.rejects(bad("/test"), { message: "Garmin could not be reached. Try again later." });
+});
+
+test("only selected fields are returned for nested activity details", async () => {
+  const data = await new GarminPersonalProvider(async () => ({
+    activityId: 44,
+    activityTypeDTO: { typeKey: "running" },
+    ownerDisplayName: "private",
+    activityName: "private",
+    locationName: "private",
+    description: "private",
+    summaryDTO: {
+      averageHR: 141,
+      startLatitude: 50.1234,
+      startLongitude: 51.1234,
+      distance: 5000,
+      duration: 1600,
+      calories: 381,
+      averageRunCadence: 170,
+    },
+  })).getActivity("44");
+  assert.equal(data.avg_hr_bpm, 141);
+  assert.equal(data.pace_s_per_km, 320);
+  assert.equal(data.avg_running_cadence_spm, 170);
+  assert.doesNotMatch(JSON.stringify(data), /private|latitude|longitude|\.1234/i);
+});
+
+test("recovery joins by calendar date, not order. Missing values stay null, zero steps count", async () => {
+  const start = "2026-11-01",
+    end = "2026-11-03";
+  const get = async (path: string) => {
+    if (path.startsWith("/hrv-service/"))
+      return {
+        hrvSummaries: [
+          { calendarDate: end, lastNightAvg: 59 },
+          { calendarDate: start, lastNightAvg: 61 },
+        ],
+      };
+    if (path.startsWith("/sleep-service/")) return [{ calendarDate: end, sleepTimeSeconds: 27000 }];
+    return {
+      data: [
+        {
+          calendarDate: start,
+          stress: { avgLevel: -1 },
+          movement: { steps: { value: 0 } },
+          heartRate: { restingValue: 44 },
+        },
+      ],
+    };
+  };
+  const days = await recovery(new GarminPersonalProvider(get), { start, end });
+  assert.equal(days[0]?.resting_hr_bpm, 44);
+  assert.equal(days[0]?.steps, 0);
+  assert.equal(days[0]?.stress_avg, null);
+  assert.equal(days[1]?.hrv_ms, null);
+  assert.equal(days[2]?.sleep_minutes, 450);
+  const weekly = trends(days);
+  assert.deepEqual(weekly.periods[0]?.hrv_ms, { mean: 60, days: 2 });
+  assert.deepEqual(weekly.periods[0]?.sleep_minutes, { mean: 450, days: 1 });
+});
+
+test("training paginates, deduplicates, preserves empty weeks and never guesses missing distances", async () => {
+  const rows = Array.from({ length: 40 }, (_, i) => ({
+    activityId: i + 1,
+    startTimeLocal: "2026-12-28 10:00:00",
+    distance: 500,
+    duration: 150,
+  }));
+  const result = await training(
+    new GarminPersonalProvider(async (_, q) =>
+      q?.start === 0
+        ? rows
+        : [rows[0], { activityId: 41, startTimeLocal: "2027-01-11 13:00:00", duration: 200 }],
+    ),
+    { start: "2026-12-28", end: "2027-01-11", sport: "running" },
+  );
+  assert.deepEqual(
+    result.periods.map((p) => [p.sessions, p.distance_km]),
+    [
+      [40, 20],
+      [0, 0],
+      [1, null],
+    ],
+  );
+  assert.equal(result.periods[0]?.pace_s_per_km, 300);
+  assert.equal(result.periods[2]?.end, "2027-01-11");
+});
+
+test("invalid inputs never hit Garmin", async () => {
+  let hits = 0;
+  const get = async () => {
+    hits++;
+    return null;
+  };
+  const provider = new GarminPersonalProvider(get);
+  await assert.rejects(recovery(provider, { start: "2026-01-01", end: "2026-03-01" }), /28 days/);
+  await assert.rejects(
+    training(provider, { start: "2026-01-03", end: "2026-01-02", sport: "running" }),
+    /84 days/,
+  );
+  await assert.rejects(provider.getActivity("-11"), /ID/);
+  assert.equal(hits, 0);
+});
+
+test("expired cache renews before reading and a persistent 401 stops after one retry", async () => {
+  let exchanges = 0,
+    reads = 0;
+  const get = garmin(
+    "synthetic",
+    async (_, init) => {
+      if (init.method === "POST") return new Response("fresh" + ++exchanges);
+      assert.equal(new Headers(init.headers).get("Authorization"), "Bearer fresh" + ++reads);
+      return new Response("secret", { status: 401 });
+    },
+    { value: "expired", renewAt: 1 },
+  );
+  await assert.rejects(get("/test"), /denied access/);
+  assert.deepEqual([exchanges, reads], [2, 2]);
+});
+test("timeouts and retry instructions disclose only safe metadata", async () => {
+  const slow = garmin("synthetic", async (_, init) => {
+    assert.ok(init.signal);
+    throw new DOMException("sensitive", "TimeoutError");
+  });
+  await assert.rejects(slow("/test"), { message: "Garmin timed out. Try again later." });
+  const limited = garmin(
+    "synthetic",
+    async () => new Response("sensitive", { status: 429, headers: { "Retry-After": "60" } }),
+  );
+  await assert.rejects(limited("/test"), {
+    message: "Garmin rate limit reached. Retry after 60 seconds.",
+  });
+});
+
+test("partial responses and broken JSON cannot silently end a training window", async () => {
+  for (const status of [206, 200]) {
+    const get = garmin("synthetic", async (_, init) =>
+      init.method === "POST"
+        ? new Response("token")
+        : new Response(status === 206 ? "[]" : "", { status }),
+    );
+    await assert.rejects(
+      training(new GarminPersonalProvider(get), {
+        start: "2026-01-01",
+        end: "2026-01-01",
+        sport: "running",
+      }),
+      /partial|unreadable/,
+    );
+  }
+});

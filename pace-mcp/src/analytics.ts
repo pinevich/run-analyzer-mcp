@@ -1,0 +1,28 @@
+import { dates, summarize } from "./metrics.ts";
+import { UserError, type Activity, type DateRange, type TrainingDataProvider } from "./provider.ts";
+
+export async function training(
+  provider: TrainingDataProvider,
+  range: DateRange & { sport: string },
+) {
+  const calendar = dates(range, 84);
+  const items: Activity[] = [];
+  let offset = 0;
+  for (let page = 0; page < 10; page++) {
+    const result = await provider.listActivities({ ...range, offset, limit: 40 });
+    items.push(...result.items);
+    if (result.next_offset === null) return summarize(calendar, range.sport, items);
+    if (result.next_offset <= offset)
+      throw new UserError("Activity pagination stalled. Narrow the date range.");
+    offset = result.next_offset;
+  }
+  throw new UserError("Too many results. Narrow the date range.");
+}
+
+export async function recovery(provider: TrainingDataProvider, range: DateRange) {
+  const calendar = dates(range, 28);
+  const days = await provider.getRecovery(range);
+  if (days.length !== calendar.length || days.some((d, i) => d.date !== calendar[i]))
+    throw new UserError("Incomplete recovery calendar. Try a shorter range.");
+  return days;
+}
