@@ -1,5 +1,7 @@
 # Public onboarding and distribution
 
+- [x] Review Armenian page copy and prompts on `feat/armenian-copy`. Use informal singular verbs and shorter sentences. [Armenian running copy](https://www.vhm.am/hy) uses տեմպ; [HUVA](https://huva.io/hy/guides/ai-literacy-7-steps-to-doing-real-work) uses պրոմպտ. Check commands, privacy details, demos and mobile labels. Native-speaker review remains open.
+
 - [x] Add Claude Code to manual setup and AI instructions. Name the selected app in the restart step. Remove the extra links row and link each cloud step directly to its instructions. Verify all three clients, prompts and guide anchors.
 
 - [x] Replace the prerequisites column with manual setup so runners can connect without leaving the page. Keep AI setup first. Show three copyable commands for the selected local app or a short Cloudflare checklist. Collapse manual setup through 720px. Check clipboard fallback, app switching and both modes at 320, 390 and 1440px.
