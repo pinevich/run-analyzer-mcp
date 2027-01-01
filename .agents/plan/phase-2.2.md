@@ -23,4 +23,4 @@ Summary data cannot show how pace and heart rate change within a run. Two option
 - [x] Test both transports, filtering, errors and download counts. Node 24 `npm run check` passed all 46 tests, lint, type checking and compiled Worker checks.
 - [x] Move the FIT encoder and benchmark into `__test__` and keep `fflate` development-only. All 47 tests passed including the new stdio separation guard.
 - [x] Test seven-tool discovery and routing on fresh synthetic questions. Apple routing finished at 26/30.
-- [ ] Meet the 95% routing target on a new independent client evaluation before recommending remote use.
+- [x] Meet the 95% routing target on a new independent client evaluation. Standard GPT-6.2 Sol scored 30/30 on the original route choices and [30/30 fresh questions](../../__test__/eval/FIT-SOL.md) with synthetic MCP calls. All answers matched. Keep the existing descriptions; the Apple result remains 26/30. Remote resource and consent checks remain open.

@@ -21,9 +21,12 @@ async function metadata() {
 
 // Keep the answer key out of the model input. Score only after all decisions.
 const fit = process.argv.includes("--fit");
+const sol = process.argv.includes("--sol");
 const source = fit
-  ? "./FIT-EVAL.md"
-  : process.argv.includes("--sol")
+  ? sol
+    ? "./FIT-SOL.md"
+    : "./FIT-EVAL.md"
+  : sol
     ? "./SOL-EVAL.md"
     : "./VALIDATION.md";
 const document = readFileSync(new URL(source, import.meta.url), "utf8");

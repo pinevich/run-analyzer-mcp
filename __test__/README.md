@@ -5,7 +5,7 @@ Run commands from the repository root using Node 24. `npm run check` runs lint, 
 - `stdio.ts` serves fictional data only. Pass `--demo` or `--season`. Update any old demo client configured with `src/stdio.ts` to use `__test__/stdio.ts`.
 - `fixtures/` contains synthetic activities, FIT archives and the isolated workerd harness.
 - `scripts/` contains the demo, compiled Worker checks and benchmarks (`npm run bench`, `npm run bench:fit`). The separately authorized `npm run verify:live` is the only live check. It is excluded from CI and `npm run check`.
-- `eval/` contains the model clients, scoring tools and reports: [baseline](eval/VALIDATION.md), [GPT-6.2 Sol](eval/SOL-EVAL.md), [FIT](eval/FIT-EVAL.md).
+- `eval/` contains the model clients, scoring tools and reports: [baseline](eval/VALIDATION.md), [five-tool GPT-6.2 Sol](eval/SOL-EVAL.md), [seven-tool comparison](eval/FIT-EVAL.md), [fresh seven-tool GPT-6.2 Sol](eval/FIT-SOL.md).
 
 ## Local verification · 1 January 2027
 

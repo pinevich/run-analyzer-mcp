@@ -21,11 +21,12 @@ test("evaluation input excludes the answer key and results table", () => {
   const prompts = questions();
   const fresh = questions("--sol");
   const fit = questions("--fit");
-  for (const set of [prompts, fresh, fit]) {
+  const confirmation = questions("--fit", "--sol");
+  for (const set of [prompts, fresh, fit, confirmation]) {
     assert.equal(set.length, 30);
     assert.ok(set.every((prompt) => !prompt.includes("|") && !prompt.includes("→")));
   }
-  assert.equal(new Set([...prompts, ...fresh, ...fit]).size, 90);
+  assert.equal(new Set([...prompts, ...fresh, ...fit, ...confirmation]).size, 120);
   assert.match(prompts.at(-1)!, /No dates/);
 });
 

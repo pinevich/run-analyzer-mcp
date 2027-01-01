@@ -39,7 +39,7 @@ Fictional season, reference date 2026-11-09. Use the [existing codes](VALIDATION
 
 ## Results · 1 January 2027
 
-The on-device Apple Foundation Models client scored **26/30 (86.7%)**, below the 29/30 routing target. It selected routes using discovered descriptions, greedy sampling and fresh sessions. This tests route choice only. No ChatGPT or GPT-6.2 Sol evaluation was run for this phase.
+The on-device Apple Foundation Models client scored **26/30 (86.7%)**, below the 29/30 routing target. It selected routes using discovered descriptions, greedy sampling and fresh sessions. This tests route choice only.
 
 The initial ten questions scored 8/10. After clarifying granularity and ID lookup, the expanded set scored 17/20. A further revision scored 24/30. The final run after adding calories to the detail description scored 26/30. Questions were reused during tuning; use a new set for independent validation.
 
@@ -50,6 +50,18 @@ The initial ten questions scored 8/10. After clarifying granularity and ID looku
 | 30: unsupported GPS export | D → N |
 
 The server requires an ID for timeline calls and returns no GPS data regardless of route selection.
+
+Standard GPT-6.2 Sol (`openai/gpt-6.2-sol`) subsequently scored **30/30 (100%)** on these same questions, including all four Apple misses. One blind OpenCode client received the discovered names and descriptions and the question-only output in a single batch. It reported minimal tool sequences without executing them. Apple used a different prompt, constrained choices and separate sessions. This comparison does not isolate the model's effect. See the [fresh Sol evaluation](FIT-SOL.md) for actual calls and answers.
+
+Sol routes, in order:
+
+```text
+K W D LK LW L S R T N
+W LW D K LK S L T R N
+K W LW LK S T D L R N
+```
+
+Reproduce the Apple routing evaluation on a supported Mac:
 
 ```bash
 node __test__/eval/score-routes.ts --fit --questions --metadata | swift __test__/eval/route-local.swift | node __test__/eval/score-routes.ts --fit
