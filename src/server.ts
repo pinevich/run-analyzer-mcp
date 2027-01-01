@@ -11,6 +11,7 @@ import {
 } from "./provider.ts";
 import { dates, trends } from "./metrics.ts";
 import { recovery, training } from "./analytics.ts";
+import { splits, splitsSchema, timeline, timelineSchema } from "./dynamics.ts";
 
 const annotations = {
   readOnlyHint: true,
@@ -43,7 +44,7 @@ const output = <T extends z.ZodType>(data: T) =>
     partial: z
       .boolean()
       .describe(
-        "One or more recovery sources failed. Check warnings before interpreting readings.",
+        "Some readings or sources were unavailable. Check warnings before interpreting results.",
       ),
     warnings: z.array(warningSchema),
   });
@@ -95,12 +96,12 @@ const detailQuery = z.strictObject({
 });
 const trainingQuery = range.extend({ sport: sport.default("running") });
 
-export function makeServer(createProvider: () => TrainingDataProvider) {
+export function makeServer(createProvider: () => TrainingDataProvider, enableFit = false) {
   const server = new McpServer(
     { name: "pace-mcp", version: "0.1.0" },
     {
       instructions:
-        "Report unavailable sources and partial results. Never infer missing readings or totals from incomplete pages. On errors, explain the limitation and wait for the user before retrying or consulting another service.",
+        "Use get_activities to resolve a date or latest session to an ID before calling an ID-based tool. Report unavailable sources and partial results. Never infer missing readings or totals from incomplete pages. GPS tracks and coordinates are private and unavailable. On errors, explain the limitation and wait for the user before retrying or consulting another service.",
     },
   );
   async function result<T>(read: (provider: TrainingDataProvider, warn: Warn) => Promise<T>) {
@@ -130,7 +131,7 @@ export function makeServer(createProvider: () => TrainingDataProvider) {
     {
       title: "List activities",
       description:
-        "List individual sessions, newest first, with IDs, pace and heart rate. For all records, set limit=40 and follow next_offset with unchanged filters until null. For a session's cadence, pass its ID to get_activity_details. For totals use get_training_summary. Local dates are inclusive (up to 366 days).",
+        "List individual sessions, newest first, with IDs, pace and heart rate. Skip lookup when the activity ID is supplied. For all records, set limit=40 and follow next_offset with unchanged filters until null. For overall cadence pass its ID to get_activity_details. For counts and totals use get_training_summary. Local dates are inclusive (up to 366 days).",
       outputSchema: outputs.list,
       inputSchema: listQuery,
       annotations,
@@ -149,7 +150,7 @@ export function makeServer(createProvider: () => TrainingDataProvider) {
     {
       title: "Read activity details",
       description:
-        "Read cadence, elevation, moving time, peak HR and training effect for one known ID. If the ID is unknown, find it with get_activities first. GPS tracks, splits and time in HR zones are unsupported even with an ID; average HR cannot establish zone time.",
+        "One overall summary for a known activity ID: average cadence, total ascent, moving time, calories, peak HR and training effect. No time series or kilometre splits. Find unknown IDs with get_activities first. GPS tracks and exact time in HR zones are unsupported.",
       inputSchema: detailQuery,
       outputSchema: outputs.detail,
       annotations,
@@ -173,7 +174,7 @@ export function makeServer(createProvider: () => TrainingDataProvider) {
     {
       title: "Read daily recovery",
       description:
-        "Read individual days of sleep, HRV, resting HR, stress, Body Battery and steps over up to 28 inclusive days. Missing readings are null. For averages and measured day counts use get_trends.",
+        "Daily values for sleep, HRV, resting HR, stress, Body Battery and steps over up to 28 inclusive days. Missing readings are null. For means, averages and measured day counts use get_trends.",
       outputSchema: outputs.recovery,
       inputSchema: range,
       annotations,
@@ -192,5 +193,48 @@ export function makeServer(createProvider: () => TrainingDataProvider) {
     },
     (args) => result(async (provider, warn) => trends(await recovery(provider, args, warn))),
   );
+  if (enableFit) {
+    async function run(provider: TrainingDataProvider, id: string) {
+      if (!provider.getRun) throw new UserError("Activity files are unavailable.", "disabled");
+      return provider.getRun(id);
+    }
+    server.registerTool(
+      "get_activity_splits",
+      {
+        title: "Running splits by kilometre",
+        description:
+          "For one running ID, download its FIT file and calculate consecutive kilometre splits, final partial distance, timer pace, average/peak HR, ascent, descent and cadence. Not device laps. Find unknown IDs with get_activities first.",
+        inputSchema: detailQuery,
+        outputSchema: output(splitsSchema),
+        annotations,
+      },
+      ({ id }) => result(async (p, warn) => splits(await run(p, id), warn)),
+    );
+    server.registerTool(
+      "get_activity_timeline",
+      {
+        title: "Running metrics over elapsed time",
+        description:
+          "Time series within one run: changes in pace, HR, elevation, cadence and pauses every 10–60 seconds. Requires a running activity ID. For latest or dated runs, first call get_activities to find the ID. Downloads one FIT file. Up to 360 windows; optional elapsed seconds [start_s,end_s). No GPS.",
+        inputSchema: detailQuery.extend({
+          interval_seconds: z.int().min(10).max(60).default(30),
+          start_s: z.int().min(0).max(86399).optional(),
+          end_s: z.int().min(1).max(86400).optional(),
+        }),
+        outputSchema: output(timelineSchema),
+        annotations,
+      },
+      ({ id, ...query }) =>
+        result(async (p, warn) => {
+          const start = query.start_s ?? 0;
+          if (
+            query.end_s !== undefined &&
+            (query.end_s <= start || query.end_s - start > 360 * query.interval_seconds)
+          )
+            throw new UserError("Use a positive time range of up to 360 windows.");
+          return timeline(await run(p, id), query, warn);
+        }),
+    );
+  }
   return server;
 }

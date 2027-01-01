@@ -1,6 +1,8 @@
 import { UserError } from "./provider.ts";
+import { activityFile } from "./fit-archive.ts";
 const origin = "https://personal.connectapi.garmin.com";
 const tokenPath = "/personalapitoken-service/personal-api/personal-api-key/token";
+const downloadPath = "/download-service/files/activity/";
 
 export type FetchFn = (url: string, options: RequestInit) => Promise<Response>;
 export type TokenCache = { value?: string; renewAt?: number; blockedUntil?: number };
@@ -67,7 +69,12 @@ export function garmin(
     try {
       const response = await send(origin + path, {
         method,
-        headers: { Authorization: authorization, Accept: "*/*" },
+        headers: {
+          Authorization: authorization,
+          Accept: path.startsWith(downloadPath)
+            ? "application/zip, application/x-zip-compressed, application/octet-stream"
+            : "*/*",
+        },
         signal: AbortSignal.timeout(Math.min(remaining, 12_000)),
         redirect: "manual",
         cache: "no-store",
@@ -144,6 +151,7 @@ export function garmin(
     if (res.status === 206)
       throw new UserError("Garmin returned partial data. Narrow the date range.");
     if (res.status === 204) return null;
+    if (path.startsWith(downloadPath)) return activityFile(res);
     try {
       const body = await res.text();
       return JSON.parse(body);

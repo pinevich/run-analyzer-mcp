@@ -14,7 +14,7 @@ test("MCP over real stdio discovers and exercises all tools in demo mode", async
       }),
     );
     const { tools } = await client.listTools();
-    assert.equal(tools.length, 5);
+    assert.equal(tools.length, 7);
     const range = { start: "2026-11-02", end: "2026-11-08" };
     for (const t of tools) {
       assert.equal(t.annotations?.readOnlyHint, true);
@@ -22,7 +22,7 @@ test("MCP over real stdio discovers and exercises all tools in demo mode", async
       assert.ok(t.title && t.outputSchema);
       const result = await client.callTool({
         name: t.name,
-        arguments: t.name === "get_activity_details" ? { id: "103" } : range,
+        arguments: t.name.startsWith("get_activity_") ? { id: "103" } : range,
       });
       assert.ok(!result.isError, JSON.stringify(result.content));
       assert.match(JSON.stringify(result.structuredContent), /synthetic demo/);
@@ -30,6 +30,10 @@ test("MCP over real stdio discovers and exercises all tools in demo mode", async
       const block = result.content[0];
       assert.ok(block?.type === "text");
       assert.deepEqual(JSON.parse(block.text), result.structuredContent);
+      if (t.name === "get_activity_splits")
+        assert.equal(JSON.parse(block.text).data.splits.length, 10);
+      if (t.name === "get_activity_timeline")
+        assert.equal(JSON.parse(block.text).data.windows.length, 114);
       if (t.name === "get_training_summary")
         assert.match(JSON.stringify(result.structuredContent), /"distance_km":15/);
     }

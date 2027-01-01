@@ -1,23 +1,25 @@
 # Phase 2.2 — Activity splits and timeline
 
-Planned only. [Plan index](README.md) · [FIT feasibility and sources](phase-2.1.md#activity-dynamics-feasibility--phase-22)
+Implemented and verified locally with synthetic data. [Plan index](README.md) · [FIT feasibility and sources](phase-2.1.md) · [Measurements](../../FIT-EVAL.md)
 
-The current summaries cannot show how pace and heart rate change within a run. Add two read-only MCP tools while preserving the existing five. Start with running activities and an exact activity ID from `get_activities`.
+Summary data cannot show how pace and heart rate change within a run. Two optional read-only tools preserve the existing five. The owner authorized implementation, testing and Git push. The demo and season servers expose seven tools. Real stdio requires `--fit`; the Worker requires `ENABLE_FIT=true`. Neither was enabled against real data.
 
-## Proposed tools
+## Tools
 
-- [ ] `get_activity_splits({ id })`: compute consecutive 1 km splits from cumulative distance, including a labeled final partial kilometre. Return distance, timer duration, pace (s/km), average and maximum recorded HR (bpm), elevation gain/loss (m) and average cadence (steps/min). Test manual laps and mile-based auto-laps independently of kilometre boundaries.
-- [ ] `get_activity_timeline({ id, interval_seconds })`: aggregate pace, average HR, elevation and cadence into 10–60 second windows (proposed default 30). Include relative elapsed time, sample coverage and pause markers. Cap output and suggest a coarser interval or shorter time range when necessary. Never silently truncate.
-- [ ] Define pause handling, time weighting, unit conversions and interpolation at distance boundaries. Return nulls and explicit warnings for missing sensors or gaps. Reject unreliable distance splits if the distance stream is absent or resets.
+- [x] `get_activity_splits({ id })`: consecutive kilometre splits, final partial distance, timer pace, mean/peak HR, elevation gain/loss and cadence. Ignore device laps.
+- [x] `get_activity_timeline({ id, interval_seconds, start_s, end_s })`: 10–60 second windows (default 30) with relative elapsed bounds, active and paused time, coverage, pace, HR, elevation and cadence. Optional time bounds let callers fit long activities into 360 rows.
+- [x] Document [timer and measurement conventions](../../README.md#optional-running-dynamics). Exclude gaps over 30 active seconds from sensor averages. Warn on missing readings and reject unreliable splits.
 
 ## Limits and privacy
 
-- [ ] Review Garmin terms and consent before processing FIT files. Share one decoder across tools. Budget one original activity download per successful call with a warm token and no retries. Compute all windows locally. Two independent calls may download twice. Preserve Phase 2.1 timeout, retry and 429 protections.
-- [ ] Cap compressed and decompressed bytes, record counts and response size. Reject malformed archives and ambiguous activities. Allowlist only required measurements and timer events. Never persist files or expose GPS, device identifiers, absolute timestamps, raw records or archive contents in results, logs or errors.
-- [ ] Benchmark synthetic 30-minute, 2-hour and 6-hour runs in workerd. Measure CPU where available, memory, latency, response bytes and upstream request count at 10, 30 and 60 seconds. Verify the free-tier budget before enabling remote use; keep a local option if Worker limits are exceeded.
+- [x] Share a narrow FIT decoder across both tools. One normal GET per invocation, including bounded timeline requests. Separate calls download independently. Keep Phase 2.1 timeouts, retries and 429 handling.
+- [x] Bound ZIP/FIT sizes to 4/8 MiB, 30,000 records and 360 response rows. Validate checksums, reject multiple files or sessions, skip unknown fields including GPS and identifiers, and keep files in memory.
+- [x] Benchmark synthetic 30-minute, 2-hour and 6-hour runs in workerd at 10, 30 and 60 seconds. Report elapsed time, process RSS, bytes and download count.
+- [ ] Review consent and Garmin terms before live file processing. Verify production CPU and isolate memory against the free tier before remote enablement. Live downloads and deployment need separate authorization.
 
 ## Acceptance
 
-- [ ] Verify distance, duration, pace, HR, altitude and cadence against independent synthetic answers. Include pauses, smart recording, short runs, partial windows, missing data, corrupt files and oversized archives.
-- [ ] Test both transports, privacy filtering and failure handling. Verify one download per normal tool call regardless of sampling interval. Run `npm run check` on Node 24.
-- [ ] Update tool descriptions and test seven-tool discovery and routing on fresh questions. Require separate approval for implementation, live downloads and deployment.
+- [x] Verify independent numerical answers, pauses, smart recording, partial windows, missing data, compressed timestamps, corrupt files and oversized archives.
+- [x] Test both transports, filtering, errors and download counts. Node 24 `npm run check` passed all 46 tests, lint, type checking and compiled Worker checks.
+- [x] Test seven-tool discovery and routing on fresh synthetic questions. Apple routing finished at 26/30.
+- [ ] Meet the 95% routing target on a new independent client evaluation before recommending remote use.

@@ -12,6 +12,7 @@ async function unavailable(): Promise<never> {
 }
 
 export type Env = {
+  ENABLE_FIT?: string;
   MCP_HOST?: string;
   MCP_LIMIT?: { limit(options: { key: string }): Promise<{ success: boolean }> };
   GARMIN_PERSONAL_API_KEY?: string;
@@ -102,7 +103,9 @@ export function buildWorker(keys = createRemoteJWKSet, send?: FetchFn) {
 
   app.post("/mcp", (c) => {
     const provider = c.get("provider");
-    return createMcpHandler(() => makeServer(() => provider)).fetch(c.req.raw);
+    return createMcpHandler(() => makeServer(() => provider, c.env.ENABLE_FIT === "true")).fetch(
+      c.req.raw,
+    );
   });
   app.all("/mcp", (c) => c.body(null, 405, { Allow: "POST" }));
   return app;

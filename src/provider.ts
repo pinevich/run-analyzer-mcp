@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Run } from "./fit.ts";
 
 export const failureCode = z.enum([
   "invalid_data",
@@ -27,7 +28,7 @@ export class UserError extends Error {
   }
 }
 export const warningSchema = z.strictObject({
-  component: z.enum(["daily", "sleep", "hrv"]),
+  component: z.enum(["daily", "sleep", "hrv", "activity"]),
   code: failureCode,
   message: z.string(),
   retry_after_seconds: z.int().nonnegative().nullable(),
@@ -83,6 +84,7 @@ export interface TrainingDataProvider {
   readonly source: string;
   listActivities(query: ActivityQuery): Promise<ActivityPage>;
   getActivity(id: string): Promise<ActivityDetail>;
+  getRun?(id: string): Promise<Run>;
   /** One row per requested calendar day in ascending order. Missing readings are null. */
   getRecovery(range: DateRange, warn?: Warn): Promise<RecoveryDay[]>;
 }

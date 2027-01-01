@@ -17,7 +17,12 @@ async function metadata() {
 }
 
 // Keep the answer key out of the model input. Score only after all decisions.
-const source = process.argv.includes("--sol") ? "../SOL-EVAL.md" : "../VALIDATION.md";
+const fit = process.argv.includes("--fit");
+const source = fit
+  ? "../FIT-EVAL.md"
+  : process.argv.includes("--sol")
+    ? "../SOL-EVAL.md"
+    : "../VALIDATION.md";
 const document = readFileSync(new URL(source, import.meta.url), "utf8");
 const questions = document.split("## Questions and acceptable calls")[1]?.split("\n## ")[0];
 if (!questions) throw Error("Missing evaluation question section.");
@@ -26,7 +31,7 @@ const rows = questions
   .filter((line) => /^\| \d+ \|/.test(line))
   .map((line) => line.split("|").map((field) => field.trim()));
 if (rows.length < 30 || rows.some((row, i) => Number(row[1]) !== i + 1 || !row[2] || !row[3]))
-  throw Error("Expected at least 30 numbered evaluation questions with routes.");
+  throw Error("Incomplete numbered evaluation questions or routes.");
 if (process.argv.includes("--questions")) {
   if (process.argv.includes("--metadata")) console.log(await metadata());
   for (const row of rows) console.log(row[2]);
@@ -37,7 +42,7 @@ if (process.argv.includes("--questions")) {
   let correct = 0;
   rows.forEach((row, index) => {
     const actual = routes[index]!.trim();
-    if (!/^(?:[LDSTR]+|N)$/.test(actual)) throw Error(`Invalid route at question ${index + 1}`);
+    if (!/^(?:[LDSTRKW]+|N)$/.test(actual)) throw Error(`Invalid route at question ${index + 1}`);
     const ok = row[3]!.split(" or ").includes(actual);
     if (ok) correct++;
     console.log(`${index + 1}: ${actual} ${ok ? "pass" : `fail (expected ${row[3]})`}`);

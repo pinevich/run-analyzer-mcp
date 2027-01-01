@@ -1,4 +1,5 @@
 import type { FetchFn } from "./garmin.ts";
+import { demoArchive } from "./demo-fit.ts";
 
 export type Sample = {
   activityId: number;
@@ -52,6 +53,14 @@ export function fixtureFetch(
   return async (url, options) => {
     const { pathname, searchParams: q } = new URL(url);
     if (options.method === "POST" && pathname.endsWith("/token")) return new Response("demo-token");
+    if (pathname.startsWith("/download-service/files/activity/")) {
+      const run = activities.find((a) => String(a.activityId) === pathname.split("/").at(-1));
+      if (run?.activityType.typeKey !== "running" || !run.distance)
+        return new Response(null, { status: 404 });
+      return new Response(
+        demoArchive(run.duration, run.distance, run.averageHR, run.elevationGain ?? 0),
+      );
+    }
     if (pathname.startsWith("/activitylist-service/")) {
       const start = Number(q.get("start"));
       const items = activities.filter((a) => {

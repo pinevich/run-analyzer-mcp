@@ -276,6 +276,35 @@ test("MCP exposes partial recovery and trend coverage; access failures and total
   assert.partialDeepStrictEqual(restored.structuredContent, { partial: false, warnings: [] });
 });
 
+test("FIT is opt-in; invalid ranges and owner overrides are rejected before downloads", async () => {
+  let calls = 0;
+  const app = buildWorker(keys, async (url, init) => {
+    calls++;
+    return demoFetch(url, init);
+  });
+  const owner = await sign("me@example.com");
+  const enabled = { ...env, ENABLE_FIT: "true" };
+  assert.doesNotMatch(await (await app.fetch(req(owner), env)).text(), /get_activity_timeline/);
+  assert.match(await (await app.fetch(req(owner), enabled)).text(), /get_activity_timeline/);
+  for (const args of [
+    { interval_seconds: 9 },
+    { interval_seconds: 61 },
+    { start_s: 10, end_s: 5 },
+    { owner: "other" },
+    { end_s: 18000 },
+  ]) {
+    const response = await app.fetch(
+      req(owner, {}, "tools/call", {
+        name: "get_activity_timeline",
+        arguments: { id: "103", ...args },
+      }),
+      enabled,
+    );
+    assert.match(await response.text(), /"isError":true|"error":/);
+  }
+  assert.equal(calls, 0);
+});
+
 test("legacy HTTP request returns a stream or JSON with tool definitions", async () => {
   const app = buildWorker(keys, demoFetch);
   const list = await app.fetch(req(await sign("me@example.com")), env);

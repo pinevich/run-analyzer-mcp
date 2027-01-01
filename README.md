@@ -2,7 +2,7 @@
 
 Local prototype. See the [phase plans](.agents/plan/README.md), [local validation checklist](.agents/plan/phase-1.5.md) and [CI workflow](.github/workflows/ci.yml). One authorized live check verified Garmin authentication and parsing a single activity. All automated checks use synthetic data. Deployment requires separate approval.
 
-Ask your MCP client about runs, training volume, sleep and recovery using the [Garmin Connect Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/). Start on your laptop. Deploy the same five read-only tools to a private Cloudflare Worker if you want access while the laptop is off.
+Ask your MCP client about runs, training volume, sleep and recovery using the [Garmin Connect Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/). Five read-only tools are enabled by default. Two optional tools analyze splits and time series within a run.
 
 **One person per installation.** Each user runs their own copy and supplies their own Garmin key. The server has no database, account signup, shared analytics or public demo. This independent project has no affiliation with Garmin.
 
@@ -68,10 +68,22 @@ Local clients start the process themselves. Running `npm start` manually waits f
 | `get_training_summary` | `start`, `end`, optional `sport` (defaults to `running`) | Up to 84 days of volume in consecutive seven-day blocks |
 | `get_recovery` | `start`, `end` | Up to 28 days of HRV, sleep, resting HR, Body Battery, stress and steps |
 | `get_trends` | `start`, `end` | Up to 28 days of weekly means and sample counts |
+| `get_activity_splits` (FIT) | `id` from the activity list | Kilometre splits with timer pace, average/peak HR, ascent, descent and cadence |
+| `get_activity_timeline` (FIT) | `id`, optional `interval_seconds` (10–60, default 30), `start_s`, `end_s` | Elapsed-time windows with pace, HR, cadence, elevation and paused seconds |
 
 Dates use the local Garmin calendar in `YYYY-MM-DD` format. Both endpoints count. Weeks start at the requested start date and the last block can be shorter. Use a Garmin parent type such as `running` or `cycling`. Running pace uses total activity duration divided by distance. Missing readings return `null` and are excluded from means. A window with no recorded sessions shows zero volume. A full list page can yield an empty next page. For very busy training windows, use shorter ranges if the server hits its 400-result safety limit.
 
-The current version reads summaries. It omits FIT files, route maps, raw tracking points, lap splits and workout writes. Optional metrics depend on your device and what Garmin exposes. Average and maximum heart rate cannot establish time in a particular zone.
+### Optional running dynamics
+
+`node src/stdio.ts --demo` and `--season` expose all seven tools with fictional data. Try “Show the kilometre splits for run 103” or “Show heart rate and pace every 20 seconds for the first two minutes of run 103” in demo mode. For real local use, append `--fit` to the stdio arguments only if you consent to activity file processing. See [Worker restrictions](CLOUDFLARE.md#optional-fit-processing).
+
+Each call downloads the original ZIP once in normal operation, even for a short time range. Separate calls download separately. The archive can contain GPS and device data. Pace processes it in memory, skips those fields and returns only derived measurements. No route maps, raw tracking points or workout writes are available. Limit: one running session in one FIT file, 4 MiB compressed, 8 MiB expanded, 30,000 records, 24 hours and 360 result rows. Unsupported files fail explicitly.
+
+Splits use cumulative distance, independent of watch laps. The final short split has `partial: true` inside its row. Timeline bounds are elapsed seconds from the start, end exclusive, through the last recorded sample. For long runs select a coarser interval or pass `start_s` and `end_s`. At 10 seconds, 360 windows cover one hour.
+
+Distance and altitude are interpolated over timer-on seconds. Pace is seconds per kilometre, excluding pauses. HR and cadence use each interval's ending reading weighted by active time; peak HR uses actual samples within the split. FIT running cadence is converted from cycles to steps per minute. Ascent and descent sum recorded altitude changes without smoothing. `covered_s` excludes recording gaps over 30 active seconds. Missing sensors produce warnings and nulls where unavailable. Missing timer events trigger an elapsed-time fallback warning. Distance resets, missing distance or a long gap across a kilometre boundary prevent reliable splits. These estimates may differ from Garmin Connect.
+
+Run `npm run bench:fit` to exercise the compiled Worker against synthetic archives. See [measurements and routing results](FIT-EVAL.md).
 
 Every result includes `source` and `data` as structured content and JSON text. For comparisons, `calendar_days` counts requested days in each block. `days_with_sessions` counts distinct local dates with recorded sessions. For recovery trends, each metric's `days` counts actual readings, including zeroes. A zero-session day does not establish rest or device wear. Missing distance or duration makes the corresponding total and running pace unavailable. Pace uses unrounded totals.
 

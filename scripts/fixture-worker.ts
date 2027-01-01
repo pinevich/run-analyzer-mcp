@@ -27,6 +27,7 @@ export async function fixtureWorker(send: FetchFn) {
           },
           compatibilityDate: "2026-12-01",
           env: {
+            ENABLE_FIT: { type: "text", value: "true" },
             MCP_HOST: { type: "text", value: "pace-mcp.example.workers.dev" },
             // Local benchmark sends 360 requests per process; keep the binding active.
             MCP_LIMIT: {
@@ -48,7 +49,7 @@ export async function fixtureWorker(send: FetchFn) {
                 return RuntimeResponse.json({ keys: [publicJwk] });
               assert.equal(new URL(request.url).origin, "https://personal.connectapi.garmin.com");
               const data = await send(request.url, { method: request.method });
-              return new RuntimeResponse(await data.text(), { status: data.status });
+              return new RuntimeResponse(await data.arrayBuffer(), { status: data.status });
             },
           },
         },

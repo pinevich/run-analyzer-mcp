@@ -17,5 +17,6 @@ serveStdio(() =>
         garmin(key, send, cache),
         demo ? "synthetic demo" : "Garmin Connect",
       ),
+    demo || process.argv.includes("--fit"),
   ),
 );

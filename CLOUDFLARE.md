@@ -53,7 +53,7 @@ npx wrangler secret put ACCESS_AUD
 npx wrangler secret put OWNER_EMAIL
 ```
 
-Now sign into ChatGPT and verify that the owner can discover the five tools. Without a Garmin key the Worker returns an explicit disabled-data error on tool calls and makes no Garmin requests. After verifying the owner policy, callback restrictions and consent, enable health reads with a fresh key:
+Now sign into ChatGPT and verify that the owner can discover the five default tools. Without a Garmin key the Worker returns an explicit disabled-data error on tool calls and makes no Garmin requests. After verifying the owner policy, callback restrictions and consent, enable health reads with a fresh key:
 
 ```bash
 npx wrangler secret put GARMIN_PERSONAL_API_KEY
@@ -95,5 +95,9 @@ Sign in as the owner, list the tools and ask for your most recent activity. You 
 - **429 from the Worker** — respect `Retry-After`. The [rate limit binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) uses namespace `704192` (keep unique per account) and permits approximately 30 authenticated POSTs/minute per location. Each POST can trigger multiple Garmin reads. `Server-Timing: pace;dur=…` reports milliseconds until a response is available. CPU, streaming and end-to-end latency need separate measurements.
 - **Garmin tool error after successful discovery** — check the Garmin key and its expiry. Wait before retrying a rate-limited request.
 - **Resource limits** — check the [Workers rate card](https://developers.cloudflare.com/workers/platform/pricing/) and dashboard. The simulator does not establish production CPU time, real network reachability or billing.
+
+## Optional FIT processing
+
+Leave `ENABLE_FIT` unset for the private pilot. Setting the Worker binding to the string `true` exposes two additional running tools. This allows full activity archives, potentially including GPS, to pass through Cloudflare memory. The Worker returns only derived measurements. Check the owner's consent, terms, CPU, memory and plan limits before enabling this or refreshing tool discovery in ChatGPT. [Local measurements](FIT-EVAL.md) do not establish free-tier suitability. The local `--fit` option is independent.
 
 For updates, review the code and dependency lockfile, run `npm ci` and `npm run check`, then redeploy. Revoke credentials at Garmin and remove the Worker if retiring the service. Remove its Access application after the Worker is offline.

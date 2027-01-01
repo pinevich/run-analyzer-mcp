@@ -8,6 +8,7 @@ import {
 } from "./provider.ts";
 import { dates, pace } from "./metrics.ts";
 import { z } from "zod";
+import { decodeRun } from "./fit.ts";
 
 type Row = Record<string, unknown>;
 const localDate = z.iso.date();
@@ -80,6 +81,13 @@ export class GarminPersonalProvider implements TrainingDataProvider {
       items,
       next_offset: items.length === filter.limit ? filter.offset + items.length : null,
     };
+  }
+
+  async getRun(id: string) {
+    const bytes = await this.get("/download-service/files/activity/" + identifier(id));
+    if (!(bytes instanceof Uint8Array))
+      throw new UserError("No supported activity file available.", "not_found");
+    return decodeRun(bytes);
   }
 
   async getActivity(id: string) {

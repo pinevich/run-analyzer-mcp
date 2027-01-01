@@ -22,11 +22,13 @@
     "check": "npm run lint && npm run typecheck && npm test && npm run check:worker",
     "format": "prettier --write src scripts test",
     "check:worker": "npm run build:worker && node scripts/check-worker.ts",
+    "bench:fit": "npm run build:worker && node scripts/bench-fit.ts",
     "verify:live": "node scripts/verify-live.ts",
     "setup": "bash scripts/setup.sh"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.6.0",
+    "fflate": "0.8.4",
     "hono": "5.0.7",
     "jose": "6.3.1",
     "zod": "4.6.7"

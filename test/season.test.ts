@@ -20,11 +20,12 @@ test("evaluation input excludes the answer key and results table", () => {
       .split("\n");
   const prompts = questions();
   const fresh = questions("--sol");
-  for (const set of [prompts, fresh]) {
+  const fit = questions("--fit");
+  for (const set of [prompts, fresh, fit]) {
     assert.equal(set.length, 30);
     assert.ok(set.every((prompt) => !prompt.includes("|") && !prompt.includes("→")));
   }
-  assert.equal(new Set([...prompts, ...fresh]).size, 60);
+  assert.equal(new Set([...prompts, ...fresh, ...fit]).size, 90);
   assert.match(prompts.at(-1)!, /No dates/);
 });
 
@@ -53,7 +54,7 @@ test("season: replay the synthetic answer key over MCP stdio", async (t) => {
     }),
   );
   const { tools } = await client.listTools();
-  assert.equal(tools.length, 5);
+  assert.equal(tools.length, 7);
   async function call(name: string, args: Record<string, unknown>) {
     const result = await client.callTool({ name, arguments: args });
     assert.ok(!result.isError, JSON.stringify(result.content));
