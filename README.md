@@ -83,6 +83,14 @@ Start a new chat, enable `pace` and ask: **“Use Pace to show my latest run, in
 
 ## ChatGPT web
 
+With Pace and Wrangler 4 installed, choose an unused Worker name and numeric rate limit namespace. Preview locally:
+
+```sh
+pace-garmin-mcp deploy --name my-pace --namespace 123456 --dry-run
+```
+
+To publish your personal Worker, run `wrangler login`, repeat the command without `--dry-run` and confirm the account and name. The guide prints the next steps. It never uploads your Garmin key. Complete steps 3–5 of the Cloudflare guide.
+
 1. Follow the [Cloudflare setup guide](CLOUDFLARE.md) to deploy your Worker and restrict access to your email. Pause at step 4 to register ChatGPT.
 2. In [ChatGPT Plugins](https://chatgpt.com/plugins), select **+ → Add custom MCP server**. Name it `Run Analyzer`.
 3. Enter `https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/mcp` with your Worker hostname. Select **OAuth** with **dynamic client registration**. Leave static credentials blank.

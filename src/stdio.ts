@@ -6,12 +6,14 @@ import { makeServer } from "./server.ts";
 import { GarminPersonalProvider } from "./garmin-provider.ts";
 import { UserError } from "./provider.ts";
 import { connect } from "./cli/connect.ts";
+import { deploy } from "./cli/deploy.ts";
 
 const usage = `pace-garmin-mcp [--fit]   Start the stdio server
 pace-garmin-mcp setup [--replace]   Store a key in your OS credential manager
 pace-garmin-mcp verify   With confirmation, read one activity
 pace-garmin-mcp logout   Remove the stored key
 pace-garmin-mcp connect codex|opencode [--fit] [--dry-run]   Register Pace for your user
+pace-garmin-mcp deploy --name NAME --namespace NUMBER [--dry-run]   Guided personal Worker
 Offline demo from a source checkout: npm run demo`;
 
 function terminal() {
@@ -26,6 +28,7 @@ async function approve(message: string) {
 }
 
 async function main(args: string[]) {
+  if (args[0] === "deploy") return deploy(args.slice(1), approve);
   if (args[0] === "connect") return connect(args.slice(1), import.meta.filename, approve);
   const command = args.join(" ");
   if (!args.length || command === "--fit") {
