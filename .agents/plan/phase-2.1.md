@@ -9,6 +9,8 @@ The private pilot encountered a Garmin 504. Keep all five tools and their data s
 - [x] PR #1 review: handle 401 and transient errors in either order within existing budgets. Keep body timeouts actionable and report the default 60-second cooldown. Reject JSON `null` and null list envelopes to prevent false totals and missing source warnings. Preserve HTTP 204 as empty. Node 24 checks passed with 54 synthetic tests.
 - [ ] Deploy separately when authorized and verify client handling of updated output metadata.
 
+- [x] Validate Garmin lists and daily/HRV envelopes through Zod before normalization. Preserve HTTP 204 and report malformed rows with a safe error, without copying private fields or returning validation details.
+
 ## Activity dynamics feasibility → [Phase 2.2](phase-2.2.md)
 
 The [official client](https://github.com/garmin/connect-personal-api-python) exposes one activity download. The [FIT activity format](https://developer.garmin.com/fit/file-types/activity/) can contain lap, distance, sensor and GPS records. [Garmin's FAQ](https://developer.garmin.com/gc-developer-program/personal/personal-faq/) gives no guaranteed numeric quota. A single download could support both distance and time buckets; separate stateless calls would download twice. Kilometres require measured distance boundaries because device laps vary. Sampling frequency affects payload size. FIT handling remains outside this change pending privacy review, synthetic decompression and CPU benchmarks, and separate authorization.

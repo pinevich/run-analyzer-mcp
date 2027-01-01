@@ -19,15 +19,23 @@ function localStart(value: unknown) {
   return localTimestamp.safeParse(value.replace(" ", "T")).success ? value.slice(0, 19) : null;
 }
 
+function isRow(value: unknown): value is Row {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
 function row(value: unknown): Row {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Row) : {};
+  return isRow(value) ? value : {};
 }
 
-function rows(value: unknown, envelope?: string) {
-  if (value == null) return [];
-  const list = envelope && !Array.isArray(value) ? row(value)[envelope] : value;
-  if (!Array.isArray(list)) throw new UserError("Unexpected Garmin list format.");
-  return list.map(row);
+// Check the container without cloning unrelated private fields from each row.
+const list = z.array(z.custom<Row>(isRow));
+const daily = z.object({ data: list }).transform((v) => v.data);
+const hrv = z.object({ hrvSummaries: list }).transform((v) => v.hrvSummaries);
+function rows(value: unknown, envelope?: z.ZodType<Row[]>) {
+  if (value === null) return []; // HTTP 204 only; the transport rejects JSON null.
+  const schema = envelope && !Array.isArray(value) ? envelope : list;
+  const result = schema.safeParse(value);
+  if (!result.success) throw new UserError("Unexpected Garmin list format.");
+  return result.data;
 }
 
 function num(value: unknown): number | null {
@@ -116,13 +124,13 @@ export class GarminPersonalProvider implements TrainingDataProvider {
     const components = ["daily", "sleep", "hrv"] as const;
     const results = await Promise.allSettled([
       this.get("/usersummary-service/v2/dailysummaries", params).then((v) =>
-        byDate(rows(v, "data")),
+        byDate(rows(v, daily)),
       ),
       this.get("/sleep-service/sleep/dailySleepSummariesByDate", params).then((v) =>
         byDate(rows(v)),
       ),
       this.get("/hrv-service/hrv/daily/" + range.start + "/" + range.end).then((v) =>
-        byDate(rows(v, "hrvSummaries")),
+        byDate(rows(v, hrv)),
       ),
     ]);
     const failures = results.filter((r) => r.status === "rejected");
