@@ -1,5 +1,7 @@
 # Public onboarding and distribution
 
+- [x] Stabilize setup on `feat/stable-interactions`. Switching modes moved Privacy up to 123px and opening a prompt moved it up to 870px. Size the grid to both modes and all client commands, show prompts in the demo dialog or sheet, and prevent late font swaps. Use larger Astryx text for primary reading, subtle hover and focus motion, and copy confirmation. Compare load CLS and post-click positions separately across languages, including narrow touch screens.
+
 - [x] Review Armenian page copy and prompts on `feat/armenian-copy`. Use informal singular verbs and shorter sentences. [Armenian running copy](https://www.vhm.am/hy) uses տեմպ; [HUVA](https://huva.io/hy/guides/ai-literacy-7-steps-to-doing-real-work) uses պրոմպտ. Check commands, privacy details, demos and mobile labels. Native-speaker review remains open.
 
 - [x] Add Claude Code to manual setup and AI instructions. Name the selected app in the restart step. Remove the extra links row and link each cloud step directly to its instructions. Verify all three clients, prompts and guide anchors.

@@ -16,6 +16,8 @@ For Armenian, use informal Eastern Armenian (դու). Keep commands and app name
 4. Open all three illustrations. Up to 720px, swipe down to close the bottom drawer. Wider screens use a centered dialog. Arrow keys change weeks and Escape returns focus to the illustration.
 5. Check links, illustrations, social preview and sitemap under the repository path. Stop the preview with `npm run preview -- stop`.
 
+Measure load CLS with a cold cache and delayed fonts. Also compare positions after input: the browser excludes recent clicks from CLS. Switching modes or apps should keep the copy button and Privacy in place. Check prompt previews, week controls, touch labels and reduced motion.
+
 The homepage uses the saved language, then the browser language, then English. Direct links work with browser storage disabled.
 
 [GitHub Actions](../.github/workflows/pages.yml) publishes `site/dist` from `main`. The website needs no Garmin key.

@@ -2,6 +2,8 @@
 import { Features, Setup } from "./Interactive";
 import { Site, repo } from "./Site";
 import Language from "./Language";
+import regular from "../node_modules/@astryxdesign/theme-neutral/fonts/figtree-latin-400-normal.woff2?url";
+import bold from "../node_modules/@astryxdesign/theme-neutral/fonts/figtree-latin-700-normal.woff2?url";
 import { messages, type Locale as Props } from "./messages";
 const { lang } = Astro.props;
 const base = import.meta.env.BASE_URL;
@@ -14,6 +16,9 @@ const { title, intro } = messages(lang);
 <html lang={lang}>
   <head>
     <meta charset="utf-8" />
+    {lang === "en" && [regular, bold].map(href => (
+      <link rel="preload" as="font" type="font/woff2" href={href} crossorigin="anonymous" />
+    ))}
     <script is:inline>
       if (
         document.documentElement.lang === "en" &&
@@ -154,7 +159,27 @@ const { title, intro } = messages(lang);
       }
     }
   }
-  body :global(#agent-prompt p) {
+  /* Size to the longest translation at the available width, even at text zoom. */
+  body :global(.alternatives) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    align-items: start;
+  }
+  body :global(.alternatives > *) {
+    grid-area: 1 / 1;
+  }
+  body :global(.command .alternatives) {
+    align-items: center;
+  }
+  body :global(.alternatives > [aria-hidden="true"]) {
+    visibility: hidden;
+  }
+  body :global(:is(#manual-steps li, #manual-steps a, #privacy details, #privacy details p, #privacy details a, #agent-prompt)) {
+    font-size: max(1rem, var(--font-size-base));
+    line-height: 1.5;
+  }
+  body :global(#agent-prompt) {
     padding-block: var(--spacing-3);
     white-space: pre-line;
     overflow-wrap: anywhere;
@@ -225,6 +250,13 @@ const { title, intro } = messages(lang);
   @media (prefers-reduced-motion: no-preference) {
     body :global(#features img) {
       animation: settle 0.45s ease-out;
+      transition: transform 200ms ease-out;
+    }
+    body :global(#features button:is(:hover, :focus-visible) img) {
+      transform: translateY(-3px) rotate(-3deg);
+    }
+    body :global(.week-chart > div > span:last-child) {
+      transition: background-color 160ms ease-out;
     }
     @keyframes settle {
       from {
@@ -233,6 +265,9 @@ const { title, intro } = messages(lang);
     }
   }
   body :global(output:not(:empty)) {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-2);
     position: fixed;
     bottom: var(--spacing-6);
     left: 50%;
@@ -257,6 +292,9 @@ const { title, intro } = messages(lang);
     }
   }
   @media (max-width: 400px) {
+    body :global(#setup [role="radio"]) {
+      padding-inline: var(--spacing-1);
+    }
     body :global(#features img) {
       width: clamp(4rem, 100vw - 16rem, 6rem);
     }
