@@ -31,6 +31,8 @@ The plan is split by phase so verification and decisions stay with the work they
 
 ## Experiment results
 
+- [Cache isolation and request counts](2027-01-01-cache-isolation.md): two synthetic owners, five HTTP statuses and six matching Worker events.
+
 - [FIT cache diagnostics](2027-01-01-live-diagnostics.md): concurrent misses, independent Worker instances and optional live counters.
 
 - [Timeline response sizes](2027-01-01-timeline-fields.md): 76% fewer response bytes for minute pace and HR windows.

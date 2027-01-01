@@ -1,5 +1,7 @@
 # Phase 2 — Private ChatGPT pilot
 
+- [x] [Cache isolation](2027-01-01-cache-isolation.md): two owner configurations use the same activity ID with distinct measurements. Exercise concurrent cold and warm calls and reject both cross-owner assertions.
+
 - [x] Deployed `78fec6e` with FIT, 60-second reuse and live diagnostics enabled. Verified version `54acfc9d-6ef1-4c92-be73-77736886a685` at 100%, all three flags, existing bindings and anonymous HTTP 401. Keep these flags on private redeployments. No live Garmin call or authenticated production log capture.
 
 - [x] Add opt-in `ENABLE_DIAGNOSTICS` for Cloudflare live logs. Keep persisted logging disabled. Log fixed numeric counters on tool completion after owner and quota checks. Keep diagnostics outside MCP responses.

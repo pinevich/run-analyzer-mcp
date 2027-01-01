@@ -1,5 +1,7 @@
 # Phase 2.1 — Resilience
 
+- [x] [HTTP regression matrix](2027-01-01-cache-isolation.md): verify the MCP envelope, redaction, delay, retry limits and logged request counts for Garmin 429, 500, 502, 503 and 504 responses.
+
 - [x] Count actual fetch attempts, including retries, and separate token and download HTTP 504s. Test misses, hits, denied access and disabled logging without real credentials.
 
 - [x] [FIT error checks](2027-01-01-fit-timeouts.md): verify upstream HTTP 504, local timeout and input validation separately on both FIT reads. Keep the existing retry limits.
