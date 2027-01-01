@@ -13,3 +13,5 @@ The owner requested a clean install, public repository improvements, automated r
 - [x] Build the [English/Russian site](../../site/README.md) for GitHub Pages. Replaced the plain HTML/Vite draft with isolated Astro, React 19 and precompiled Astryx as requested. Chrome checks covered synthetic examples, subpath links, keyboard and copy controls at 320–1440 px. No Garmin calls or visitor analytics.
   npm audit flagged transitive CSS and DOM parsers in the build tools. The proposed downgrades change Astro and Astryx versions; keep the compatible toolchain and process only repository assets. No runtime npm dependencies.
 - [x] Require desktop and mobile before/after screenshots in every website PR description for visual review. The first deployment compares the previous GitHub Pages 404 with the static build.
+- [x] Use Astryx across the site. Keep the copy short. Hydrate only the flagged English/Russian selector to support keyboard selection; use native controls for the static charts.
+- [x] Remember explicit language choices locally. Test Russian browser detection, English fallback, saved overrides, direct links and unavailable storage.
