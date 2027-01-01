@@ -55,7 +55,7 @@ test("season: replay the synthetic answer key over MCP stdio", async (t) => {
     }),
   );
   const { tools } = await client.listTools();
-  assert.equal(tools.length, 7);
+  assert.equal(tools.length, 9);
   async function call(name: string, args: Record<string, unknown>) {
     const result = await client.callTool({ name, arguments: args });
     assert.ok(!result.isError, JSON.stringify(result.content));
@@ -71,6 +71,24 @@ test("season: replay the synthetic answer key over MCP stdio", async (t) => {
       .parse(result.structuredContent).data;
   }
   const summary = (args: Record<string, unknown>) => call("get_training_summary", args);
+  await t.test("profile covers both activity pages; paired changes require evidence", async () => {
+    assert.partialDeepStrictEqual(await call("get_running_profile", full), {
+      sessions: 48,
+      full_weeks: 12,
+      mean_weekly_km: 29.5,
+      mean_running_days_per_week: 4,
+      longest_observed_run: { distance_m: 19000 },
+      median_observed_run_km: 5.5,
+      longest_gap_days: 1,
+    });
+    assert.partialDeepStrictEqual(await call("get_performance_trends", full), {
+      // 18 fixed-distance sessions plus 12→14 and 13→15 km.
+      similar_hr: { pairs: 20, pace_delta_s_per_km: 0, cadence_delta_spm: 0 },
+    });
+    assert.partialDeepStrictEqual(await call("get_performance_trends", week), {
+      similar_hr: { pairs: 0, pace_delta_s_per_km: null },
+    });
+  });
   const list = async (args: Record<string, unknown>) =>
     pageSchema.parse(await call("get_activities", args));
   const detail = async (id: string) =>

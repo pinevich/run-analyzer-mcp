@@ -10,7 +10,7 @@ Decision: 1 January 2027. Each phase is a separately authorized step.
 | [2.1 — Resilience](phase-2.1.md) | Garmin list validation verified locally; deployment of these changes pending |
 | [2.2 — Activity splits and timeline](phase-2.2.md) | Kept bounded readers after ZIP and FIT trials; prior Sol routing 30/30 on each set, Apple 26/30; remote enablement pending |
 | [2.3 — Coverage and weeks](phase-2.3.md) | 58 synthetic tests and Worker passed |
-| [2.4 — Running profile and comparisons](phase-2.4.md) | Planned |
+| [2.4 — Running profile and comparisons](phase-2.4.md) | Implemented with synthetic season coverage |
 | [2.5 — Load and baselines](phase-2.5.md) | Planned |
 | [2.6 — Running dynamics](phase-2.6.md) | Planned |
 | [2.7 — Garmin capabilities](phase-2.7.md) | Planned; no live access |
