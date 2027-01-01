@@ -1,5 +1,7 @@
 # Public onboarding and distribution
 
+- [x] Add Claude Code to manual setup and AI instructions. Name the selected app in the restart step. Remove the extra links row and link each cloud step directly to its instructions. Verify all three clients, prompts and guide anchors.
+
 - [x] Replace the prerequisites column with manual setup so runners can connect without leaving the page. Keep AI setup first. Show three copyable commands for the selected local app or a short Cloudflare checklist. Collapse manual setup through 720px. Check clipboard fallback, app switching and both modes at 320, 390 and 1440px.
 
 - [x] Use the renamed `pinevich.github.io` origin for Pages and setup links because the old site returns 404. Share the Worker guide URL with the copied cloud prompt.

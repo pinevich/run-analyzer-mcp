@@ -7,12 +7,11 @@ import { HStack, VStack } from "@astryxdesign/core/Layout";
 import { Heading, Text } from "@astryxdesign/core/Text";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Selector } from "@astryxdesign/core/Selector";
-import { Divider } from "@astryxdesign/core/Divider";
 import { Link } from "@astryxdesign/core/Link";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { BottomSheet } from "@astryxdesign/core/BottomSheet";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
-import { messages, type Locale } from "./messages";
+import { claudeCommand, messages, type Locale } from "./messages";
 
 type Copy = ReturnType<typeof messages>;
 
@@ -231,9 +230,25 @@ function Command({ command, copy, t }: { command: string; copy: CopyAction; t: C
   );
 }
 
-function Manual({ t, cloud, copy }: { t: Copy; cloud: boolean; copy: CopyAction }) {
+const apps = [
+  { value: "codex", label: "Codex", command: "run-analyzer-mcp connect codex" },
+  { value: "opencode", label: "OpenCode", command: "run-analyzer-mcp connect opencode" },
+  { value: "claude", label: "Claude Code", command: claudeCommand },
+];
+
+function Manual({
+  t,
+  cloud,
+  copy,
+  guide,
+}: {
+  t: Copy;
+  cloud: boolean;
+  copy: CopyAction;
+  guide: string;
+}) {
   const [expanded, setExpanded] = useState(false);
-  const [client, setClient] = useState("codex");
+  const [app, setApp] = useState(apps[0]);
   return (
     <VStack gap={3}>
       <div className="manual-heading">
@@ -252,11 +267,27 @@ function Manual({ t, cloud, copy }: { t: Copy; cloud: boolean; copy: CopyAction 
       <div id="manual-steps" data-expanded={expanded}>
         {cloud ? (
           <ol>
-            {t.cloudSteps.map((step) => (
-              <li key={step}>
-                <Text>{step}</Text>
-              </li>
-            ))}
+            <li>
+              <Link href={`${guide}#1-check-the-build`} hasUnderline>
+                {t.deploy}
+              </Link>
+              {t.wrangler}
+            </li>
+            <li>
+              <Link href={`${guide}#3-require-owner-sign-in`} hasUnderline>
+                {t.restrict}
+              </Link>
+              {t.signIn}
+            </li>
+            <li>
+              <Link href="https://chatgpt.com/plugins" hasUnderline>
+                {t.connectChat}
+              </Link>
+              {t.owner}
+              <Link href={`${guide}#4-verify-access-and-set-the-five-secrets`} hasUnderline>
+                {t.secret}
+              </Link>
+            </li>
           </ol>
         ) : (
           <VStack gap={2}>
@@ -265,24 +296,19 @@ function Manual({ t, cloud, copy }: { t: Copy; cloud: boolean; copy: CopyAction 
               <Selector
                 label={t.client}
                 isLabelHidden
-                width="9rem"
+                width="10rem"
                 size="sm"
-                options={[
-                  { value: "codex", label: "Codex" },
-                  { value: "opencode", label: "OpenCode" },
-                ]}
-                value={client}
-                onChange={(value) => value && setClient(value)}
+                options={apps}
+                value={app.value}
+                onChange={(value) => setApp(apps.find((item) => item.value === value) ?? apps[0])}
               />
             </HStack>
-            {[
-              "npm install -g run-analyzer-mcp",
-              "run-analyzer-mcp setup",
-              `run-analyzer-mcp connect ${client}`,
-            ].map((command) => (
-              <Command key={command} command={command} copy={copy} t={t} />
-            ))}
-            <Text color="secondary">{t.restart}</Text>
+            {["npm install -g run-analyzer-mcp", "run-analyzer-mcp setup", app.command].map(
+              (command) => (
+                <Command key={command} command={command} copy={copy} t={t} />
+              ),
+            )}
+            <Text color="secondary">{t.restart(app.label)}</Text>
           </VStack>
         )}
       </div>
@@ -294,7 +320,7 @@ export function Setup({ lang, repo }: { repo: string } & Locale) {
   const t = messages(lang);
   const [mode, setMode] = useState("local");
   const cloud = mode === "cloud";
-  const guide = cloud ? `${repo}/blob/main/CLOUDFLARE.md` : `${repo}#local-setup`;
+  const guide = `${repo}/blob/main/CLOUDFLARE.md`;
   const { copy, status } = useCopy(t);
   return (
     <Theme theme={neutralTheme} mode="light">
@@ -308,20 +334,8 @@ export function Setup({ lang, repo }: { repo: string } & Locale) {
         </VStack>
         <div className="setup-methods">
           <Prompt key={mode} cloud={cloud} t={t} guide={guide} copy={copy} />
-          <Manual cloud={cloud} t={t} copy={copy} />
+          <Manual cloud={cloud} t={t} copy={copy} guide={guide} />
         </div>
-        <Divider />
-        <HStack wrap="wrap" gap={4} vAlign="center">
-          <Link href="https://connect.garmin.com/app/settings/personalApiToken" hasUnderline>
-            {t.key}
-          </Link>
-          <Link href="https://nodejs.org/" hasUnderline>
-            Node.js 24+
-          </Link>
-          <Link hasUnderline href={guide}>
-            {cloud ? t.cloudGuide : t.guide}
-          </Link>
-        </HStack>
       </VStack>
       <output aria-live="polite">{status}</output>
     </Theme>
