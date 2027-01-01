@@ -1,5 +1,7 @@
 # 2.10 — Offline FIT readiness
 
+- [x] [Compare local Worker logs](2027-01-01-cache-isolation.md) with independently counted requests across all four FIT tools and a change of activity. Keep production measurements separate.
+
 - [x] [FIT cache diagnostics](2027-01-01-live-diagnostics.md): reproduce cold concurrent downloads and an independent instance failing while the first serves a warm hit.
 
 - [x] Following the synthetic cache test, the owner opted into [private Worker reuse](phase-2.md). Other installations default to fresh downloads. Live cache hits remain unmeasured.

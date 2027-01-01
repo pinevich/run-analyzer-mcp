@@ -2,6 +2,8 @@
 
 The owner requested one npm package in four sequential changes. This track keeps the existing analytics phase numbers intact. Use Node 24, synthetic fixtures and isolated client and deployment tests. No live access, deployment or account linking.
 
+- [x] Published owner-approved [0.2.2](https://github.com/pinevich/run-analyzer-mcp/releases/tag/v0.2.2) from `78fec6e`. Verified npm latest and MCP Registry version after the checked archive passed publication.
+
 - [x] **2.3 Package and CLI.** ESM build, allowlisted tarball, OS credential store, legacy key reads and confirmation before one live read. `feat/npm-cli` from `4f3e9e1`: 72 tests, Worker and clean tarball discovery passed. Storage tests used an injected store; platform keychains and live access remain untested.
 - [x] **2.4 Clients.** `feat/client-setup`: use the client CLIs for user-wide registration with preview, confirmation and explicit FIT opt-in. Both OpenCode and Codex wrote the expected paths in disposable homes. 73 tests and installed tarball previews passed. No user configuration changed.
 - [x] `feat/claude-setup`: use Claude Code’s native `claude mcp add --scope user pace -- run-analyzer-mcp` with the published package. Verified the command and empty arguments in a disposable Claude profile. No change to the Run Analyzer CLI or live account.

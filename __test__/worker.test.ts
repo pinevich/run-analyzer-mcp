@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { createRemoteJWKSet, customFetch, exportJWK, generateKeyPair, SignJWT } from "jose";
 import { buildWorker, type Env } from "../src/worker.ts";
 import { demoFetch } from "./fixtures/demo.ts";
+import { demoArchive } from "./fixtures/demo-fit.ts";
 const env: Env = {
   MCP_HOST: "pace-mcp.example.workers.dev",
   MCP_LIMIT: {
@@ -46,6 +47,162 @@ function req(
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
   });
 }
+
+test("two owners with the same activity ID only see their own cached measurements", async (t) => {
+  const logs: {
+    cache_hit: number;
+    cache_miss: number;
+    garmin_requests: number;
+    token_requests: number;
+    fit_requests: number;
+  }[] = [];
+  t.mock.method(console, "log", (line: string) => logs.push(JSON.parse(line)));
+  const owners = await Promise.all(
+    ["alice", "bob"].map(async (name, i) => ({
+      proof: await sign(`${name}@example.com`),
+      settings: {
+        ...env,
+        OWNER_EMAIL: `${name}@example.com`,
+        GARMIN_PERSONAL_API_KEY: name,
+        ENABLE_FIT: "true",
+        ENABLE_FIT_CACHE: "true",
+        ENABLE_DIAGNOSTICS: "true",
+      },
+      hr: 130 + i * 25,
+      tokens: 0,
+      files: 0,
+    })),
+  );
+  const app = buildWorker(keys, async (_, init) => {
+    const auth = new Headers(init.headers).get("authorization");
+    const token = init.method === "POST";
+    const owner = owners.find(
+      ({ settings }) =>
+        auth === (token ? "ApiKey " : "Bearer token-") + settings.GARMIN_PERSONAL_API_KEY,
+    );
+    assert.ok(owner);
+    if (token) {
+      owner.tokens++;
+      return new Response(`token-${owner.settings.GARMIN_PERSONAL_API_KEY}`);
+    }
+    owner.files++;
+    return new Response(demoArchive(60, 180, owner.hr, 0));
+  });
+  const call = (owner: (typeof owners)[number], proof = owner.proof) =>
+    app.fetch(
+      req(proof, {}, "tools/call", {
+        name: "get_activity_timeline",
+        arguments: { id: "103", fields: ["hr"] },
+      }),
+      owner.settings,
+    );
+  for (const warm of [false, true]) {
+    const responses = await Promise.all(
+      owners.map(async (owner) => {
+        const response = await call(owner);
+        const wire = await response.text();
+        const line = wire.split("\n").find((s) => s.startsWith("data:"));
+        assert.ok(line);
+        return JSON.parse(line.slice(5)).result.structuredContent.data.windows[0].avg_hr_bpm;
+      }),
+    );
+    assert.deepEqual(
+      responses,
+      owners.map((o) => o.hr),
+    );
+    for (const log of logs.slice(-2)) {
+      assert.equal(log.cache_hit, Number(warm));
+      assert.equal(log.cache_miss, Number(!warm));
+    }
+    for (const [i, owner] of owners.entries()) {
+      assert.equal((await call(owner, owners[1 - i]!.proof)).status, 403);
+      assert.equal(owner.tokens, 1);
+      assert.equal(owner.files, 1);
+    }
+  }
+  assert.equal(logs.length, 4);
+  const tokens = owners.reduce((sum, o) => sum + o.tokens, 0);
+  const files = owners.reduce((sum, o) => sum + o.files, 0);
+  assert.equal(
+    logs.reduce((sum, l) => sum + l.token_requests, 0),
+    tokens,
+  );
+  assert.equal(
+    logs.reduce((sum, l) => sum + l.fit_requests, 0),
+    files,
+  );
+  assert.equal(
+    logs.reduce((sum, l) => sum + l.garmin_requests, 0),
+    tokens + files,
+  );
+});
+
+test("Garmin HTTP failures preserve codes, retry limits and diagnostic counts", async (t) => {
+  const proof = await sign("me@example.com");
+  const logs: {
+    garmin_requests: number;
+    fit_requests: number;
+    cache_miss: number;
+    cache_hit: number;
+    garmin_504s: number;
+  }[] = [];
+  t.mock.method(console, "log", (line: string) => logs.push(JSON.parse(line)));
+  for (const [status, attempts] of [
+    [429, 1],
+    [500, 1],
+    [502, 2],
+    [503, 2],
+    [504, 2],
+  ] as const) {
+    await t.test(`HTTP ${status}`, async () => {
+      const settings = {
+        ...env,
+        ENABLE_FIT: "true",
+        ENABLE_FIT_CACHE: "true",
+        ENABLE_DIAGNOSTICS: "true",
+      };
+      let tokens = 0,
+        downloads = 0;
+      const app = buildWorker(keys, async (_, init) => {
+        if (init.method === "POST") {
+          tokens++;
+          return new Response("fake-token");
+        }
+        downloads++;
+        return new Response("private-body", {
+          status,
+          headers: status === 429 ? { "Retry-After": "45" } : {},
+        });
+      });
+      const before = logs.length;
+      const response = await app.fetch(
+        req(proof, {}, "tools/call", { name: "get_activity_splits", arguments: { id: "103" } }),
+        settings,
+      );
+      const wire = await response.text();
+      assert.equal(response.status, 200);
+      assert.doesNotMatch(wire, /private-body|fake-token|invalid_argument/i);
+      const line = wire.split("\n").find((s) => s.startsWith("data:"));
+      assert.ok(line);
+      const { result } = JSON.parse(line.slice(5));
+      assert.equal(result.isError, true);
+      assert.deepEqual(JSON.parse(result.content[0].text), result.structuredContent);
+      const { error } = result.structuredContent;
+      assert.equal(error.code, status === 429 ? "rate_limited" : "unavailable");
+      assert.equal(error.retry_after_seconds, status === 429 ? 45 : null);
+      assert.equal(tokens, 1);
+      assert.equal(downloads, attempts);
+      assert.equal(logs.length, before + 1);
+      assert.partialDeepStrictEqual(logs.at(-1), {
+        garmin_requests: tokens + downloads,
+        fit_requests: downloads,
+        cache_hit: 0,
+        cache_miss: 1,
+        garmin_504s: status === 504 ? downloads : 0,
+      });
+    });
+  }
+});
 
 test("opt-in diagnostics count real Garmin attempts and completed lookups without private fields", async (t) => {
   const events: string[] = [];
