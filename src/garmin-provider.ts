@@ -16,7 +16,6 @@ import { decodeRun } from "./fit.ts";
 import { zoneTimes } from "./zones.ts";
 
 type Row = Record<string, unknown>;
-const localDate = z.iso.date();
 const localTimestamp = z.iso.datetime({ local: true, offset: true });
 function localStart(value: unknown) {
   if (typeof value !== "string" || value[16] !== ":") return null;
@@ -33,12 +32,9 @@ function row(value: unknown): Row {
 
 // Check the container without cloning unrelated private fields from each row.
 const list = z.array(z.custom<Row>(isRow));
-const daily = z.object({ data: list }).transform((v) => v.data);
-const hrv = z.object({ hrvSummaries: list }).transform((v) => v.hrvSummaries);
-function rows(value: unknown, envelope?: z.ZodType<Row[]>) {
+function rows(value: unknown) {
   if (value === null) return []; // HTTP 204 only; the transport rejects JSON null.
-  const schema = envelope && !Array.isArray(value) ? envelope : list;
-  const result = schema.safeParse(value);
+  const result = list.safeParse(value);
   if (!result.success) throw new UserError("Unexpected Garmin list format.");
   return result.data;
 }
@@ -213,13 +209,13 @@ export class GarminPersonalProvider implements TrainingDataProvider {
     const components = ["daily", "sleep", "hrv"] as const;
     const results = await Promise.allSettled([
       this.get("/usersummary-service/v2/dailysummaries", params).then((v) =>
-        byDate(rows(v, daily)),
+        byDate(v, calendar, "data"),
       ),
       this.get("/sleep-service/sleep/dailySleepSummariesByDate", params).then((v) =>
-        byDate(rows(v)),
+        byDate(v, calendar),
       ),
       this.get("/hrv-service/hrv/daily/" + range.start + "/" + range.end).then((v) =>
-        byDate(rows(v, hrv)),
+        byDate(v, calendar, "hrvSummaries"),
       ),
     ]);
     const failures = results.filter((r) => r.status === "rejected");
@@ -236,7 +232,16 @@ export class GarminPersonalProvider implements TrainingDataProvider {
       throw (limited ?? failures[0]!).reason;
     }
     const maps = results.map((r, i) => {
-      if (r.status === "fulfilled") return r.value;
+      if (r.status === "fulfilled") {
+        if (r.value.skipped)
+          warn?.({
+            component: components[i]!,
+            code: "missing_reading",
+            message: `Skipped ${r.value.skipped} records with missing, invalid, duplicate or out-of-range dates.`,
+            retry_after_seconds: null,
+          });
+        return r.value.records;
+      }
       warn!({ component: components[i]!, ...r.reason.details() });
       return new Map<string, Row>();
     });
@@ -244,18 +249,23 @@ export class GarminPersonalProvider implements TrainingDataProvider {
   }
 }
 
-function byDate(input: Row[]) {
-  const result = new Map<string, Row>();
-  for (const r of input) {
-    const record = r.dailySleepDTO ? row(r.dailySleepDTO) : r;
-    if (
-      typeof record.calendarDate !== "string" ||
-      !localDate.safeParse(record.calendarDate).success
-    )
-      throw new UserError("Missing date in Garmin data.");
-    result.set(record.calendarDate, record);
+function byDate(value: unknown, calendar: string[], envelope?: "data" | "hrvSummaries") {
+  const input: unknown =
+    value === null ? [] : envelope && !Array.isArray(value) ? row(value)[envelope] : value;
+  if (!Array.isArray(input)) throw new UserError("Unexpected Garmin list format.");
+  const records = new Map<string, Row>();
+  const ambiguous = new Set<string>();
+  for (const entry of input) {
+    const r = row(entry);
+    const record = !envelope && "dailySleepDTO" in r ? row(r.dailySleepDTO) : r;
+    const date = record.calendarDate;
+    // Only the requested, validated calendar can supply join keys. Never
+    // infer a date by position or let a duplicate overwrite another night.
+    if (typeof date !== "string" || !calendar.includes(date) || ambiguous.has(date)) continue;
+    if (records.delete(date)) ambiguous.add(date);
+    else records.set(date, record);
   }
-  return result;
+  return { records, skipped: input.length - records.size };
 }
 
 function joinDays(

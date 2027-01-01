@@ -1,5 +1,8 @@
 # 2.13 — Historical running thresholds and daily recovery coverage
 
+- [x] A bad sleep date previously discarded the whole source. Index daily, sleep and HRV records independently by requested calendar date. Skip undated, malformed and out-of-range rows. Discard conflicting dates and report one count per source without raw values. Keep transport and malformed envelope failures separate.
+- [x] Synthetic 28-day regression: one undated night leaves 27 valid nights in recovery and trends, with 20 baseline and 7 recent nights in training load. Verify reversed order, duplicate dates, zeroes and independent HRV.
+
 - [x] After a reported search with no measurements, expose `source: running_summaries` and `measured_status` (`available`, `partial`, `unavailable`, `no_runs`). Explain missing metrics and direct users to `get_running_zones` for configuration. Avoid extra detail requests or estimates. Test absent and partial readings separately.
 
 - [x] Reuse `history` (84 days, up to ten pages of 40) for running summaries. Select each latest positive threshold independently by local start and retain its activity ID and date. Reject missing or out-of-range run dates. Missing thresholds remain null and trigger a warning. Historical observations cannot establish current settings.

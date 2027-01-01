@@ -12,7 +12,7 @@ When fixing a recurring bug, add a synthetic regression test and a one-line prev
 
 - Treat HTTP 204 as empty. Reject HTTP 206, JSON `null` and malformed lists.
 - Stop on stalled or failed pagination. Never report incomplete training totals.
-- Join recovery data by Garmin local date. Keep missing readings `null` and count measured zeroes.
+- Join recovery data by Garmin local date. Isolate invalid and duplicate dates, preserve valid days and count measured zeroes.
 - Share one transient GET retry per tool call. Keep the single 401 refresh separate, never replay failed token POSTs and honor service-specific `Retry-After` across calls.
 - Calculate split mean and peak heart rate from the same active intervals.
 - Never infer a structured workout from FIT intensity alone. Use elapsed lap durations for timing, never timer durations.

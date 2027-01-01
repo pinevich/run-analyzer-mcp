@@ -162,6 +162,8 @@ Activity lists and details use `YYYY-MM-DDTHH:mm:ss` for `start_local`. This is 
 
 `get_recovery` reports `coverage` for daily summaries, sleep and HRV: `available`, `partial`, `missing` or `failed`. Use `today_local` when the runner's local date is known. `possibly_ongoing` is null without it. A missing reading does not establish why it is unavailable. Compare completed days for trends.
 
+Recovery, trends and training load keep valid days when a record lacks a usable date. Check `warnings` for skipped records. A duplicate date leaves that source blank for the day. Averages count only measured days.
+
 `get_training_summary` and `get_trends` accept `alignment: "monday"` for Monday–Sunday weeks clipped to the requested dates. Default blocks begin on `start`. Use completed dates when comparing weeks. `partial` flags warnings, including missing readings; it cannot prove device wear. Check measured days per metric and `hr_covered_s`, `cadence_covered_s`, `elevation_covered_s` separately from FIT recording coverage.
 
 For a half marathon, 10K, maintenance or return plan, call `get_running_profile` with `start` and `end` (up to 84 inclusive dates). Full weeks start at the requested start. Gaps describe recorded history only. Confirm effort for benchmark candidates before setting targets. Ask for goals, schedule and limitations separately.
