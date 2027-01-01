@@ -53,7 +53,7 @@ npx wrangler secret put ACCESS_AUD
 npx wrangler secret put OWNER_EMAIL
 ```
 
-Now sign into ChatGPT and verify that the owner can discover the five default tools. Without a Garmin key the Worker returns an explicit disabled-data error on tool calls and makes no Garmin requests. After verifying the owner policy, callback restrictions and consent, enable health reads with a fresh key:
+Now sign into ChatGPT and verify that the owner can discover the deployed tool set (11 default tools in this version). Without a Garmin key the Worker returns an explicit disabled-data error on tool calls and makes no Garmin requests. After verifying the owner policy, callback restrictions and consent, enable health reads with a fresh key:
 
 ```bash
 npx wrangler secret put GARMIN_PERSONAL_API_KEY
@@ -98,6 +98,6 @@ Sign in as the owner, list the tools and ask for your most recent activity. You 
 
 ## Optional FIT processing
 
-Leave `ENABLE_FIT` unset for the private pilot. Setting the Worker binding to the string `true` exposes two additional running tools. This allows full activity archives, potentially including GPS, to pass through Cloudflare memory. The Worker returns only derived measurements. Check the owner's consent, terms, CPU, memory and plan limits before enabling this or refreshing tool discovery in ChatGPT. [Local measurements](__test__/eval/FIT-EVAL.md) do not establish free-tier suitability. The local `--fit` option is independent.
+Leave `ENABLE_FIT` unset for the private pilot. Setting the Worker binding to the string `true` exposes three additional running tools. This allows full activity archives, potentially including GPS, to pass through Cloudflare memory. The Worker returns derived measurements and allowlisted lap labels. Check the owner's consent, terms, CPU, memory and plan limits before enabling this or refreshing tool discovery in ChatGPT. [Local measurements](__test__/eval/FIT-EVAL.md) do not establish free-tier suitability. The local `--fit` option is independent.
 
 For updates, review the code and dependency lockfile, run `npm ci` and `npm run check`, then redeploy. Revoke credentials at Garmin and remove the Worker if retiring the service. Remove its Access application after the Worker is offline.
