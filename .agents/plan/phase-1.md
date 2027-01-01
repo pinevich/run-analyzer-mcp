@@ -14,6 +14,8 @@ Complete locally with synthetic data. [Plan index](README.md) · [Next: local va
 
 ## Adjustments and research
 
+- Move [native credentials](../../.github/workflows/credentials.yml) to a separate workflow for PRs targeting `main`. Pushes keep the full Node and Worker checks without a skipped matrix. Only Linux needs development dependencies for the onboarding client.
+
 See the [cleanup results](2027-01-01-reader-experiments.md#changes-merged-into-main).
 
 - [x] Simplify shared code: use Fetch JSON parsing, one Garmin activity ID schema, Zod local timestamp validation, shared pace and rounding functions, and common synthetic Worker requests. Reject impossible clock readings while preserving the local date. Node 24 checks passed with 55 tests.

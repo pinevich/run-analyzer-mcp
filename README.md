@@ -194,7 +194,9 @@ For local use, add `--fit` after `src/stdio.ts` as a separate argument, then res
 - **“When did I pause?”** `get_activity_pauses` pairs timer stops and restarts relative to the start in elapsed seconds. An empty array means no recorded pauses, null means unreliable evidence. A stop without a restart before the final sample has unknown duration. Up to 360 pauses.
 - **“How did my form and heart rate change?”** `get_running_dynamics` compares elapsed halves, including metres per heartbeat with sufficient coverage. It lists up to 360 device-labeled laps with available pace, power, HR and elapsed bounds. Check `labeled_laps_complete` before interpreting intervals.
 
-**Laps:** A watch can mark every kilometre as `interval`. Check `label` for the classification and `device_intensity` for the watch value. A distance or time trigger without a workout step can indicate an `auto_lap`. A final `session_end` lap can be shorter.
+**Laps:** A watch can mark every kilometre as `interval`. Check `label` for the classification and `device_intensity` for the watch value. `auto_lap` marks a time or distance trigger. `manual` marks a button press without a linked workout step. Neither proves workout intent. A final `session_end` lap can be shorter.
+
+`get_activity_workout` keeps unknown roles as `null`. Warnings count step positions from 1. A step omitted entirely by Garmin has no position to report.
 
 **Lap times:** `start_s` and `end_s` count seconds from the start. `timing_source: "elapsed_sequence"` means the lap durations add up to `lap_clock_s` within one second. This uses Garmin’s session duration when available. The watch can stop recording sensor samples before the session ends. Unknown times stay `null`.
 
