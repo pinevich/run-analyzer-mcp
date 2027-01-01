@@ -82,6 +82,44 @@ test("unknown workout steps retain their positions without exposing notes", asyn
   assert.doesNotMatch(JSON.stringify(result), /private-note/);
 });
 
+test("timeline defaults to minutes and only reports requested metrics and coverage", async () => {
+  const client = new RunAnalyzer({ apiKey: "synthetic", enableFit: true, fetch: seasonFetch() });
+  const args = { id: "1083", end_s: 120 };
+  const full = await client.activities.timeline(args);
+  assert.equal(full.data.interval_seconds, 60);
+  assert.equal(full.data.windows.length, 2);
+  const selected = await client.activities.timeline({ ...args, fields: ["pace", "hr"] });
+  assert.deepEqual(
+    selected.data.windows,
+    full.data.windows.map(
+      ({
+        timer_s,
+        covered_s,
+        start_s,
+        end_s,
+        paused_s,
+        pace_s_per_km,
+        avg_hr_bpm,
+        hr_covered_s,
+      }) => ({
+        timer_s,
+        covered_s,
+        start_s,
+        end_s,
+        paused_s,
+        pace_s_per_km,
+        avg_hr_bpm,
+        hr_covered_s,
+      }),
+    ),
+  );
+  assert.equal(selected.partial, false);
+  const power = await client.activities.timeline({ ...args, fields: ["power"] });
+  assert.equal(power.data.windows[0]?.avg_power_w, null);
+  assert.equal(power.partial, true);
+  assert.equal(power.warnings.length, 1);
+});
+
 test("long timeline keeps requested resolution and marks continuation without another download", async () => {
   let files = 0;
   const send = seasonFetch();
@@ -93,7 +131,7 @@ test("long timeline keeps requested resolution and marks continuation without an
       return send(url, init);
     },
   });
-  const query = { id: "1083", interval_seconds: 10 };
+  const query = { id: "1083", interval_seconds: 10, fields: ["hr" as const] };
   const page = await client.activities.timeline(query);
   assert.equal(page.partial, true);
   assert.equal(page.data.windows.length, 360);
@@ -102,6 +140,8 @@ test("long timeline keeps requested resolution and marks continuation without an
   assert.equal(files, 1);
   const tail = await client.activities.timeline({ ...query, start_s: page.data.next_start_s });
   assert.equal(tail.data.windows[0]?.start_s, 3600);
+  assert.equal(tail.data.windows[0]?.avg_hr_bpm, 145);
+  assert.equal(tail.data.windows[0]?.pace_s_per_km, undefined);
   assert.equal(tail.data.windows.at(-1)?.end_s, 6555);
   assert.equal(tail.data.next_start_s, undefined);
   assert.equal(files, 2);

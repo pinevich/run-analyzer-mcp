@@ -8,7 +8,7 @@ Decision: 1 January 2027. Each phase is a separately authorized step.
 | [1.5 — Local validation](phase-1.5.md) | Local acceptance passed: GPT-6.2 Sol 30/30; 32 automated tests passed |
 | [2 — Private ChatGPT pilot](phase-2.md) | Run Analyzer connected; local Garmin read passed, live ChatGPT read pending |
 | [2.1 — Resilience](phase-2.1.md) | Service cooldowns, bounded retries and partial results verified |
-| [2.2 — Activity splits and timeline](phase-2.2.md) | Bounded readers enabled for the private FIT pilot |
+| [2.2 — Activity splits and timeline](phase-2.2.md) | Minute windows by default, optional field selection |
 | [2.3 — Coverage and weeks](phase-2.3.md) | 58 synthetic tests and Worker passed |
 | [2.4 — Running profile and comparisons](phase-2.4.md) | Eligibility limited to comparison periods |
 | [2.5 — Load and baselines](phase-2.5.md) | Weekly percentages use unrounded measurements |
@@ -22,7 +22,7 @@ Decision: 1 January 2027. Each phase is a separately authorized step.
 | [2.13 — Thresholds and recovery](phase-2.13.md) | Invalid dates isolated across recovery, trends and load |
 | [2.14 — Feedback validation](phase-2.14.md) | Private FIT enabled; all four analyses passed local live validation |
 | [Distribution 2.3–2.6](phase-distribution.md) | [0.1.1 published](https://www.npmjs.com/package/run-analyzer-mcp/v/0.1.1) from `18f744f`. [Release guide](../../RELEASING.md) |
-| [Public onboarding and distribution](phase-public.md) | [GitHub Releases](https://github.com/pinevich/run-analyzer-mcp/releases) holds version history. [Website](../../site/README.md) and package links updated for `pinevich`. npm trust verification and new MCP listing pending. |
+| [Public onboarding and distribution](phase-public.md) | [GitHub Releases](https://github.com/pinevich/run-analyzer-mcp/releases) holds version history. Onboarding passed, feedback forms open. [Website](../../site/README.md) has local and cloud setup and interactive demos in three languages. npm trust verification and new MCP listing pending. |
 | [3 — Shared plugin and D1](phase-3.md) | Pending program approval and authorization |
 
 Preserve MIT and independent personal installations. Use Hono for HTTP policies and routing on workerd, native MCP SDK Fetch handling, and Node 24/npm for development and stdio. Keep calculations deterministic with Memory disabled. Pace has no model calls, conversation storage, separate chat UI or PWA.
@@ -30,6 +30,8 @@ Preserve MIT and independent personal installations. Use Hono for HTTP policies 
 The plan is split by phase so verification and decisions stay with the work they affect. Follow [AGENTS.md](../../AGENTS.md) when changing it.
 
 ## Experiment results
+
+- [Timeline response sizes](2027-01-01-timeline-fields.md): 76% fewer response bytes for minute pace and HR windows.
 
 - [2027-01-01 — Native FIT metrics](2027-01-01-native-fit.md): independent lap and split tests, signed efficiency and response sizes.
 

@@ -1,12 +1,13 @@
 ---
-import { Site } from "./Site";
+import { Features, Setup } from "./Interactive";
+import { Site, repo } from "./Site";
 import Language from "./Language";
 import { messages, type Locale as Props } from "./messages";
 const { lang } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const enUrl = new URL(base, Astro.site);
 const urls = { en: enUrl, ru: new URL("ru/", enUrl), hy: new URL("hy/", enUrl) };
-const { title, intro, copied, manual } = messages(lang);
+const { title, intro } = messages(lang);
 ---
 
 <!doctype html>
@@ -50,7 +51,7 @@ const { title, intro, copied, manual } = messages(lang);
     <link rel="icon" href={`${base}mark.svg`} />
     <link rel="sitemap" href={`${base}sitemap-index.xml`} />
   </head>
-  <body data-copied={copied} data-manual={manual}>
+  <body>
     <Site lang={lang} base={base} intro={intro}>
       <div slot="language" id="language">
         <Language client:load lang={lang} />
@@ -58,34 +59,11 @@ const { title, intro, copied, manual } = messages(lang);
           <a href={base}>EN</a> · <a href={`${base}ru/`}>RU</a> · <a href={`${base}hy/`}>HY</a>
         </noscript>
       </div>
+      <Features slot="features" client:load lang={lang} />
+      <Setup slot="setup" client:load lang={lang} repo={repo} />
     </Site>
   </body>
 </html>
-<script>
-  const { copied, manual } = document.body.dataset;
-  const status = document.querySelector("output")!;
-  const control = document.querySelector<HTMLElement>("[data-prompt]")!;
-  const button = control.querySelector("button")!;
-  const preview = document.querySelector<HTMLDetailsElement>("#agent-prompt")!;
-  const source = preview.querySelector("p")!;
-  control.classList.add("ready");
-  button.onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(source.textContent ?? "");
-      status.textContent = copied!;
-    } catch {
-      preview.open = true;
-      const range = document.createRange();
-      range.selectNodeContents(source);
-      window.getSelection()?.removeAllRanges();
-      window.getSelection()?.addRange(range);
-      status.textContent = manual!;
-    }
-    setTimeout(() => {
-      status.textContent = "";
-    }, 2300);
-  };
-</script>
 <style>
   html {
     color-scheme: light;
@@ -138,9 +116,7 @@ const { title, intro, copied, manual } = messages(lang);
   body :global(main section:first-of-type a) {
     min-height: 2.75rem;
   }
-  body :global(.copy:not(.ready)) {
-    visibility: hidden;
-  }
+
   body :global(#agent-prompt p) {
     padding-block: var(--spacing-3);
     white-space: pre-line;
@@ -162,6 +138,52 @@ const { title, intro, copied, manual } = messages(lang);
   body :global(#features img) {
     width: clamp(6rem, 15vw, 13rem);
     height: auto;
+  }
+  body :global(#features button span) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  body :global(#features button) {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
+    border-radius: var(--radius-element);
+  }
+  body :global(#features button:focus-visible) {
+    outline: 3px solid var(--track);
+    outline-offset: 4px;
+  }
+  body :global(.feature-arrow) {
+    display: flex;
+    flex: 0 0 1.25rem;
+    justify-content: end;
+    margin-inline-start: auto;
+    color: var(--track);
+  }
+  body :global(#features button:hover) {
+    background: var(--color-background-muted);
+  }
+  body :global(.week-chart) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    height: 124px;
+    align-items: end;
+  }
+  body :global(.week-chart > div) {
+    text-align: center;
+  }
+  body :global(.week-chart > div > span:last-child) {
+    display: block;
+    width: 52%;
+    margin: 4px auto 0;
+    background: var(--color-border-emphasized);
+    border-radius: 5px 5px 0 0;
+  }
+  body :global(.week-chart > .selected > span:last-child) {
+    background: var(--track);
   }
   @media (prefers-reduced-motion: no-preference) {
     body :global(#features img) {
@@ -198,6 +220,9 @@ const { title, intro, copied, manual } = messages(lang);
     }
   }
   @media (max-width: 400px) {
+    body :global(#features img) {
+      width: clamp(4rem, 100vw - 16rem, 6rem);
+    }
     body :global(.masthead img) {
       display: none;
     }
@@ -219,6 +244,14 @@ const { title, intro, copied, manual } = messages(lang);
     }
   }
   @media (scripting: none) {
+    body :global([data-prompt]),
+    body :global(#setup [role="radiogroup"]),
+    body :global(.feature-arrow) {
+      display: none;
+    }
+    body :global(#features button) {
+      pointer-events: none;
+    }
     #language :global(astro-island) {
       display: none;
     }

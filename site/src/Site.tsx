@@ -15,77 +15,7 @@ import "@astryxdesign/core/astryx.css";
 import "@astryxdesign/theme-neutral/theme.css";
 
 import { messages, type Locale } from "./messages";
-const repo = "https://github.com/pinevich/run-analyzer-mcp";
-
-function Features({ lang }: Locale) {
-  const t = messages(lang);
-  return (
-    <VStack id="features" gap={8}>
-      {[
-        ["run", t.plan, t.planInfo],
-        ["effort", t.progress, t.progressInfo],
-        ["rest", t.sleep, t.sleepInfo],
-      ].map(([art, title, description]) => (
-        <HStack key={art} gap={4} vAlign="center">
-          <img src={`${import.meta.env.BASE_URL}${art}.svg`} width="260" height="128" alt="" />
-          <VStack gap={1}>
-            <Heading level={2}>{title}</Heading>
-            <Text as="p" color="secondary">
-              {description}
-            </Text>
-          </VStack>
-        </HStack>
-      ))}
-    </VStack>
-  );
-}
-
-function Setup({ lang }: Locale) {
-  const t = messages(lang);
-  return (
-    <section id="setup">
-      <Grid columns={{ minWidth: 380, max: 2 }} gap={10}>
-        <VStack as="header" gap={5} maxWidth={430}>
-          <Heading level={2}>{t.setup}</Heading>
-          <VStack gap={3} hAlign="start">
-            <Text as="p">{t.agentHint}</Text>
-            <span className="copy" data-prompt>
-              <Button
-                size="lg"
-                variant="primary"
-                icon={<Icon icon="copy" />}
-                label={t.copyPrompt}
-              />
-            </span>
-            <details id="agent-prompt">
-              <summary>{t.previewPrompt}</summary>
-              <p>{t.prompt}</p>
-            </details>
-          </VStack>
-        </VStack>
-        <VStack gap={4} hAlign="start">
-          <Heading level={2}>{t.need}</Heading>
-          <Text as="p">
-            <Link href="https://nodejs.org/" hasUnderline>
-              Node.js 24+
-            </Link>
-            , npm, Codex / OpenCode
-          </Text>
-          <Link href="https://connect.garmin.com/app/settings/personalApiToken" hasUnderline>
-            {t.key}
-          </Link>
-          <Link hasUnderline href={`${repo}#local-setup`}>
-            {t.guide}
-          </Link>
-          <Link hasUnderline href={`${repo}/blob/main/CLOUDFLARE.md`}>
-            ChatGPT · Cloudflare
-          </Link>
-        </VStack>
-      </Grid>
-      <output aria-live="polite" />
-    </section>
-  );
-}
+export const repo = "https://github.com/pinevich/run-analyzer-mcp";
 
 function Privacy({ lang }: Locale) {
   const t = messages(lang);
@@ -133,7 +63,15 @@ export function Site({
   base,
   intro,
   language,
-}: Locale & { base: string; intro: string; language?: ReactNode }) {
+  features,
+  setup,
+}: Locale & {
+  base: string;
+  intro: string;
+  language?: ReactNode;
+  features?: ReactNode;
+  setup?: ReactNode;
+}) {
   const t = messages(lang);
   return (
     <Theme theme={neutralTheme} mode="light">
@@ -191,11 +129,11 @@ export function Site({
                 />
               </HStack>
             </VStack>
-            <Features lang={lang} />
+            {features}
           </Grid>
         </section>
         <Divider variant="strong" />
-        <Setup lang={lang} />
+        <section id="setup">{setup}</section>
         <Divider variant="strong" />
         <Privacy lang={lang} />
       </main>

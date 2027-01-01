@@ -53,7 +53,7 @@ test("MCP over real stdio discovers and exercises all tools in demo mode", async
       if (t.name === "get_activity_splits")
         assert.equal(JSON.parse(block.text).data.splits.length, 10);
       if (t.name === "get_activity_timeline")
-        assert.equal(JSON.parse(block.text).data.windows.length, 114);
+        assert.equal(JSON.parse(block.text).data.windows.length, 57);
       if (t.name === "get_training_summary")
         assert.match(JSON.stringify(result.structuredContent), /"distance_km":15/);
     }

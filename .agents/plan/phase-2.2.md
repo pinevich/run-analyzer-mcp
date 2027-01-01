@@ -15,7 +15,7 @@ Summary data cannot show how pace and heart rate change within a run. Two option
 ## Tools
 
 - [x] `get_activity_splits({ id })`: consecutive kilometre splits, final partial distance, timer pace, mean/peak HR and cadence. Ignore device laps.
-- [x] `get_activity_timeline({ id, interval_seconds, start_s, end_s })`: 10–60 second windows (default 30) with relative elapsed bounds, active and paused time, coverage, pace, HR, elevation and cadence. Optional time bounds let callers fit long activities into 360 rows.
+- [x] Default to 60 seconds to reduce timeline size. Support unique `fields` selections over 10–60 second windows with timing and selected coverage. Preserve all metrics when omitted. Test invalid selections before download, explicit missing power, and paging.
 - [x] Document [timer and measurement conventions](../../README.md#optional-running-dynamics). Exclude gaps over 30 active seconds from sensor averages. Warn on missing readings and reject unreliable splits.
 
 ## Limits and privacy
