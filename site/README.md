@@ -6,6 +6,8 @@ Use Node.js 24 in `site/`. Run `npm ci`, then `npm run dev`. Open `/run-analyzer
 
 Edit all three languages in `src/messages.ts`. Astro hydrates the language selector, feature dialogs and setup switch. Keep the four weeks in `src/Interactive.tsx` fictional.
 
+For Armenian, use informal Eastern Armenian (դու). Keep commands and app names intact. Use short labels and familiar terms like AI, պրոմպտ, տեմպ and պուլս.
+
 ## Before publishing
 
 1. Run `npm run check`, `npm run build` and `npm run preview`.
