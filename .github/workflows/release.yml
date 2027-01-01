@@ -116,7 +116,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: checked-package
-      - name: Tag the checked commit and publish the changelog
+      - name: Tag the checked commit and publish release notes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

@@ -11,14 +11,14 @@ test("release only new package changes and keep MCP versions aligned", (t) => {
   const git = (...args: string[]) => execFileSync("git", args, { cwd });
   const write = (file: string, text: string) => writeFileSync(join(cwd, file), text);
   const read = (file: string) => readFileSync(join(cwd, file), "utf8");
-  function commit() {
+  function commit(subject = "Synthetic change") {
     git("add", ".");
-    git("commit", "--no-gpg-sign", "-qm", "Synthetic change");
+    git("commit", "--no-gpg-sign", "-qm", subject);
   }
-  function prepare() {
+  function prepare(version = "") {
     execFileSync(process.execPath, [resolve(".github/prepare-release.mjs")], {
       cwd,
-      env: { ...process.env, INPUT_VERSION: "", BEFORE: "HEAD^", GITHUB_OUTPUT: join(cwd, "out") },
+      env: { ...process.env, INPUT_VERSION: version, BEFORE: "HEAD^", GITHUB_OUTPUT: join(cwd, "out") },
     });
     return read("out");
   }
@@ -30,7 +30,6 @@ test("release only new package changes and keep MCP versions aligned", (t) => {
   write("package.json", '{"name":"sample","version":"0.1.1"}');
   write("src/server.ts", 'const server = { version: "0.1.1" };');
   write("server.json", '{"packages":[{}]}');
-  write("CHANGELOG.md", "## Unreleased\n");
   commit();
   git("tag", "v0.1.1");
   write("README.md", "Docs");
@@ -47,11 +46,19 @@ test("release only new package changes and keep MCP versions aligned", (t) => {
   git("tag", "v0.1.2");
   assert.equal(prepare(), "");
   write("package.json", '{"name":"sample","version":"0.1.1","dependencies":{"test":"2"}}');
-  write("CHANGELOG.md", "## Unreleased\n- Breaking: new format\n");
-  commit();
+  commit("Breaking: new format");
   assert.equal(prepare(), "version=0.2.0\n");
   const server = JSON.parse(read("bundle/server.json"));
   assert.equal(server.version, "0.2.0");
   assert.equal(server.packages[0].version, server.version);
   assert.equal(read("bundle/notes.md"), "- Breaking: new format\n");
+  git("restore", ".");
+  rmSync(join(cwd, "bundle"), { recursive: true });
+  git("tag", "v0.2.0");
+  write("README.md", "More docs");
+  commit("Update docs");
+  write("package.json", '{"name":"sample","version":"0.2.1","dependencies":{"test":"2"}}');
+  commit("Prepare manual release");
+  assert.equal(prepare("0.2.1"), "version=0.2.1\n");
+  assert.equal(read("bundle/notes.md"), "- Prepare manual release\n");
 });

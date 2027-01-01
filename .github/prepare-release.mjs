@@ -37,13 +37,11 @@ function prepare() {
     return;
   }
 
-  const changelog = read("CHANGELOG.md");
-  const additions = git("diff", "-U0", tag, "HEAD", "--", "CHANGELOG.md")
+  const notes = git("log", "--format=- %s", `${tag}..HEAD`, "--", ...inputs, "package.json");
+  const breaking = notes
     .split("\n")
-    .filter((line) => line.startsWith("+- "))
-    .map((line) => line.slice(1));
+    .some((line) => /^- (?:Breaking|[a-z]+(?:\([^)]+\))?!):/i.test(line));
   const [major, minor, patch] = tag.slice(1).split(".").map(Number);
-  const breaking = additions.some((line) => /^- Breaking:/i.test(line));
   const next = breaking
     ? major === 0
       ? `0.${minor + 1}.0`
@@ -53,10 +51,6 @@ function prepare() {
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw Error("Invalid release version");
   if (manual && version.localeCompare(tag.slice(1), "en", { numeric: true }) <= 0)
     throw Error("Manual release must be newer than the last tag");
-  const notes = manual
-    ? changelog.split(`## ${version}\n`)[1]?.split("\n## ")[0].trim()
-    : additions.join("\n") ||
-      git("log", "--format=- %s", `${tag}..HEAD`, "--", ...inputs, "package.json");
   if (!notes || (manual && version !== pkg.version)) throw Error("Check version and release notes");
 
   if (!manual) {
@@ -75,7 +69,6 @@ function prepare() {
       "--ignore-scripts",
       "--allow-same-version",
     ]);
-    appendFileSync("CHANGELOG.md", `\n## ${version}\n\n${notes}\n`);
   }
   mkdirSync("bundle");
   writeFileSync("bundle/notes.md", notes + "\n");
