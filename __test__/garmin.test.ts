@@ -313,6 +313,15 @@ test("JSON null cannot signal an empty or completed activity search", async () =
   }
 });
 
+test("malformed Garmin list entries fail without echoing the upstream value", async () => {
+  for (const payload of [undefined, [null], [[]], ["private"]]) {
+    const provider = new GarminPersonalProvider(async () => payload);
+    await assert.rejects(provider.listActivities({ limit: 10, offset: 0 }), {
+      message: "Unexpected Garmin list format.",
+    });
+  }
+});
+
 test("null recovery lists trigger source warnings", async () => {
   const provider = new GarminPersonalProvider(async (path) =>
     path.startsWith("/sleep-service") ? [] : { data: null, hrvSummaries: null },
