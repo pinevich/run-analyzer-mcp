@@ -1,5 +1,7 @@
 # Public onboarding and distribution
 
+- [x] Check individual inline links as well as full list items. The previous paragraph check missed periods on short linked instructions. Simplify the setup hints, cloud steps, Armenian introduction and footer while keeping privacy and prompt paragraphs intact.
+
 - [x] Simplify punctuation in all three languages. Remove final periods from standalone sentences and check complete rendered steps so inline links do not split multi-sentence instructions.
 
 - [x] Stabilize setup on `feat/stable-interactions`. Switching modes moved Privacy up to 123px and opening a prompt moved it up to 870px. Size the grid to both modes and all client commands, show prompts in the demo dialog or sheet, and prevent late font swaps. Use larger Astryx text for primary reading, subtle hover and focus motion, and copy confirmation. Compare load CLS and post-click positions separately across languages, including narrow touch screens.
