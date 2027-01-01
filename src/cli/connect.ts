@@ -12,7 +12,9 @@ export function registration(args: string[], node: string, entry: string) {
   if (positionals.length !== 1 || (client !== "codex" && client !== "opencode"))
     throw new CliError("Use connect codex or connect opencode.");
   if (/[\\/]_npx[\\/]/.test(entry))
-    throw new CliError("Install Pace persistently before connecting. npm cache paths can expire.");
+    throw new CliError(
+      "Install Run Analyzer persistently before connecting. npm cache paths can expire.",
+    );
   const command = [
     "mcp",
     "add",
@@ -43,7 +45,7 @@ export async function connect(
   const child = spawnSync(client, command, { env, stdio: "ignore", timeout: 30000 });
   if (child.status !== 0)
     throw new CliError(
-      `Could not register Pace. Check that ${client} is on PATH and supports mcp add.`,
+      `Could not register Run Analyzer. Check that ${client} is on PATH and supports mcp add.`,
     );
-  console.log(`Pace registered. Check with ${client} mcp list.`);
+  console.log(`Run Analyzer registered. Check with ${client} mcp list.`);
 }

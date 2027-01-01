@@ -7,6 +7,7 @@ export class CliError extends Error {}
 type Store = Pick<Entry, "getPassword" | "setPassword" | "deletePassword">;
 export async function keyring(): Promise<Store> {
   const { Entry } = await import("@napi-rs/keyring");
+  // Preserve access to keys saved by the original local builds.
   return new Entry("pace-garmin-mcp", "personal-api", { linux: { store: "secret-service" } });
 }
 
@@ -44,6 +45,6 @@ export async function localKey() {
     throw new CliError("Unlock the OS credential store or set GARMIN_PERSONAL_API_KEY.");
   }
   const key = stored || legacyKey(homedir());
-  if (!key) throw new CliError("Missing Garmin key. Run pace-garmin-mcp setup.");
+  if (!key) throw new CliError("Missing Garmin key. Run run-analyzer-mcp setup.");
   return key;
 }

@@ -8,12 +8,12 @@ import { UserError } from "./provider.ts";
 import { connect } from "./cli/connect.ts";
 import { deploy } from "./cli/deploy.ts";
 
-const usage = `pace-garmin-mcp [--fit]   Start the stdio server
-pace-garmin-mcp setup [--replace]   Store a key in your OS credential manager
-pace-garmin-mcp verify   With confirmation, read one activity
-pace-garmin-mcp logout   Remove the stored key
-pace-garmin-mcp connect codex|opencode [--fit] [--dry-run]   Register Pace for your user
-pace-garmin-mcp deploy --name NAME --namespace NUMBER [--dry-run]   Guided personal Worker
+const usage = `run-analyzer-mcp [--fit]   Start the stdio server
+run-analyzer-mcp setup [--replace]   Store a key in your OS credential manager
+run-analyzer-mcp verify   With confirmation, read one activity
+run-analyzer-mcp logout   Remove the stored key
+run-analyzer-mcp connect codex|opencode [--fit] [--dry-run]   Register Run Analyzer for your user
+run-analyzer-mcp deploy --name NAME --namespace NUMBER [--dry-run]   Guided personal Worker
 Offline demo from a source checkout: npm run demo`;
 
 function terminal() {
@@ -51,12 +51,12 @@ async function main(args: string[]) {
     const key = await password({ message: "Garmin Personal API key:" });
     saveKey(store, key, command === "setup --replace");
     return console.log(
-      "Key saved to your OS credential store. Run pace-garmin-mcp verify to check access.",
+      "Key saved to your OS credential store. Run run-analyzer-mcp verify to check access.",
     );
   }
   if (command === "logout" || command === "verify") {
     if (command === "logout") {
-      if (await approve("Remove Pace's key from the OS credential store?")) {
+      if (await approve("Remove Run Analyzer's key from the OS credential store?")) {
         (await keyring()).deletePassword();
         console.log("Environment variables and legacy key files are unchanged.");
       }

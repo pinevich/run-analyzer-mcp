@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/client";
@@ -13,6 +13,8 @@ try {
   const [pack] = JSON.parse(
     execFileSync(node, [npm, "pack", "--json", "--pack-destination", cwd], { encoding: "utf8" }),
   );
+  assert.equal(pack.name, "run-analyzer-mcp");
+  assert.equal(pack.filename, `run-analyzer-mcp-${pack.version}.tgz`);
   for (const { path } of pack.files)
     assert.match(
       path,
@@ -31,17 +33,18 @@ try {
     ],
     { cwd },
   );
-  const entry = join(cwd, "node_modules/pace-garmin-mcp/lib/stdio.js");
+  const entry = join(cwd, "node_modules/run-analyzer-mcp/lib/stdio.js");
   writeFileSync(
     join(cwd, "consumer.mts"),
     `
-    import { Pace, PaceError, type PaceOptions } from "pace-garmin-mcp";
-    const options: PaceOptions = { apiKey: "synthetic", fetch: async (_, init) =>
+    import { RunAnalyzer, RunAnalyzerError, type RunAnalyzerOptions, Pace } from "run-analyzer-mcp";
+    if (Pace !== RunAnalyzer) throw Error("Broken legacy export");
+    const options: RunAnalyzerOptions = { apiKey: "synthetic", fetch: async (_, init) =>
       init.method === "POST" ? new Response("token") : Response.json([]) };
-    const pace = new Pace(options);
+    const pace = new RunAnalyzer(options);
     const page = await pace.activities.list();
     const id: string | undefined = page.data.items.at(0)?.id;
-    if (id || page.partial || !PaceError) throw Error("Unexpected SDK response");
+    if (id || page.partial || !RunAnalyzerError) throw Error("Unexpected SDK response");
     if (false) {
       // @ts-expect-error IDs must be strings
       await pace.activities.details({id: 123});
@@ -62,13 +65,13 @@ try {
     { cwd, stdio: "inherit" },
   );
   execFileSync(node, ["consumer.mjs"], { cwd });
-  const bin = join(cwd, "node_modules/.bin/pace-garmin-mcp");
+  const bin = join(cwd, "node_modules/.bin/run-analyzer-mcp");
   const help = execFileSync(
     process.platform === "win32" ? node : bin,
     process.platform === "win32" ? [entry, "--help"] : ["--help"],
     { cwd, encoding: "utf8" },
   );
-  assert.match(help, /setup/);
+  assert.match(help, /run-analyzer-mcp setup/);
   execFileSync(
     node,
     [entry, "deploy", "--name", "synthetic-pace", "--namespace", "123456", "--dry-run"],
@@ -93,6 +96,8 @@ try {
         env: { HOME: cwd, GARMIN_PERSONAL_API_KEY: "synthetic" },
       }),
     );
+    assert.equal(client.getServerVersion()?.name, pack.name);
+    assert.equal(client.getServerVersion()?.version, pack.version);
     const { tools } = await client.listTools();
     assert.ok(tools.some((t) => t.name === "get_activities"));
     assert.ok(!tools.some((t) => t.name === "get_activity_splits"));
@@ -100,6 +105,24 @@ try {
     await client.close();
   }
   console.log("Installed tarball: contents, CLI and offline tool discovery passed.");
+  if (process.argv.includes("--release")) {
+    const archive = join(cwd, pack.filename);
+    execFileSync(
+      node,
+      [
+        npm,
+        "publish",
+        archive,
+        "--dry-run",
+        "--ignore-scripts",
+        "--access=public",
+        "--registry=https://registry.npmjs.org/",
+      ],
+      { stdio: "inherit" },
+    );
+    copyFileSync(archive, pack.filename);
+    console.log(`Checked locally: ${pack.filename}\nIntegrity: ${pack.integrity}`);
+  }
 } finally {
   rmSync(cwd, { recursive: true, force: true });
 }
