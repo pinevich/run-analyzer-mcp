@@ -11,7 +11,15 @@ import {
   recoverySchema,
 } from "./provider.ts";
 import { dates, trends } from "./metrics.ts";
-import { running, profile, profileSchema, performance, performanceSchema } from "./planning.ts";
+import {
+  running,
+  profile,
+  profileSchema,
+  performance,
+  performanceSchema,
+  load,
+  loadSchema,
+} from "./planning.ts";
 import { recovery, training, warnMissing } from "./analytics.ts";
 import { splits, splitsSchema, timeline, timelineSchema } from "./dynamics.ts";
 
@@ -244,6 +252,23 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
       annotations,
     },
     (args) => result(async (p, warn) => performance(await running(p, args, warn), warn)),
+  );
+  server.registerTool(
+    "get_training_load",
+    {
+      title: "Running volume changes and optional recovery baseline",
+      description:
+        "Up to 84 inclusive days: distance and duration changes for full weeks from start, longest run share and streaks. No Garmin load, intensity zones or hard-session classification. Optional recovery compares last 7 days to preceding 7–21 days in range; delta requires at least half of each measured. Garmin may substitute daily minimum HR for resting HR.",
+      inputSchema: range.extend({
+        include_recovery: z
+          .boolean()
+          .default(false)
+          .describe("Also read daily health data. Requires 14+ days."),
+      }),
+      outputSchema: output(loadSchema),
+      annotations,
+    },
+    (args) => result((p, warn) => load(p, args, warn)),
   );
   if (enableFit) {
     async function run(provider: TrainingDataProvider, id: string) {

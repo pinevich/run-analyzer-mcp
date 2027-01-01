@@ -26,7 +26,7 @@ test("MCP over real stdio discovers and exercises all tools in demo mode", async
       }),
     );
     const { tools } = await client.listTools();
-    assert.equal(tools.length, 9);
+    assert.equal(tools.length, 10);
     const range = { start: "2026-11-02", end: "2026-11-08" };
     for (const t of tools) {
       assert.equal(t.annotations?.readOnlyHint, true);
