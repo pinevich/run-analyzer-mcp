@@ -52,7 +52,7 @@ The initial ten questions scored 8/10. After clarifying granularity and ID looku
 The server requires an ID for timeline calls and returns no GPS data regardless of route selection.
 
 ```bash
-node scripts/score-routes.ts --fit --questions --metadata | swift scripts/route-local.swift | node scripts/score-routes.ts --fit
+node __test__/eval/score-routes.ts --fit --questions --metadata | swift __test__/eval/route-local.swift | node __test__/eval/score-routes.ts --fit
 ```
 
 ## Synthetic Worker benchmark

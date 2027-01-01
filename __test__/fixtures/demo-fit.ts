@@ -1,5 +1,5 @@
 import { zipSync } from "fflate";
-import { fitCrc, type Run } from "./fit.ts";
+import { fitCrc, type Run } from "../../src/fit.ts";
 
 // Synthetic wire fixture. Keep coordinates and serial sentinels in the input only.
 export function encodeRun(run: Run, sport = 1) {

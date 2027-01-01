@@ -1,6 +1,6 @@
 import { fixtureFetch, type Sample } from "./demo.ts";
 
-// Fictional Monday–Sunday weeks, 17 August through 8 November 2026.
+// Fictional Monday–Sunday weeks, 17 August through 8 November 2026. No network access.
 export function seasonFetch() {
   const activities: Sample[] = [];
   const summaries: Record<string, string | number>[] = [];

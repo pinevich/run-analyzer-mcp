@@ -5,7 +5,7 @@ import { dates, trends } from "../src/metrics.ts";
 import { type Activity, type RecoveryDay, type TrainingDataProvider } from "../src/provider.ts";
 import { GarminPersonalProvider } from "../src/garmin-provider.ts";
 import { garmin } from "../src/garmin.ts";
-import { demoFetch } from "../src/demo.ts";
+import { demoFetch } from "./fixtures/demo.ts";
 
 const range = { start: "2026-11-02", end: "2026-11-08", sport: "running" };
 const demo = new GarminPersonalProvider(garmin("synthetic", demoFetch), "synthetic demo");

@@ -2,7 +2,9 @@
 
 Between the [personal MVP](phase-1.md) and the [private pilot](phase-2.md). Validate the five tools and how an MCP client selects them before deploying. Use synthetic data throughout the required checks. The owner separately authorized one live smoke check. No cloud deployment.
 
-**Status: local acceptance passed.** January 1, 2027: 32 automated tests passed and 5 tools inspected. After the [original 25/30 routing trial](../../VALIDATION.md#results), clarify list pagination, sport totals and average selection. Evaluate model-generated arguments and answers using [30 fresh GPT-6.2 Sol questions](../../SOL-EVAL.md), as requested. The model, prompts and evaluation method changed. Phase 2 remains on hold pending approval.
+**Status: local acceptance passed.** January 1, 2027: 32 automated tests passed and 5 tools inspected. After the [original 25/30 routing trial](../../__test__/eval/VALIDATION.md#results), clarify list pagination, sport totals and average selection. Evaluate model-generated arguments and answers using [30 fresh GPT-6.2 Sol questions](../../__test__/eval/SOL-EVAL.md), as requested. The model, prompts and evaluation method changed.
+
+- [x] Isolate all validation code, benchmarks, demo data and reports under [__test__](../../__test__/README.md) to keep production independent of fixtures. Use a separate synthetic entry point and reject legacy fixture flags before production loads credentials.
 
 ## 1. Reproduce the baseline
 
@@ -29,7 +31,7 @@ npm run demo
 From the repository root, launch [MCP Inspector](https://github.com/modelcontextprotocol/inspector) locally with the synthetic server:
 
 ```sh
-npx @modelcontextprotocol/inspector node src/stdio.ts --demo
+npx @modelcontextprotocol/inspector node __test__/stdio.ts --demo
 ```
 
 - [x] Discover all five tools. Inspect descriptions, schemas, read-only annotations, `source`, text and structured output. Copy an activity ID unchanged into the detail tool.
@@ -41,7 +43,7 @@ Inspector 2.21.0 CLI reported 11 output portability warnings. Restricting presen
 ## 4. Evaluate conversations
 
 - [x] Connect the MCP SDK client to `--demo` and `--season`. Use fictional prompts only. Keep model calls in the optional local evaluation client. Start with fresh sessions and explicit fixture dates.
-- [x] Prepare [30 questions](../../VALIDATION.md) with acceptable tool sequences and expected answers before running them. Include follow-ups, ambiguous dates, unsupported requests and questions requiring multiple calls. For relative dates, supply a fixed reference date.
+- [x] Prepare [30 questions](../../__test__/eval/VALIDATION.md) with acceptable tool sequences and expected answers before running them. Include follow-ups, ambiguous dates, unsupported requests and questions requiring multiple calls. For relative dates, supply a fixed reference date.
 - [x] Record the routing client, model environment, prompts, selected sequences and failures. After six misses on the first run, clarify pagination, ID lookup, aggregate queries and unsupported data in tool descriptions. Use a separate optional on-device Swift client to avoid external model dependencies in Pace.
 - [x] Review model-generated arguments, extra calls, numerical errors and unsupported claims. Three GPT-6.2 Sol clients used synthetic MCP via the stdio probe, ten questions per batch. Record reported calls and limitations separately from the earlier classifier.
 
@@ -66,5 +68,5 @@ Inspector 2.21.0 CLI reported 11 output portability warnings. Restricting presen
 ## Live smoke check — authorized once
 
 - [x] Keep the personal key in the Git-ignored root `.env` with owner-only access. Load it explicitly for approved checks so routine tests remain synthetic.
-- [x] Ran `node --env-file=.env scripts/verify-live.ts` once on January 1, 2027. One token exchange and one activity read succeeded. The check reports only status, caps requests and does not retry. Follow [AGENTS.md](../../AGENTS.md) for any future authorization.
+- [x] Ran the manual check (now `node --env-file=.env __test__/scripts/verify-live.ts`) once on January 1, 2027. One token exchange and one activity read succeeded. The check reports only status, caps requests and does not retry. Follow [AGENTS.md](../../AGENTS.md) for any future authorization.
 - [ ] Compare selected results with Garmin Connect using a local client only with consent. Review privacy and obtain additional consent before sending any real health data to an AI provider. Keep this optional check separate from the synthetic acceptance results.

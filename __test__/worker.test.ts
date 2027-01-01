@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRemoteJWKSet, customFetch, exportJWK, generateKeyPair, SignJWT } from "jose";
 import { buildWorker, type Env } from "../src/worker.ts";
-import { demoFetch } from "../src/demo.ts";
+import { demoFetch } from "./fixtures/demo.ts";
 const env: Env = {
   MCP_HOST: "pace-mcp.example.workers.dev",
   MCP_LIMIT: {

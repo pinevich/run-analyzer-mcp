@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { fixtureWorker } from "./scripts/fixture-worker.ts";
+import { fixtureWorker } from "../fixtures/fixture-worker.ts";
 
 const run = process.argv[2];
 if (run === undefined) {

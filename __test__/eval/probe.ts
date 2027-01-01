@@ -3,7 +3,7 @@ import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { text } from "node:stream/consumers";
 import { z } from "zod";
-import { warningSchema } from "../src/provider.ts";
+import { warningSchema } from "../../src/provider.ts";
 
 const batch = z
   .array(
@@ -20,7 +20,7 @@ try {
   await client.connect(
     new StdioClientTransport({
       command: process.execPath,
-      args: ["src/stdio.ts", "--season"],
+      args: ["__test__/stdio.ts", "--season"],
       env: { HOME: "/nonexistent-pace-demo", GARMIN_PERSONAL_API_KEY: "synthetic-only" },
     }),
   );

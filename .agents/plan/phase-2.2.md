@@ -1,6 +1,6 @@
 # Phase 2.2 — Activity splits and timeline
 
-Implemented and verified locally with synthetic data. [Plan index](README.md) · [FIT feasibility and sources](phase-2.1.md) · [Measurements](../../FIT-EVAL.md)
+Implemented and verified locally with synthetic data. [Plan index](README.md) · [FIT feasibility and sources](phase-2.1.md) · [Measurements](../../__test__/eval/FIT-EVAL.md)
 
 Summary data cannot show how pace and heart rate change within a run. Two optional read-only tools preserve the existing five. The owner authorized implementation, testing and Git push. The demo and season servers expose seven tools. Real stdio requires `--fit`; the Worker requires `ENABLE_FIT=true`. Neither was enabled against real data.
 
@@ -21,5 +21,6 @@ Summary data cannot show how pace and heart rate change within a run. Two option
 
 - [x] Verify independent numerical answers, pauses, smart recording, partial windows, missing data, compressed timestamps, corrupt files and oversized archives.
 - [x] Test both transports, filtering, errors and download counts. Node 24 `npm run check` passed all 46 tests, lint, type checking and compiled Worker checks.
+- [x] Move the FIT encoder and benchmark into `__test__` and keep `fflate` development-only. All 47 tests passed including the new stdio separation guard.
 - [x] Test seven-tool discovery and routing on fresh synthetic questions. Apple routing finished at 26/30.
 - [ ] Meet the 95% routing target on a new independent client evaluation before recommending remote use.

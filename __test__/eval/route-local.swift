@@ -1,7 +1,7 @@
 import Foundation
 import FoundationModels
 
-// Optional macOS evaluation client. No model runs in the MCP server or CI.
+// Optional macOS evaluation client. Run from the repository root, outside CI.
 let codes = [
     "get_activities": "L", "get_activity_details": "D", "get_training_summary": "S",
     "get_recovery": "R", "get_trends": "T", "lookup_then_details": "LD",

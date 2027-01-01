@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { zipSync } from "fflate";
 import { decodeRun, fitCrc, type Run } from "../src/fit.ts";
 import { activityFile } from "../src/fit-archive.ts";
-import { encodeRun } from "../src/demo-fit.ts";
+import { encodeRun } from "./fixtures/demo-fit.ts";
 import { splits, timeline } from "../src/dynamics.ts";
 import { garmin } from "../src/garmin.ts";
 import { GarminPersonalProvider } from "../src/garmin-provider.ts";

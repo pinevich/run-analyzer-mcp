@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { fixtureWorker } from "./fixture-worker.ts";
-import { demoArchive } from "../src/demo-fit.ts";
+import { fixtureWorker } from "../fixtures/fixture-worker.ts";
+import { demoArchive } from "../fixtures/demo-fit.ts";
 
 // Process RSS includes the workerd runtime and simulator overhead, not just our isolate.
 function rss() {

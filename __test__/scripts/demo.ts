@@ -6,7 +6,7 @@ try {
   await client.connect(
     new StdioClientTransport({
       command: process.execPath,
-      args: ["src/stdio.ts", "--demo"],
+      args: ["__test__/stdio.ts", "--demo"],
     }),
   );
   const { tools } = await client.listTools();

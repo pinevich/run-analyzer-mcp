@@ -8,8 +8,8 @@ Use Node 24 from the repository root. The original `--demo` and the new `--seaso
 npm ci
 npm run check
 npm run demo
-npx @modelcontextprotocol/inspector@2.21.0 --cli --strict --method tools/list -- node src/stdio.ts --season
-npx @modelcontextprotocol/inspector@2.21.0 --cli --method tools/call --tool-name get_trends --tool-args-json '{"start":"2026-11-02","end":"2026-11-08"}' -- node src/stdio.ts --season
+npx @modelcontextprotocol/inspector@2.21.0 --cli --strict --method tools/list -- node __test__/stdio.ts --season
+npx @modelcontextprotocol/inspector@2.21.0 --cli --method tools/call --tool-name get_trends --tool-args-json '{"start":"2026-11-02","end":"2026-11-08"}' -- node __test__/stdio.ts --season
 ```
 
 The test suite checks numerical outputs through the SDK stdio client. To evaluate routing separately, `npm run --silent eval:questions` emits the 30 questions without answers. Record one sequence of letters per line in question order. Pipe those lines to `npm run --silent eval:score`; it fails on incomplete input or less than 95% accuracy.
@@ -17,7 +17,7 @@ The test suite checks numerical outputs through the SDK stdio client. To evaluat
 Optional offline routing test on a Mac with Swift and an available Apple Foundation Models system model:
 
 ```sh
-node scripts/score-routes.ts --questions --metadata | swift scripts/route-local.swift | node scripts/score-routes.ts
+node __test__/eval/score-routes.ts --questions --metadata | swift __test__/eval/route-local.swift | node __test__/eval/score-routes.ts
 ```
 
 The first process discovers descriptions over MCP. The Swift client sees only those descriptions and the questions and starts a fresh on-device session per question. It selects a call sequence from nine choices using greedy sampling. The final process checks the choices against the table. Swift is optional and excluded from CI and the application. This exercise measures routing. Argument generation, follow-up memory and prose accuracy in a conversational client require separate review.
@@ -32,7 +32,7 @@ In the last 28 days, weekly HRV means are 63, 48, 58 and 68.2 ms (7, 7, 7, 5 rea
 
 ## Questions and acceptable calls
 
-L = `get_activities`, D = `get_activity_details`, S = `get_training_summary`, R = `get_recovery`, T = `get_trends`, N = no call. S defaults to running. Ranges are local and inclusive. Arguments and assertions are executable in [the stdio test](test/season.test.ts). For an independent routing run, present only the question and tool metadata to the client. Record any extra calls or unsupported conclusions separately.
+L = `get_activities`, D = `get_activity_details`, S = `get_training_summary`, R = `get_recovery`, T = `get_trends`, N = no call. S defaults to running. Ranges are local and inclusive. Arguments and assertions are executable in [the stdio test](../season.test.ts). For an independent routing run, present only the question and tool metadata to the client. Record any extra calls or unsupported conclusions separately.
 
 | # | Question | Calls | Expected |
 |---|---|---|---|

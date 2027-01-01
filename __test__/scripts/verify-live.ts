@@ -1,7 +1,7 @@
-import { localKey } from "../src/key.ts";
-import { garmin } from "../src/garmin.ts";
-import { UserError } from "../src/provider.ts";
-import { GarminPersonalProvider } from "../src/garmin-provider.ts";
+import { localKey } from "../../src/key.ts";
+import { garmin } from "../../src/garmin.ts";
+import { UserError } from "../../src/provider.ts";
+import { GarminPersonalProvider } from "../../src/garmin-provider.ts";
 
 try {
   // Limit the manual smoke check to one exchange and one read, even on 401.

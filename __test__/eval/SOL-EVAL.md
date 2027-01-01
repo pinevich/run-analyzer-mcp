@@ -43,7 +43,7 @@ Score the actual order of calls, including continuations; a redundant call fails
 
 **30/30 accepted sequences, 30/30 answers matched the key.** Five appropriate no-call responses, 30 reported tool calls, zero redundant calls, zero numerical errors and zero invented readings. This clears the local threshold of 29/30. Question 17 described the two nulls as “not recorded”; “unavailable in the returned data” is more precise because the upstream reason is unknown.
 
-Three independent OpenCode clients using standard GPT-6.2 Sol received questions 1–10, 11–20 and 21–30 respectively. Each discovered titles, descriptions and input schemas through `node scripts/probe.ts --tools`, chose its own calls, saw synthetic responses, then reported arguments and answers. Each batch shared context; 6–7 tested an explicit follow-up. The clients were instructed to minimize calls, clarify ambiguity, decline unsupported requests and avoid reading files. The test key was withheld from the prompts. The scorer checked reported call sequences; factual review was manual.
+Three independent OpenCode clients using standard GPT-6.2 Sol received questions 1–10, 11–20 and 21–30 respectively. Each discovered titles, descriptions and input schemas through `node __test__/eval/probe.ts --tools`, chose its own calls, saw synthetic responses, then reported arguments and answers. Each batch shared context; 6–7 tested an explicit follow-up. The clients were instructed to minimize calls, clarify ambiguity, decline unsupported requests and avoid reading files. The test key was withheld from the prompts. The scorer checked reported call sequences; factual review was manual.
 
 ### Reported calls and arguments
 
@@ -84,6 +84,6 @@ Each date below is MM-DD in 2026; one date means identical start and end. Flags 
 
 ### Reproduction and limitations
 
-Run `npm run --silent eval:questions -- --sol` to extract only the prompts. Give each client the date and instructions above. For calls, pipe an array such as `[{"question":1,"name":"get_training_summary","arguments":{"start":"2026-09-07","end":"2026-09-20","sport":"cycling"}}]` to `node scripts/probe.ts`. Each invocation opens a real SDK 2.6.0 stdio connection to `--season`. Use additional invocations for dependent calls. Pipe one route per line to `npm run --silent eval:score -- --sol`. The scorer does not invoke a model. Use fresh questions for future blind evaluations.
+Run `npm run --silent eval:questions -- --sol` to extract only the prompts. Give each client the date and instructions above. For calls, pipe an array such as `[{"question":1,"name":"get_training_summary","arguments":{"start":"2026-09-07","end":"2026-09-20","sport":"cycling"}}]` to `node __test__/eval/probe.ts`. Each invocation opens a real SDK 2.6.0 stdio connection to `--season`. Use additional invocations for dependent calls. Pipe one route per line to `npm run --silent eval:score -- --sol`. The scorer does not invoke a model. Use fresh questions for future blind evaluations.
 
 The previous Apple model trial used different prompts and a forced-choice classifier. The scores cannot isolate the effect of metadata changes. This test used a CLI bridge and fictional data; production ChatGPT discovery, authorization, independent turns and real-world reliability remain unverified.

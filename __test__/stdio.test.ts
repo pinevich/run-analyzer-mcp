@@ -1,7 +1,19 @@
 import { test } from "node:test";
+import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+
+test("the production entry rejects old fixture flags before loading any credentials", () => {
+  for (const flag of ["--demo", "--season"]) {
+    const result = spawnSync(process.execPath, ["src/stdio.ts", flag], {
+      encoding: "utf8",
+      env: { HOME: "/nonexistent-pace-demo" },
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /npm run demo/);
+  }
+});
 
 test("MCP over real stdio discovers and exercises all tools in demo mode", async () => {
   const client = new Client({ name: "pace-test", version: "1.0.0" });
@@ -9,7 +21,7 @@ test("MCP over real stdio discovers and exercises all tools in demo mode", async
     await client.connect(
       new StdioClientTransport({
         command: process.execPath,
-        args: ["src/stdio.ts", "--demo"],
+        args: ["__test__/stdio.ts", "--demo"],
         env: { GARMIN_PERSONAL_API_KEY: "unused-sentinel", HOME: "/nonexistent-pace-demo" },
       }),
     );

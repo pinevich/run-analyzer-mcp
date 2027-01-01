@@ -7,7 +7,10 @@ async function metadata() {
   const client = new Client({ name: "pace-router", version: "0.1.0" });
   try {
     await client.connect(
-      new StdioClientTransport({ command: process.execPath, args: ["src/stdio.ts", "--season"] }),
+      new StdioClientTransport({
+        command: process.execPath,
+        args: ["__test__/stdio.ts", "--season"],
+      }),
     );
     const { tools } = await client.listTools();
     return tools.map((t) => `${t.name}: ${t.description}`).join(" ");
@@ -19,10 +22,10 @@ async function metadata() {
 // Keep the answer key out of the model input. Score only after all decisions.
 const fit = process.argv.includes("--fit");
 const source = fit
-  ? "../FIT-EVAL.md"
+  ? "./FIT-EVAL.md"
   : process.argv.includes("--sol")
-    ? "../SOL-EVAL.md"
-    : "../VALIDATION.md";
+    ? "./SOL-EVAL.md"
+    : "./VALIDATION.md";
 const document = readFileSync(new URL(source, import.meta.url), "utf8");
 const questions = document.split("## Questions and acceptable calls")[1]?.split("\n## ")[0];
 if (!questions) throw Error("Missing evaluation question section.");

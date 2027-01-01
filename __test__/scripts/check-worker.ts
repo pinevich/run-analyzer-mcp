@@ -1,7 +1,7 @@
-import { fixtureWorker } from "./fixture-worker.ts";
+import { fixtureWorker } from "../fixtures/fixture-worker.ts";
 // Exercise the actual bundle in workerd with an isolated mock for every outbound call.
 import assert from "node:assert/strict";
-import { demoFetch } from "../src/demo.ts";
+import { demoFetch } from "../fixtures/demo.ts";
 
 let calls = 0;
 const { worker, proof } = await fixtureWorker(async (url, init) => {

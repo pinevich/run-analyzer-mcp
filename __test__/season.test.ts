@@ -13,7 +13,7 @@ const running = { ...full, sport: "running" };
 
 test("evaluation input excludes the answer key and results table", () => {
   const questions = (...flags: string[]) =>
-    execFileSync(process.execPath, ["scripts/score-routes.ts", "--questions", ...flags], {
+    execFileSync(process.execPath, ["__test__/eval/score-routes.ts", "--questions", ...flags], {
       encoding: "utf8",
     })
       .trim()
@@ -31,7 +31,7 @@ test("evaluation input excludes the answer key and results table", () => {
 
 test("blind probe only exposes synthetic tools and rejects transport overrides", () => {
   const run = (input: unknown) =>
-    execFileSync(process.execPath, ["scripts/probe.ts"], {
+    execFileSync(process.execPath, ["__test__/eval/probe.ts"], {
       input: JSON.stringify(input),
       encoding: "utf8",
       stdio: ["pipe", "pipe", "pipe"],
@@ -49,7 +49,7 @@ test("season: replay the synthetic answer key over MCP stdio", async (t) => {
   await client.connect(
     new StdioClientTransport({
       command: process.execPath,
-      args: ["src/stdio.ts", "--season"],
+      args: ["__test__/stdio.ts", "--season"],
       env: { HOME: "/nonexistent-pace-demo", GARMIN_PERSONAL_API_KEY: "unused-sentinel" },
     }),
   );

@@ -98,6 +98,6 @@ Sign in as the owner, list the tools and ask for your most recent activity. You 
 
 ## Optional FIT processing
 
-Leave `ENABLE_FIT` unset for the private pilot. Setting the Worker binding to the string `true` exposes two additional running tools. This allows full activity archives, potentially including GPS, to pass through Cloudflare memory. The Worker returns only derived measurements. Check the owner's consent, terms, CPU, memory and plan limits before enabling this or refreshing tool discovery in ChatGPT. [Local measurements](FIT-EVAL.md) do not establish free-tier suitability. The local `--fit` option is independent.
+Leave `ENABLE_FIT` unset for the private pilot. Setting the Worker binding to the string `true` exposes two additional running tools. This allows full activity archives, potentially including GPS, to pass through Cloudflare memory. The Worker returns only derived measurements. Check the owner's consent, terms, CPU, memory and plan limits before enabling this or refreshing tool discovery in ChatGPT. [Local measurements](__test__/eval/FIT-EVAL.md) do not establish free-tier suitability. The local `--fit` option is independent.
 
 For updates, review the code and dependency lockfile, run `npm ci` and `npm run check`, then redeploy. Revoke credentials at Garmin and remove the Worker if retiring the service. Remove its Access application after the Worker is offline.

@@ -1,4 +1,4 @@
-import type { FetchFn } from "./garmin.ts";
+import type { FetchFn } from "../../src/garmin.ts";
 import { demoArchive } from "./demo-fit.ts";
 
 export type Sample = {

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { Miniflare, Response as RuntimeResponse } from "miniflare";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
-import type { FetchFn } from "../src/garmin.ts";
+import type { FetchFn } from "../../src/garmin.ts";
 
 export async function fixtureWorker(send: FetchFn) {
   const issuer = "https://test-only.cloudflareaccess.com";
