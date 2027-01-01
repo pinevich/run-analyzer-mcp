@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/client";
@@ -14,6 +21,14 @@ try {
     execFileSync(node, [npm, "pack", "--json", "--pack-destination", cwd], { encoding: "utf8" }),
   );
   assert.equal(pack.name, "run-analyzer-mcp");
+  const manifest = JSON.parse(readFileSync("server.json", "utf8"));
+  const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+  assert.equal(manifest.name, pkg.mcpName);
+  assert.equal(manifest.version, pack.version);
+  assert.equal(manifest.packages[0].version, pack.version);
+  assert.equal(manifest.packages[0].identifier, pack.name);
+  assert.equal(pkg.repository.url, `git+${manifest.repository.url}.git`);
+  assert.ok(readFileSync("CHANGELOG.md", "utf8").includes(`## ${pack.version}\n`));
   assert.equal(pack.filename, `run-analyzer-mcp-${pack.version}.tgz`);
   for (const { path } of pack.files)
     assert.match(
