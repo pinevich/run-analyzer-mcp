@@ -34,12 +34,14 @@ jobs:
         name: Exercise Secret Service in an isolated session
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends gnome-keyring dbus-daemon
+          sudo apt-get install -y --no-install-recommends gnome-keyring dbus-daemon libglib2.0-bin
+          # D-Bus activation and the unlocked daemon must share a runtime directory.
+          export HOME="$(mktemp -d)"
+          export XDG_RUNTIME_DIR="$HOME/runtime"
+          mkdir -m 700 "$XDG_RUNTIME_DIR"
           dbus-run-session -- bash -ec '
-            export HOME="$(mktemp -d)"
-            export XDG_RUNTIME_DIR="$HOME/runtime"
-            mkdir -m 700 "$XDG_RUNTIME_DIR"
             printf synthetic | gnome-keyring-daemon --unlock --components=secrets
+            gdbus wait --session --timeout 15 org.freedesktop.secrets
             node __test__/scripts/check-credentials.ts
           '
       - if: runner.os != 'Linux'
