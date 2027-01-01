@@ -1,9 +1,15 @@
 # Run Analyzer — Garmin running analytics
 
+[![npm](https://img.shields.io/npm/v/run-analyzer-mcp)](https://www.npmjs.com/package/run-analyzer-mcp)
+[![CI](https://github.com/tUnknownLegend/run-analyzer-mcp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tUnknownLegend/run-analyzer-mcp/actions/workflows/ci.yml)
+[![Node 24+](https://img.shields.io/badge/Node.js-24%2B-43853d)](https://nodejs.org/)
+[![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 Run Analyzer is an independent, read-only MCP server and TypeScript SDK for one Garmin Connect account. Use your own key for personal, non-commercial analysis of activities, training, sleep and recovery.
 
 - **[Local setup](#local-setup)** — OpenCode, Codex or a desktop client that supports stdio.
 - **[ChatGPT web](#chatgpt-web)** — connect to your own Cloudflare Worker. Your computer can be off.
+- **[Examples](#what-to-ask)** · **[TypeScript SDK](#typescript-sdk)** · **[Contribute](https://github.com/tUnknownLegend/run-analyzer-mcp/blob/main/CONTRIBUTING.md)**
 
 Your chat app and model provider can see the health data you request. Keep your Garmin key out of chat, client configuration and Git.
 
@@ -16,7 +22,14 @@ npm install -g run-analyzer-mcp
 run-analyzer-mcp --help
 ```
 
-Run `run-analyzer-mcp setup` and paste your [Garmin key](https://connect.garmin.com/app/settings/personalApiToken) at the hidden prompt. `run-analyzer-mcp verify` asks before reading one activity. Set your client's stdio command to `run-analyzer-mcp` with no arguments. Add `--fit` only to enable activity file downloads.
+Create a [Garmin key](https://connect.garmin.com/app/settings/personalApiToken). Paste it at the hidden setup prompt. Verification asks before reading one activity.
+
+```sh
+run-analyzer-mcp setup
+run-analyzer-mcp verify
+```
+
+Setup uses macOS Keychain, Windows Credential Manager or Linux Secret Service. Use `run-analyzer-mcp setup --replace` to rotate the stored key and `run-analyzer-mcp logout` to remove it. Headless users can inject `GARMIN_PERSONAL_API_KEY` with a secret manager. This variable overrides the stored key.
 
 ### Automatic client setup
 
@@ -28,6 +41,13 @@ run-analyzer-mcp connect opencode
 ```
 
 Review the paths and confirm. This adds or replaces `pace` for your user. Add `--dry-run` to preview without changes, or `--fit` for activity files. Run `codex mcp list` or `opencode mcp list` to verify. Register again if Node or Run Analyzer moves. Use a persistent install, since `npx` cache paths can expire.
+
+For other clients, choose stdio and set the command to `run-analyzer-mcp`. Leave arguments empty unless you want `--fit`. Restart the client and ask **“Use pace to list my last three runs, with distance and average heart rate.”**
+
+For a test without a Garmin key, run `npm ci` and `npm run demo` in a source checkout. The fictional runner has two runs totaling 15 km.
+
+<details>
+<summary>Manual setup from source</summary>
 
 ### From source
 
@@ -85,6 +105,8 @@ Save and restart the client. To try fictional data without a key, use `__test__/
 ### 3. Check the connection
 
 Start a new chat, enable `pace` and ask: **“Use Run Analyzer to show my latest run, including distance, pace and average heart rate.”** Approve the tool call if prompted.
+
+</details>
 
 ## TypeScript SDK
 
