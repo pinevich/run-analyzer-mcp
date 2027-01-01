@@ -30,6 +30,8 @@ The plan is split by phase so verification and decisions stay with the work they
 
 ## Experiment results
 
+- [2027-01-01 — Lap classification and timing](2027-01-01-lap-timing.md): device evidence, fallback checks and limits.
+
 - [2027-01-01 — Long runs and Garmin outages](2027-01-01-long-run.md): live FIT check, timeline paging and retry limits.
 
 - [2027-01-01 — FIT private pilot and split correction](2027-01-01-fit-pilot.md): live diagnostic and synthetic regression checks.
