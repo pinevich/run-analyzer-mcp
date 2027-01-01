@@ -7,7 +7,8 @@ The private pilot encountered a Garmin 504. Keep all five tools and their data s
 - [x] Provide safe JSON error text and MCP instructions to discourage alternate sources or automatic client retries. Keep health data out of storage and logs.
 - [x] Node 24 `npm run check`: 38 synthetic tests, lint, types and compiled Worker passed. Offline demo passed. No Garmin reads.
 - [x] PR #1 review: handle 401 and transient errors in either order within existing budgets. Keep body timeouts actionable and report the default 60-second cooldown. Reject JSON `null` and null list envelopes to prevent false totals and missing source warnings. Preserve HTTP 204 as empty. Node 24 checks passed with 54 synthetic tests.
-- [ ] Deploy separately when authorized and verify client handling of updated output metadata.
+- [x] January 1, 2027: deployed `main` at `4f3e9e1` to the existing `pace-mcp` Worker with owner authorization. Node 24.24.0 clean install and `npm run check` passed 71 synthetic tests and the compiled Worker. Cloudflare confirmed 100% traffic on `2543a3c3-f7e1-41cf-86d7-cba399e0a3b0` (61 ms startup, 263.84 KiB gzip). Previous version for rollback: `c27c7544-bcd4-46e5-977a-ea0080b86cc6`. Confirmed all five secret names, rate limiter and anonymous HTTP 401 with Bearer challenge. The build exposes 11 default tools; FIT remains disabled. No live Garmin reads.
+- [ ] Verify authenticated client discovery and handling of updated output metadata. Live Garmin reads require separate authorization.
 
 - [x] Validate Garmin lists and daily/HRV envelopes through Zod before normalization. Preserve HTTP 204 and report malformed rows with a safe error, without copying private fields or returning validation details.
 
