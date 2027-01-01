@@ -8,6 +8,8 @@
 
 The earlier workerd benchmark omitted the additional sensor processing introduced in 2.6. Exercise the current bundled Worker with synthetic FIT files and mocked outbound requests. Keep FIT opt-in.
 
+- [x] [Cache experiment](2027-01-01-worker-fit-cache.md): four tools and three alternating run selections made three downloads across 12 calls. Check expiry, disabled mode, owner, key rotation, failures and rate limits separately.
+
 - [x] Extend `__test__/scripts/bench-fit.ts` to exercise splits, dynamics and 10/30/60-second timelines over 30 minutes, two hours and six hours. Generate one-second records at 3 m/s with gradual HR drift, changing cadence and elevation, six varying mechanics fields and labeled laps. Reuse the test encoder and existing ZIP writer.
 - [x] Assert one normal file GET per successful invocation. Check complete mechanics coverage, negative efficiency change for rising HR at constant speed, at most 360 consistency windows, and 361 input laps capped at 360 without discarding the independent half comparison. Reject a 361-window timeline before download. Require private, no-store responses below 256 KiB and check for synthetic private field sentinels.
 - [x] Run Node 24 `npm run check`, then `node __test__/scripts/bench-fit.ts` against that build. [Results and decision](2027-01-01-feedback-results.md): 18 local scenarios passed, remote enablement remains gated.

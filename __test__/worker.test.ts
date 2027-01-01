@@ -47,6 +47,83 @@ function req(
   });
 }
 
+test("FIT reuse is opt-in, short lived, owner protected and scoped to one installation and key", async (t) => {
+  const proof = await sign("me@example.com");
+  const other = await sign("other@example.com");
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  let files = 0;
+  const app = buildWorker(keys, async (url, init) => {
+    if (url.includes("activitylist-service")) return new Response(null, { status: 403 });
+    if (init.method === "GET") files++;
+    return demoFetch(url, init);
+  });
+  const settings: Env = { ...env, ENABLE_FIT: "true" };
+  const call = async (name: string, e = settings, token = proof, id = "103") => {
+    const response = await app.fetch(req(token, {}, "tools/call", { name, arguments: { id } }), e);
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    if (response.status === 200) assert.doesNotMatch(await response.text(), /"isError":true/);
+    return response.status;
+  };
+  const splits = "get_activity_splits";
+  await call(splits);
+  await call(splits);
+  assert.equal(files, 2);
+  settings.ENABLE_FIT_CACHE = "true";
+  await call(splits);
+  assert.equal(await call(splits, settings, other), 403);
+  assert.equal(
+    await call(splits, { ...settings, MCP_LIMIT: { limit: async () => ({ success: false }) } }),
+    429,
+  );
+  t.mock.timers.tick(59000);
+  for (const name of ["get_activity_timeline", "get_activity_pauses", "get_running_dynamics"])
+    assert.equal(await call(name), 200);
+  assert.equal(files, 3);
+  t.mock.timers.tick(1000);
+  await call(splits);
+  assert.equal(files, 4);
+  await call(splits, { ...settings });
+  assert.equal(files, 5);
+  settings.GARMIN_PERSONAL_API_KEY = "rotated";
+  await call(splits);
+  assert.equal(files, 6);
+  settings.OWNER_EMAIL = "other@example.com";
+  await call(splits, settings, other);
+  assert.equal(files, 7);
+  const denied = await app.fetch(
+    req(other, {}, "tools/call", { name: "get_activities", arguments: { limit: 1 } }),
+    settings,
+  );
+  assert.match(await denied.text(), /access_denied/);
+  await call(splits, settings, other);
+  assert.equal(files, 8);
+});
+
+test("a failed FIT download cannot populate the cache or serve a different activity", async () => {
+  let reads = 0;
+  const app = buildWorker(keys, async (url, init) => {
+    if (init.method === "GET" && ++reads === 2) return new Response("private", { status: 404 });
+    return demoFetch(url, init);
+  });
+  const proof = await sign("me@example.com");
+  const settings = { ...env, ENABLE_FIT: "true", ENABLE_FIT_CACHE: "true" };
+  for (const [id, failed] of [
+    ["103", false],
+    ["101", true],
+    ["101", false],
+    ["101", false],
+  ] as const) {
+    const response = await app.fetch(
+      req(proof, {}, "tools/call", { name: "get_activity_splits", arguments: { id } }),
+      settings,
+    );
+    const wire = await response.text();
+    assert.equal(wire.includes('"isError":true'), failed);
+    if (failed) assert.match(wire, /not_found/);
+  }
+  assert.equal(reads, 3);
+});
+
 test("Worker fails closed without config, valid Access proof and the exact owner", async () => {
   let hits = 0;
   const app = buildWorker(keys, async () => {

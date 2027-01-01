@@ -1,5 +1,7 @@
 # Phase 2 — Private ChatGPT pilot
 
+- [x] Optional `ENABLE_FIT_CACHE=true` permits reuse of one decoded run for 60 seconds after Access and quota checks. Clear on expiry at next authorized POST, key or owner changes, and observed access denial. Keep HTTP no-store. Default off because health data can remain in a warm instance.
+
 Authorized for the private pilot after [local validation](phase-1.5.md). [Plan index](README.md) · [Setup](../../CLOUDFLARE.md)
 
 The observed HTTP 504 prompted [Phase 2.1](phase-2.1.md). The January 1 rollout includes the retry and partial-result changes. Their behavior is verified locally only. Include retries in deployed subrequest measurements when authorized.
