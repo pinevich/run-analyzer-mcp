@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/client";
@@ -39,6 +39,15 @@ try {
     { cwd, encoding: "utf8" },
   );
   assert.match(help, /setup/);
+  for (const name of ["opencode", "codex"]) {
+    const preview = execFileSync(node, [entry, "connect", name, "--dry-run"], {
+      cwd,
+      encoding: "utf8",
+      env: { ...process.env, GARMIN_PERSONAL_API_KEY: "synthetic-private-key" },
+    });
+    assert.ok(preview.includes(JSON.stringify(realpathSync(entry))));
+    assert.doesNotMatch(preview, /synthetic-private-key/);
+  }
   const client = new Client({ name: "pack-check", version: "1" });
   try {
     await client.connect(

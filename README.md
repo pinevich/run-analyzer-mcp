@@ -13,6 +13,17 @@ Use Node.js 24 or newer. The npm package is **unpublished**. To install the loca
 
 Run `pace-garmin-mcp setup` and paste your [Garmin key](https://connect.garmin.com/app/settings/personalApiToken) at the hidden prompt. `pace-garmin-mcp verify` asks before reading one activity. Set your client's stdio command to `pace-garmin-mcp` with no arguments. Add `--fit` only to enable activity file downloads.
 
+### Automatic client setup
+
+Install the client CLI first. Choose one command:
+
+```sh
+pace-garmin-mcp connect codex
+pace-garmin-mcp connect opencode
+```
+
+Review the paths and confirm. This adds or replaces `pace` for your user. Add `--dry-run` to preview without changes, or `--fit` for activity files. Run `codex mcp list` or `opencode mcp list` to verify. Register again if Node or Pace moves. Use a persistent install, since `npx` cache paths can expire.
+
 ### From source
 
 Install [Node.js 24](https://nodejs.org/) and npm. From the repository folder, run:
