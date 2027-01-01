@@ -204,7 +204,7 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
       {
         title: "Run halves, mechanics, labeled laps and drift",
         description:
-          "Download one running FIT by ID. Compare elapsed halves, efficiency in metres per beat, cadence, mechanics and speed variability. Positive efficiency loss indicates drift for steady runs. Up to 360 laps with trigger, workout step and elapsed offsets. Use label for classification. Device intensity alone cannot establish a structured interval.",
+          "Download one running FIT by ID. Compare elapsed halves, efficiency in metres per beat, cadence and mechanics. For withheld drift, check withheld_reasons, paused_s, speed_cv_pct and each half's vertical_change_m_per_km. Up to 360 laps. Use label for classification. Lap offsets use the session clock, which can extend beyond the last sample.",
         inputSchema: api.dynamics.inputSchema,
         outputSchema: api.dynamics.outputSchema,
         annotations,

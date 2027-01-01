@@ -362,6 +362,9 @@ export function timeline(run: Run, query: WindowQuery, warn: Warn) {
 
 const sensor = z.strictObject({ mean: z.number(), covered_s: z.number() }).optional();
 const halfSchema = metrics.extend({
+  vertical_change_m_per_km: measurement.describe(
+    "Total ascent plus descent per kilometre of active distance. Sensitive to elevation noise.",
+  ),
   efficiency_m_per_beat: measurement,
   mechanics: z.strictObject({
     power_w: sensor,
@@ -379,6 +382,13 @@ export const dynamicsSchema = z.strictObject({
   pace_change_s_per_km: measurement,
   cadence_change_spm: measurement,
   window_seconds: z.number(),
+  complete_speed_windows: z.int().nonnegative(),
+  paused_s: measurement,
+  lap_clock_s: z
+    .number()
+    .describe(
+      "Elapsed limit for lap offsets. The FIT session can end after the final sensor sample.",
+    ),
   speed_cv_pct: measurement,
   efficiency_loss_pct: measurement,
   withheld_reasons: z.array(z.string()),
@@ -405,6 +415,10 @@ export const dynamicsSchema = z.strictObject({
 function half(b: Bucket, knownTimer: boolean) {
   return {
     ...stats(b),
+    vertical_change_m_per_km:
+      !b.unknown && b.distance > 0 && b.altTime === b.timer
+        ? round(((b.up + b.down) * 1000) / b.distance)
+        : null,
     efficiency_m_per_beat:
       knownTimer && !b.unknown && b.distance && b.hr && b.hrTime === b.timer
         ? round((60 * b.distance) / b.hr)
@@ -495,12 +509,22 @@ export function dynamics(run: Run, warn: Warn) {
       : null;
   const reasons: string[] = [];
   if (elapsed < 1800) reasons.push("Under 30 minutes.");
-  if (issue || a.timer + b.timer !== elapsed) reasons.push("Paused or unknown timer.");
+  const paused_s = knownUntil < elapsed ? null : elapsed - a.timer - b.timer;
+  if (paused_s === null) reasons.push(issue ?? "Timer stop without a recorded restart.");
+  else if (paused_s > 0) reasons.push(`Timer paused for ${paused_s} seconds.`);
   if (buckets.some((h) => h.unknown || !h.distance || !h.hr || h.hrTime < h.timer))
     reasons.push("Incomplete distance or HR.");
-  if (buckets.some((h) => h.altTime < h.timer || h.up + h.down > h.distance * 0.02))
-    reasons.push("Missing elevation or over 20 m total vertical change per km in a half.");
-  if (cv === null || cv > 5) reasons.push("Insufficient steady speed windows.");
+  for (const [name, h] of [
+    ["First", a],
+    ["Second", b],
+  ] as const) {
+    if (h.altTime < h.timer) reasons.push(`${name} half: incomplete elevation.`);
+    else if (!h.unknown && h.distance > 0 && h.up + h.down > h.distance * 0.02)
+      reasons.push(`${name} half: combined ascent and descent exceeded 20 m/km.`);
+  }
+  if (cv === null)
+    reasons.push("Need at least two complete speed windows with positive mean speed.");
+  else if (cv > 5) reasons.push("Speed variation exceeded 5%.");
   const laps = run.labeledLaps ?? [];
   // Watches can mark every ordinary split as "interval". Require separate
   // evidence of a workout step or a recorded rest/recovery phase.
@@ -515,7 +539,10 @@ export function dynamics(run: Run, warn: Warn) {
   if (recovery || classified.includes("interval"))
     reasons.push("Device reports intervals or recovery.");
   const complete = laps.length > 0 && laps.length === run.lapCount;
-  const timing = lapTiming(laps, complete, elapsed);
+  // Sensor samples can end before the session does. Do not extend the
+  // sampled halves or invent sensor readings to cover the remaining time.
+  const lap_clock_s = run.sessionElapsed ?? elapsed;
+  const timing = lapTiming(laps, complete && lap_clock_s >= elapsed - 1, lap_clock_s);
   if (laps.length && !complete) {
     reasons.push("Incomplete lap labels.");
     warn({
@@ -530,6 +557,9 @@ export function dynamics(run: Run, warn: Warn) {
     first_half,
     second_half,
     window_seconds,
+    complete_speed_windows: speeds.length,
+    paused_s,
+    lap_clock_s,
     pace_change_s_per_km: change(first_half.pace_s_per_km, second_half.pace_s_per_km),
     cadence_change_spm: change(first_half.avg_cadence_spm, second_half.avg_cadence_spm),
     speed_cv_pct: cv === null ? null : round(cv),
