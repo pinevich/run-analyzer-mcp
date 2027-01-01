@@ -14,6 +14,7 @@ version = os.environ["ONBOARD_VERSION"]
 with tempfile.TemporaryDirectory(prefix="fresh install ") as work:
     os.chdir(work)
     env = dict(os.environ, CODEX_HOME=work + "/codex", npm_config_cache=work + "/cache")
+    Path(env["CODEX_HOME"]).mkdir(mode=0o700)
     subprocess.run(["npm", "install", "-g", "--prefix", work, "--no-audit", "--no-fund",
                     "run-analyzer-mcp@" + version, "@openai/codex@0.180.0"], check=True, env=env)
     env["PATH"] = work + "/bin:" + env["PATH"]
