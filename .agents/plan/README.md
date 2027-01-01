@@ -31,6 +31,8 @@ The plan is split by phase so verification and decisions stay with the work they
 
 ## Experiment results
 
+- [2027-01-01 — FIT timeout responses](2027-01-01-fit-timeouts.md): checked raw HTTP replies and MCP client results for splits and dynamics.
+
 - [2027-01-01 — FIT elevation comparison](2027-01-01-elevation.md): recorded ascent and filtered estimates.
 
 - [2027-01-01 — Session clock and drift checks](2027-01-01-session-clock.md): lap timing and sensitivity to elevation noise.

@@ -2,6 +2,8 @@
 
 ## Request validation
 
+- [x] [FIT HTTP regression](2027-01-01-fit-timeouts.md): malformed IDs return `invalid_argument` before reading. An upstream 504 returns `unavailable` in both content fields. The reported outer label could not be reproduced on the Worker.
+
 - [x] Follow-up: keep discovery schemas and run validation once in the operation before provider access. The SDK's early validation produced text alone. Return matching redacted errors in `structuredContent` and `content`. HTTP tests cover both and confirm zero calls for invalid input. Protocol and client errors outside the tool handler remain separate.
 
 - [x] Reproduce a 31-day query over authenticated synthetic HTTP. The inclusive range succeeds with `limit=40`. A page limit of 100, negative offset, malformed dates, reversed and excessive ranges, uppercase sports and unknown keys fail before any upstream request. Exact arguments for the original client error remain unknown.

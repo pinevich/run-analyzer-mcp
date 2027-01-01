@@ -218,6 +218,8 @@ For long runs, omit `end_s` to get up to 360 windows per page. If you see `next_
 
 - **Invalid arguments:** Check `structuredContent.error.message` or the matching JSON in `content`. A client may reject a request before it reaches the server.
 
+- **HTTP 504:** Garmin’s gateway timed out. Run Analyzer returns `structuredContent.error.code: "unavailable"`. A local request timeout uses `"timeout"`. If the client shows a different label, check the tool error before changing the activity ID.
+
 - **Garmin unavailable:** Wait at least `retry_after_seconds` before trying again. Each tool call can retry one failed read after a connection error, timeout before response headers or HTTP 502–504 without `Retry-After`. Failed sign-ins and rate limits never trigger automatic retries.
 - **Missing Garmin key:** Check the key file or the environment inherited by the client. Restart the client after changing the key.
 - **Key file accessible to others:** Run `chmod 600 ~/.config/garmin/connect-personal-api-key`.
