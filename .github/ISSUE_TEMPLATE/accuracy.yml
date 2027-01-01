@@ -1,0 +1,28 @@
+name: Analytics accuracy
+description: Report a surprising number, missing reading or incorrect unit.
+labels: [accuracy, bug]
+body:
+  - type: markdown
+    attributes:
+      value: This report is public. Use fictional numbers and dates only. Never attach Garmin exports, FIT files, screenshots, GPS tracks, activity IDs or chat logs.
+  - type: input
+    id: tool
+    attributes:
+      label: Tool or SDK method and version
+      placeholder: get_training_summary, 0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Small fictional example
+      description: Include units, missing samples, pauses and time boundaries if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: calculation
+    attributes:
+      label: Expected calculation and observed result
+      description: Show the arithmetic. Mention any partial result or warning without copying private values.
+    validations:
+      required: true

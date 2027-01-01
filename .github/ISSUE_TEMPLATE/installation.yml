@@ -1,0 +1,28 @@
+name: Installation or client setup
+description: Report a problem installing, configuring or starting Run Analyzer.
+labels: [installation, bug]
+body:
+  - type: markdown
+    attributes:
+      value: This report is public. Remove keys, tokens, usernames, paths, personal URLs and health data. Do not paste full logs or screenshots.
+  - type: input
+    id: versions
+    attributes:
+      label: Operating system, Node version, package version and client
+      placeholder: Ubuntu 24.04, Node 24, run-analyzer-mcp 0.1.0, Codex
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Where did it fail?
+      options: [Install, Setup, Verify, Connect, First tool call, Cloudflare, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps, expected behavior and sanitized error
+      description: Include only the command name and safe flags. Never share the value entered at a prompt.
+    validations:
+      required: true
