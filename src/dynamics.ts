@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { pace, round } from "./metrics.ts";
+import { elevationProfile } from "./elevation.ts";
 import { lapLabels, lapTriggers, type Mechanics, type Run } from "./fit.ts";
 import { UserError, type Warn } from "./provider.ts";
 
@@ -22,6 +23,10 @@ const metrics = z.strictObject({
   elevation_covered_s: z.number(),
 });
 export const splitsSchema = z.strictObject({
+  session_ascent_m: measurement.describe(
+    "Whole-session ascent recorded in FIT. Prefer this to summing split estimates.",
+  ),
+  session_descent_m: measurement.describe("Whole-session descent recorded in FIT."),
   excluded_paused_distance_m: z
     .number()
     .nonnegative()
@@ -33,8 +38,12 @@ export const splitsSchema = z.strictObject({
       km: z.int(),
       partial: z.boolean(),
       max_hr_bpm: measurement,
-      ascent_m: measurement,
-      descent_m: measurement,
+      ascent_m: measurement.describe(
+        "Estimated split ascent after filtering small elevation reversals.",
+      ),
+      descent_m: measurement.describe(
+        "Estimated split descent after filtering small elevation reversals.",
+      ),
     }),
   ),
 });
@@ -188,7 +197,12 @@ function splitDistances(points: Run["points"], timers: Run["timers"]) {
 
 // Divide movement among running seconds only, then
 // clip at either elapsed-time or kilometre boundaries. Timer stops can span windows.
-function aggregate(run: Run, warn: Warn, query?: WindowQuery) {
+function aggregate(
+  run: Run,
+  warn: Warn,
+  query?: WindowQuery,
+  heights?: ReturnType<typeof elevationProfile>,
+) {
   const { points } = run;
   const issue = timerIssue(run);
   const timers = issue ? [] : run.timers;
@@ -291,8 +305,11 @@ function aggregate(run: Run, warn: Warn, query?: WindowQuery) {
             out.cadenceTime += seconds;
           }
           if (a.altitude !== null && b.altitude !== null) {
-            const slope = (b.altitude - a.altitude) / active;
-            out.altitude += seconds * (a.altitude + slope * (elapsed + (lo + hi) / 2 - from));
+            const slope =
+              ((heights?.[i] ?? b.altitude) - (heights?.[i - 1] ?? a.altitude)) / active;
+            out.altitude +=
+              seconds *
+              ((heights?.[i - 1] ?? a.altitude) + slope * (elapsed + (lo + hi) / 2 - from));
             out.altTime += seconds;
             out.up += Math.max(0, slope * seconds);
             out.down += Math.max(0, -slope * seconds);
@@ -314,8 +331,10 @@ function aggregate(run: Run, warn: Warn, query?: WindowQuery) {
 }
 
 export function splits(run: Run, warn: Warn) {
-  const { buckets, excluded } = aggregate(run, warn);
+  const { buckets, excluded } = aggregate(run, warn, undefined, elevationProfile(run));
   return {
+    session_ascent_m: run.sessionAscent ?? null,
+    session_descent_m: run.sessionDescent ?? null,
     excluded_paused_distance_m: excluded,
     splits: buckets.map((b, i) => {
       const elevation = b.altTime > 0 && Math.abs(b.altTime - b.timer) < 1e-6;
@@ -363,7 +382,7 @@ export function timeline(run: Run, query: WindowQuery, warn: Warn) {
 const sensor = z.strictObject({ mean: z.number(), covered_s: z.number() }).optional();
 const halfSchema = metrics.extend({
   vertical_change_m_per_km: measurement.describe(
-    "Total ascent plus descent per kilometre of active distance. Sensitive to elevation noise.",
+    "Estimated ascent plus descent per active kilometre after filtering reversals under 2 m.",
   ),
   efficiency_m_per_beat: measurement,
   mechanics: z.strictObject({
@@ -490,7 +509,12 @@ function lapTiming(laps: NonNullable<Run["labeledLaps"]>, complete: boolean, ela
 export function dynamics(run: Run, warn: Warn) {
   const elapsed = run.points.at(-1)!.t,
     midpoint_s = elapsed / 2;
-  const { buckets, issue } = aggregate(run, warn, { interval_seconds: midpoint_s });
+  const { buckets, issue } = aggregate(
+    run,
+    warn,
+    { interval_seconds: midpoint_s },
+    elevationProfile(run),
+  );
   const a = buckets[0]!,
     b = buckets[1]!;
   const last = run.timers.at(-1);

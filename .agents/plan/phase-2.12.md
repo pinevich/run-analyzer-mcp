@@ -1,5 +1,9 @@
 # 2.12 — Half efficiency and labeled intervals
 
+[Elevation comparison and decision](2027-01-01-elevation.md)
+
+- [x] The elevation comparison confirmed that summing every sample change inflates ascent. Filter reversals below 2 m before allocating gain across splits and halves. Keep endpoints and gradual changes, reset at missing data, pauses and gaps. Preserve the existing 20 m/km, pause, speed and coverage checks. Test recorded totals, noise, gaps and true climbs.
+
 [Lap classification and timing results](2027-01-01-lap-timing.md)
 
 [Session clock and drift checks](2027-01-01-session-clock.md)

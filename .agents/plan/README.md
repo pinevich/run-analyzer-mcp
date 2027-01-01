@@ -11,14 +11,14 @@ Decision: 1 January 2027. Each phase is a separately authorized step.
 | [2.2 — Activity splits and timeline](phase-2.2.md) | Bounded readers enabled for the private FIT pilot |
 | [2.3 — Coverage and weeks](phase-2.3.md) | 58 synthetic tests and Worker passed |
 | [2.4 — Running profile and comparisons](phase-2.4.md) | Implemented with synthetic season coverage |
-| [2.5 — Load and baselines](phase-2.5.md) | Implemented with optional recovery |
+| [2.5 — Load and baselines](phase-2.5.md) | Weekly percentages use unrounded measurements |
 | [2.6 — Running dynamics](phase-2.6.md) | 61 tests passed; FIT remains opt-in |
 | [2.7 — Garmin capabilities](phase-2.7.md) | Unknown workout roles retain step positions; manual laps distinguished |
 | [2.8 — Planning evaluation](phase-2.8.md) | Eight scripted scenarios passed; 71 total tests |
 | [2.9 — Request errors and zone coverage](phase-2.9.md) | Matching text and structured tool errors verified |
 | [2.10 — FIT readiness](phase-2.10.md) | Private pilot enabled; production CPU and memory unverified |
 | [2.11 — Power and pauses](phase-2.11.md) | Pause-distance regression covered; 97 tests passed |
-| [2.12 — Efficiency and intervals](phase-2.12.md) | Session clock discrepancy confirmed; drift exclusions measured |
+| [2.12 — Efficiency and intervals](phase-2.12.md) | Filtered elevation for drift and splits; recorded totals separate |
 | [2.13 — Thresholds and recovery](phase-2.13.md) | Invalid dates isolated across recovery, trends and load |
 | [2.14 — Feedback validation](phase-2.14.md) | Private FIT enabled; all four analyses passed local live validation |
 | [Distribution 2.3–2.6](phase-distribution.md) | [0.1.1 published](https://www.npmjs.com/package/run-analyzer-mcp/v/0.1.1) from `18f744f`. [Release guide](../../RELEASING.md) |
@@ -30,6 +30,8 @@ Preserve MIT and independent personal installations. Use Hono for HTTP policies 
 The plan is split by phase so verification and decisions stay with the work they affect. Follow [AGENTS.md](../../AGENTS.md) when changing it.
 
 ## Experiment results
+
+- [2027-01-01 — FIT elevation comparison](2027-01-01-elevation.md): recorded ascent and filtered estimates.
 
 - [2027-01-01 — Session clock and drift checks](2027-01-01-session-clock.md): lap timing and sensitivity to elevation noise.
 
