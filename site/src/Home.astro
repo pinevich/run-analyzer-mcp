@@ -165,6 +165,37 @@ const { title, intro, copied, manual } = messages(lang);
     cursor: pointer;
     font-weight: 600;
   }
+  body :global(#features details) {
+    border-bottom: 1px solid var(--color-border-emphasized);
+  }
+  body :global(#features summary) {
+    list-style: none;
+    padding-bottom: var(--spacing-4);
+  }
+  body :global(#features summary::-webkit-details-marker) {
+    display: none;
+  }
+  body :global(#features img) {
+    display: block;
+    margin: 0 auto var(--spacing-4);
+    max-width: 100%;
+    height: auto;
+  }
+  body :global(#features p) {
+    padding-bottom: var(--spacing-5);
+  }
+  body :global(#features details[open] .feature-icon) {
+    transform: rotate(180deg);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    body :global(#features img),
+    body :global(.feature-icon) {
+      transition: transform 0.2s ease-out;
+    }
+    body :global(#features summary:is(:hover, :focus-visible) img) {
+      transform: translateY(-4px) rotate(-3deg);
+    }
+  }
   body :global(output:not(:empty)) {
     position: fixed;
     bottom: var(--spacing-6);
