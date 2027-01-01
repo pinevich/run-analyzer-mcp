@@ -10,6 +10,11 @@ const { worker, proof } = await fixtureWorker(async (url, init) => {
 });
 try {
   const url = "https://pace-mcp.example.workers.dev/mcp";
+  const wrongHost = await worker.dispatchFetch("https://other.example.workers.dev/mcp", {
+    method: "POST",
+    headers: { "Cf-Access-Jwt-Assertion": proof },
+  });
+  assert.equal(wrongHost.status, 403);
   const blocked = await worker.dispatchFetch(url, { method: "POST" });
   assert.equal(blocked.status, 401);
   assert.equal(blocked.headers.get("Cache-Control"), "private, no-store");
@@ -38,6 +43,7 @@ try {
   const body = await result.text();
   assert.equal(result.status, 200, body);
   assert.equal(result.headers.get("Cache-Control"), "private, no-store");
+  assert.match(result.headers.get("Server-Timing") ?? "", /^pace;dur=\d+$/);
   assert.match(body, /"hrv_ms":65/);
   assert.equal(calls, 4);
   console.log("Worker OK · unsigned call blocked, signed call returned synthetic recovery data");

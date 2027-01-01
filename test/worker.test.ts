@@ -5,6 +5,12 @@ import { createRemoteJWKSet, customFetch, exportJWK, generateKeyPair, SignJWT } 
 import { buildWorker, type Env } from "../src/worker.ts";
 import { demoFetch } from "../src/demo.ts";
 const env: Env = {
+  MCP_HOST: "pace-mcp.example.workers.dev",
+  MCP_LIMIT: {
+    async limit() {
+      return { success: true };
+    },
+  },
   ACCESS_TEAM: "example",
   ACCESS_AUD: "test-aud",
   OWNER_EMAIL: "me@example.com",
@@ -66,6 +72,48 @@ test("Worker fails closed without config, valid Access proof and the exact owner
   assert.equal(hits, 0);
 });
 
+test("host and origin checks precede auth; only authenticated owner POSTs consume quota", async () => {
+  let reads = 0;
+  let checks = 0;
+  const app = buildWorker(keys, async () => {
+    reads++;
+    return new Response("unexpected");
+  });
+  const limited = {
+    ...env,
+    MCP_LIMIT: {
+      async limit({ key }: { key: string }) {
+        assert.equal(key, "pace-owner");
+        checks++;
+        return { success: false };
+      },
+    },
+  };
+  const proof = await sign("me@example.com");
+  assert.equal((await app.fetch(req(proof), { ...limited, MCP_HOST: undefined })).status, 503);
+  assert.equal((await app.fetch(req(proof), { ...limited, MCP_LIMIT: undefined })).status, 503);
+  assert.equal(
+    (await app.fetch(req(proof), { ...limited, MCP_HOST: "other.example.com" })).status,
+    403,
+  );
+  assert.equal((await app.fetch(req(proof, { Origin: "null" }), limited)).status, 403);
+  assert.equal((await app.fetch(req(await sign("other@example.com")), limited)).status, 403);
+  assert.equal(checks, 0);
+  const response = await app.fetch(
+    req(proof, { Origin: `https://${env.MCP_HOST}` }, "tools/call", {
+      name: "get_activities",
+      arguments: {},
+    }),
+    limited,
+  );
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get("Retry-After"), "60");
+  assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+  assert.match(response.headers.get("Server-Timing") ?? "", /^pace;dur=\d+$/);
+  assert.equal(checks, 1);
+  assert.equal(reads, 0);
+});
+
 test("Hono enforces exact routes, owner before method checks and private responses", async () => {
   let hits = 0;
   const app = buildWorker(keys, async () => {
@@ -108,6 +156,40 @@ test("Hono hides unexpected middleware errors", async () => {
   assert.equal(await response.text(), "");
 });
 
+test("without a Garmin key only the verified owner can discover tools and no data leaves Garmin", async () => {
+  const discovery = { ...env, GARMIN_PERSONAL_API_KEY: undefined };
+  let calls = 0;
+  const app = buildWorker(keys, async () => {
+    calls++;
+    throw Error("Unexpected Garmin request");
+  });
+  assert.equal((await app.fetch(req(), discovery)).status, 401);
+  assert.equal((await app.fetch(req(await sign("other@example.com")), discovery)).status, 403);
+  const owner = await sign("me@example.com");
+  const list = await app.fetch(req(owner), discovery);
+  assert.equal(list.status, 200);
+  const body = await list.text();
+  const range = { start: "2026-11-07", end: "2026-11-08" };
+  for (const name of [
+    "get_activities",
+    "get_activity_details",
+    "get_training_summary",
+    "get_recovery",
+    "get_trends",
+  ]) {
+    assert.ok(body.includes(name));
+    const request = req(owner, {}, "tools/call", {
+      name,
+      arguments: name === "get_activity_details" ? { id: "103" } : range,
+    });
+    const response = await app.fetch(request, discovery);
+    const result = await response.text();
+    assert.match(result, /"isError":true/);
+    assert.match(result, /Garmin data access is disabled/);
+  }
+  assert.equal(calls, 0);
+});
+
 test("signed owner can discover and call the same tools over streamable HTTP", async () => {
   const app = buildWorker(keys, demoFetch);
   const token = await sign("me@example.com");
@@ -135,6 +217,63 @@ test("signed owner can discover and call the same tools over streamable HTTP", a
   } finally {
     await client.close();
   }
+});
+
+test("MCP exposes partial recovery and trend coverage; access failures and total outages stay errors", async (t) => {
+  let mode = "partial";
+  const app = buildWorker(keys, async (url, init) => {
+    if (
+      init.method === "GET" &&
+      (mode === "all" || (mode !== "ok" && url.includes("/sleep-service/")))
+    )
+      return new Response("private-body", {
+        status: mode === "denied" ? 403 : 503,
+        headers: { "Retry-After": "30" },
+      });
+    return demoFetch(url, init);
+  });
+  const owner = await sign("me@example.com");
+  const client = new Client({ name: "test", version: "1" });
+  t.after(() => client.close());
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL(`https://${env.MCP_HOST}/mcp`), {
+      fetch: async (url, init) => {
+        const request = new Request(url, init);
+        request.headers.set("Cf-Access-Jwt-Assertion", owner);
+        return app.fetch(request, env);
+      },
+    }),
+  );
+  await client.listTools();
+  const call = (name: string) =>
+    client.callTool({ name, arguments: { start: "2026-11-07", end: "2026-11-08" } });
+  const daily = await call("get_recovery");
+  assert.partialDeepStrictEqual(daily.structuredContent, {
+    partial: true,
+    warnings: [{ component: "sleep", code: "unavailable", retry_after_seconds: 30 }],
+    data: [{ hrv_ms: 65, sleep_minutes: null, steps: 6200 }],
+  });
+  assert.doesNotMatch(JSON.stringify(daily), /private-body/);
+  const weekly = await call("get_trends");
+  assert.partialDeepStrictEqual(weekly.structuredContent, {
+    partial: true,
+    data: { periods: [{ sleep_minutes: { mean: null, days: 0 }, hrv_ms: { mean: 66, days: 2 } }] },
+  });
+  for (mode of ["denied", "all"]) {
+    const error = await call("get_recovery");
+    assert.equal(error.isError, true);
+    assert.equal(error.structuredContent, undefined);
+    const block = error.content[0];
+    assert.ok(block?.type === "text");
+    assert.equal(
+      JSON.parse(block.text).error.code,
+      mode === "denied" ? "access_denied" : "unavailable",
+    );
+    assert.doesNotMatch(block.text, /private-body/);
+  }
+  mode = "ok";
+  const restored = await call("get_recovery");
+  assert.partialDeepStrictEqual(restored.structuredContent, { partial: false, warnings: [] });
 });
 
 test("legacy HTTP request returns a stream or JSON with tool definitions", async () => {

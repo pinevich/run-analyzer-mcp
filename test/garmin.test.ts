@@ -5,6 +5,83 @@ import { GarminPersonalProvider } from "../src/garmin-provider.ts";
 import { recovery, training } from "../src/analytics.ts";
 import { trends } from "../src/metrics.ts";
 
+test("one transient retry shared across concurrent GETs, never token POST or manual verification", async () => {
+  let reads = 0;
+  const get = garmin("test", async (_, init) => {
+    if (init.method === "POST") return new Response("token");
+    return ++reads <= 3 ? new Response("private", { status: 504 }) : Response.json([]);
+  });
+  const results = await Promise.allSettled(["a", "b", "c"].map((path) => get("/" + path)));
+  assert.equal(reads, 4);
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+  for (const [method, retry] of [
+    ["POST", true],
+    ["GET", false],
+  ] as const) {
+    let calls = 0;
+    const once = garmin(
+      "test",
+      async (_, init) => {
+        if (init.method !== method) return new Response("token");
+        calls++;
+        return new Response(null, { status: 502 });
+      },
+      {},
+      retry,
+    );
+    await assert.rejects(once("/a"), { code: "unavailable" });
+    assert.equal(calls, 1);
+  }
+});
+
+test("429 cooldown survives a new tool call on the same cache; date and delta headers are honored", async () => {
+  for (const wait of ["90", new Date(Date.now() + 90000).toUTCString()]) {
+    let hits = 0;
+    const cache = {};
+    const make = () =>
+      garmin(
+        "test",
+        async () => {
+          hits++;
+          return new Response("private", { status: 429, headers: { "Retry-After": wait } });
+        },
+        cache,
+      );
+    for (let i = 0; i < 2; i++)
+      await assert.rejects(
+        make()("/a"),
+        (e: { code: string; retryAfter: number }) =>
+          e.code === "rate_limited" && e.retryAfter > 80 && e.retryAfter <= 90,
+      );
+    assert.equal(hits, 1);
+  }
+});
+
+test("a failed second page prevents totals and a Retry-After suppresses transient retries", async () => {
+  let reads = 0;
+  const get = garmin("test", async (_, init) => {
+    if (init.method === "POST") return new Response("token");
+    if (++reads === 1)
+      return Response.json(
+        Array.from({ length: 40 }, (_, i) => ({
+          activityId: i + 1,
+          startTimeLocal: "2026-11-01 09:00:00",
+          distance: 100,
+        })),
+      );
+    return new Response(null, { status: 503, headers: { "Retry-After": "60" } });
+  });
+  await assert.rejects(
+    training(new GarminPersonalProvider(get), {
+      start: "2026-11-01",
+      end: "2026-11-01",
+      sport: "running",
+    }),
+    { code: "unavailable", retryAfter: 60 },
+  );
+  assert.equal(reads, 2);
+});
+
 test("concurrent reads share one exchange and correctly encode range and authorization", async () => {
   const requests: { url: URL; auth: string | null; method: string | undefined }[] = [];
   const get = garmin("test-key", async (url, init) => {

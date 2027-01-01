@@ -2,6 +2,8 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import {
   UserError,
+  warningSchema,
+  type Warn,
   type TrainingDataProvider,
   pageSchema,
   detailSchema,
@@ -34,7 +36,17 @@ const listQuery = z.strictObject({
     .describe("Zero-based offset; reuse next_offset with identical filters."),
   limit: z.int().min(1).max(40).default(10).describe("Activities per page (1–40, default 10)."),
 });
-const output = <T extends z.ZodType>(data: T) => z.strictObject({ source: z.string(), data });
+const output = <T extends z.ZodType>(data: T) =>
+  z.strictObject({
+    source: z.string(),
+    data,
+    partial: z
+      .boolean()
+      .describe(
+        "One or more recovery sources failed. Check warnings before interpreting readings.",
+      ),
+    warnings: z.array(warningSchema),
+  });
 const period = range.extend({
   calendar_days: z
     .int()
@@ -83,20 +95,33 @@ const detailQuery = z.strictObject({
 });
 const trainingQuery = range.extend({ sport: sport.default("running") });
 
-export function makeServer(provider: TrainingDataProvider) {
-  const server = new McpServer({ name: "pace-mcp", version: "0.1.0" });
-  async function result<T>(read: () => Promise<T>) {
+export function makeServer(createProvider: () => TrainingDataProvider) {
+  const server = new McpServer(
+    { name: "pace-mcp", version: "0.1.0" },
+    {
+      instructions:
+        "Report unavailable sources and partial results. Never infer missing readings or totals from incomplete pages. On errors, explain the limitation and wait for the user before retrying or consulting another service.",
+    },
+  );
+  async function result<T>(read: (provider: TrainingDataProvider, warn: Warn) => Promise<T>) {
     try {
-      const output = { source: provider.source, data: await read() };
+      const provider = createProvider();
+      const warnings: z.infer<typeof warningSchema>[] = [];
+      const data = await read(provider, (w) => warnings.push(w));
+      const output = { source: provider.source, data, partial: warnings.length > 0, warnings };
       return {
         content: [{ type: "text" as const, text: JSON.stringify(output) }],
         structuredContent: output,
       };
     } catch (e) {
-      const text =
+      const error =
         e instanceof UserError
-          ? e.message
-          : "Unexpected response. Check the integration and retry.";
+          ? e
+          : new UserError("Unexpected response. Check the integration.", "unexpected");
+      const text = JSON.stringify({
+        error: error.details(),
+        guidance: "Report this limitation. Do not automatically retry or switch sources.",
+      });
       return { isError: true, content: [{ type: "text" as const, text }] };
     }
   }
@@ -111,7 +136,7 @@ export function makeServer(provider: TrainingDataProvider) {
       annotations,
     },
     (args) =>
-      result(async () => {
+      result(async (provider) => {
         if (args.start && args.end) dates({ start: args.start, end: args.end }, 366);
         const page = await provider.listActivities(args);
         if (page.next_offset !== null && page.next_offset > 100000)
@@ -129,7 +154,7 @@ export function makeServer(provider: TrainingDataProvider) {
       outputSchema: outputs.detail,
       annotations,
     },
-    ({ id }) => result(() => provider.getActivity(id)),
+    ({ id }) => result((provider) => provider.getActivity(id)),
   );
   server.registerTool(
     "get_training_summary",
@@ -141,7 +166,7 @@ export function makeServer(provider: TrainingDataProvider) {
       outputSchema: outputs.training,
       annotations,
     },
-    (args) => result(() => training(provider, args)),
+    (args) => result((provider) => training(provider, args)),
   );
   server.registerTool(
     "get_recovery",
@@ -153,7 +178,7 @@ export function makeServer(provider: TrainingDataProvider) {
       inputSchema: range,
       annotations,
     },
-    (args) => result(() => recovery(provider, args)),
+    (args) => result((provider, warn) => recovery(provider, args, warn)),
   );
   server.registerTool(
     "get_trends",
@@ -165,7 +190,7 @@ export function makeServer(provider: TrainingDataProvider) {
       inputSchema: range,
       annotations,
     },
-    (args) => result(async () => trends(await recovery(provider, args))),
+    (args) => result(async (provider, warn) => trends(await recovery(provider, args, warn))),
   );
   return server;
 }

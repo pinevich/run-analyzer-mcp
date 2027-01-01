@@ -100,6 +100,14 @@ node pace-bench.mjs
 
 The adapter assumes a short page ends Garmin search, a 204 means no data and offsets remain stable during a query. Ten full pages trigger an error because another page could exist. Upstream corrections during pagination, silent upstream omissions and historical device coverage cannot be detected reliably. A cold cache performs token exchange; a warm cache reuses completed credentials. The server retries a 401 once and surfaces 429s without automatic retry.
 
+### Handling upstream failures
+
+Successful MCP results keep `source` and `data` and add `partial` and `warnings`. A failed daily, sleep or HRV source produces a named warning when another source succeeds. Both recovery tools keep available readings. Missing values remain `null`, and trends count only measured days. `partial: false` means no source failure was detected; device coverage may still be incomplete. Check `next_offset` separately for activity lists.
+
+Access failures, total outages and failed training pages return MCP `isError` with JSON text containing `error.code`, `error.message`, `error.retry_after_seconds` and guidance. Clients should report the limitation and ask before retrying or switching services.
+
+Each tool call has a 24-second upstream deadline and a 12-second per-request timeout. Concurrent sources and pages share one extra GET for HTTP 502/503/504 after 200–400 ms of jitter, skipped when `Retry-After` is present. The token exchange POST has no transient retry. A 429 blocks new requests on that warm token cache for the indicated delay (default 60 seconds); other isolates can have independent caches. In-flight reads may still complete. The manual live check disables all retries.
+
 ### Local verification · 1 January 2027
 
 macOS arm64, Node 24.24.0, Wrangler 4.177.0, Miniflare 5.20261217.1. Before and after: clean npm install, type checking, real stdio demo, HTTP client, dry-run bundle and local workerd smoke test. Tests increased from 12 to 22. Gzip size grew from 236.64 to 237.90 KiB. Input schema comparison excluded descriptions; all five matched. Provider tests also passed with `TZ=America/Los_Angeles` and `TZ=Pacific/Kiritimati`.

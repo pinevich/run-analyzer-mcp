@@ -7,18 +7,23 @@ try {
   // Limit the manual smoke check to one exchange and one read, even on 401.
   let exchange = false;
   let read = false;
-  const get = garmin(localKey(), async (url, init) => {
-    if (init.method === "POST" && !exchange) exchange = true;
-    else if (
-      init.method === "GET" &&
-      exchange &&
-      !read &&
-      new URL(url).searchParams.get("limit") === "1"
-    )
-      read = true;
-    else throw new Error("Live check request budget exhausted.");
-    return fetch(url, init);
-  });
+  const get = garmin(
+    localKey(),
+    async (url, init) => {
+      if (init.method === "POST" && !exchange) exchange = true;
+      else if (
+        init.method === "GET" &&
+        exchange &&
+        !read &&
+        new URL(url).searchParams.get("limit") === "1"
+      )
+        read = true;
+      else throw new Error("Live check request budget exhausted.");
+      return fetch(url, init);
+    },
+    {},
+    false,
+  );
   const provider = new GarminPersonalProvider(get);
   const { items: rows } = await provider.listActivities({ offset: 0, limit: 1 });
   console.log(

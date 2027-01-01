@@ -1,5 +1,11 @@
 import { dates, summarize } from "./metrics.ts";
-import { UserError, type Activity, type DateRange, type TrainingDataProvider } from "./provider.ts";
+import {
+  UserError,
+  type Activity,
+  type DateRange,
+  type TrainingDataProvider,
+  type Warn,
+} from "./provider.ts";
 
 export async function training(
   provider: TrainingDataProvider,
@@ -19,9 +25,9 @@ export async function training(
   throw new UserError("Too many results. Narrow the date range.");
 }
 
-export async function recovery(provider: TrainingDataProvider, range: DateRange) {
+export async function recovery(provider: TrainingDataProvider, range: DateRange, warn?: Warn) {
   const calendar = dates(range, 28);
-  const days = await provider.getRecovery(range);
+  const days = await provider.getRecovery(range, warn);
   if (days.length !== calendar.length || days.some((d, i) => d.date !== calendar[i]))
     throw new UserError("Incomplete recovery calendar. Try a shorter range.");
   return days;

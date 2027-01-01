@@ -3,6 +3,7 @@ import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { text } from "node:stream/consumers";
 import { z } from "zod";
+import { warningSchema } from "../src/provider.ts";
 
 const batch = z
   .array(
@@ -37,7 +38,12 @@ try {
         continue;
       }
       const output = z
-        .object({ source: z.literal("synthetic demo"), data: z.unknown() })
+        .object({
+          source: z.literal("synthetic demo"),
+          data: z.unknown(),
+          partial: z.boolean(),
+          warnings: z.array(warningSchema),
+        })
         .parse(result.structuredContent);
       console.log(JSON.stringify({ question, ...output }));
     }

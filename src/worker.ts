@@ -4,8 +4,16 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { garmin, type TokenCache, type FetchFn } from "./garmin.ts";
 import { makeServer } from "./server.ts";
 import { GarminPersonalProvider } from "./garmin-provider.ts";
+import { UserError } from "./provider.ts";
+
+// Allow the verified owner to test MCP discovery before enabling health reads.
+async function unavailable(): Promise<never> {
+  throw new UserError("Garmin data access is disabled. The owner must finish setup.", "disabled");
+}
 
 export type Env = {
+  MCP_HOST?: string;
+  MCP_LIMIT?: { limit(options: { key: string }): Promise<{ success: boolean }> };
   GARMIN_PERSONAL_API_KEY?: string;
   ACCESS_TEAM?: string;
   ACCESS_AUD?: string;
@@ -28,8 +36,10 @@ export function buildWorker(keys = createRemoteJWKSet, send?: FetchFn) {
     getPath: (request) => new URL(request.url).pathname,
   });
   app.use("*", async (c, next) => {
+    const start = Date.now();
     await next();
     c.header("Cache-Control", "private, no-store");
+    c.header("Server-Timing", `pace;dur=${Math.max(0, Date.now() - start)}`);
   });
   app.notFound((c) => c.body(null, 404));
   app.onError((_error, c) => c.body(null, 500));
@@ -42,11 +52,20 @@ export function buildWorker(keys = createRemoteJWKSet, send?: FetchFn) {
       ACCESS_AUD: aud,
       OWNER_EMAIL: owner,
       GARMIN_PERSONAL_API_KEY: key,
+      MCP_HOST: host,
+      MCP_LIMIT: limiter,
     } = env;
-    if (!team || !/^[a-z0-9-]{1,63}$/.test(team) || !aud || !owner?.trim() || !key?.trim())
+    if (
+      !team ||
+      !/^[a-z0-9-]{1,63}$/.test(team) ||
+      !aud?.trim() ||
+      !owner?.trim() ||
+      !host ||
+      !limiter
+    )
       return c.body(null, 503);
     const origin = c.req.header("Origin");
-    if (url.protocol !== "https:" || (origin !== undefined && origin !== url.origin))
+    if (url.origin !== `https://${host}` || (origin !== undefined && origin !== url.origin))
       return c.body(null, 403);
     const token = c.req.header("Cf-Access-Jwt-Assertion");
     if (!token) return c.body(null, 401);
@@ -71,13 +90,19 @@ export function buildWorker(keys = createRemoteJWKSet, send?: FetchFn) {
     } catch {
       return c.body(null, 401);
     }
-    c.set("provider", new GarminPersonalProvider(garmin(key.trim(), send, instance.tokens)));
+    if (c.req.method === "POST") {
+      // One owner per installation. Never send an email or a Garmin ID as a counter key.
+      const { success } = await limiter.limit({ key: "pace-owner" });
+      if (!success) return c.body(null, 429, { "Retry-After": "60" });
+      const get = key?.trim() ? garmin(key.trim(), send, instance.tokens) : unavailable;
+      c.set("provider", new GarminPersonalProvider(get));
+    }
     await next();
   });
 
   app.post("/mcp", (c) => {
     const provider = c.get("provider");
-    return createMcpHandler(() => makeServer(provider)).fetch(c.req.raw);
+    return createMcpHandler(() => makeServer(() => provider)).fetch(c.req.raw);
   });
   app.all("/mcp", (c) => c.body(null, 405, { Allow: "POST" }));
   return app;

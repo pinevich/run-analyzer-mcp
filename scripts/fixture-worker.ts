@@ -27,6 +27,13 @@ export async function fixtureWorker(send: FetchFn) {
           },
           compatibilityDate: "2026-12-01",
           env: {
+            MCP_HOST: { type: "text", value: "pace-mcp.example.workers.dev" },
+            // Local benchmark sends 360 requests per process; keep the binding active.
+            MCP_LIMIT: {
+              type: "rate-limit",
+              namespace: "704192",
+              simple: { limit: 500, period: 60 },
+            },
             ACCESS_TEAM: { type: "text", value: "test-only" },
             ACCESS_AUD: { type: "text", value: "demo-audience" },
             OWNER_EMAIL: { type: "text", value: "runner@example.com" },

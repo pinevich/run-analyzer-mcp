@@ -7,8 +7,15 @@ import { GarminPersonalProvider } from "./garmin-provider.ts";
 
 const season = process.argv.includes("--season");
 const demo = season || process.argv.includes("--demo");
-const get = demo
-  ? garmin("synthetic", season ? (await import("./season.ts")).seasonFetch() : demoFetch)
-  : garmin(localKey());
-const provider = new GarminPersonalProvider(get, demo ? "synthetic demo" : "Garmin Connect");
-serveStdio(() => makeServer(provider));
+const send = season ? (await import("./season.ts")).seasonFetch() : demo ? demoFetch : fetch;
+const key = demo ? "synthetic" : localKey();
+const cache = {};
+serveStdio(() =>
+  makeServer(
+    () =>
+      new GarminPersonalProvider(
+        garmin(key, send, cache),
+        demo ? "synthetic demo" : "Garmin Connect",
+      ),
+  ),
+);

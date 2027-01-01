@@ -1,6 +1,38 @@
 import { z } from "zod";
 
-export class UserError extends Error {}
+export const failureCode = z.enum([
+  "invalid_data",
+  "access_denied",
+  "not_found",
+  "rate_limited",
+  "unavailable",
+  "timeout",
+  "disabled",
+  "unexpected",
+]);
+export class UserError extends Error {
+  readonly code: z.infer<typeof failureCode>;
+  readonly retryAfter?: number;
+  constructor(
+    message: string,
+    code: z.infer<typeof failureCode> = "invalid_data",
+    retryAfter?: number,
+  ) {
+    super(message);
+    this.code = code;
+    this.retryAfter = retryAfter;
+  }
+  details() {
+    return { code: this.code, message: this.message, retry_after_seconds: this.retryAfter ?? null };
+  }
+}
+export const warningSchema = z.strictObject({
+  component: z.enum(["daily", "sleep", "hrv"]),
+  code: failureCode,
+  message: z.string(),
+  retry_after_seconds: z.int().nonnegative().nullable(),
+});
+export type Warn = (warning: z.infer<typeof warningSchema>) => void;
 export type DateRange = { start: string; end: string };
 export type ActivityQuery = Partial<DateRange> & { sport?: string; offset: number; limit: number };
 
@@ -52,5 +84,5 @@ export interface TrainingDataProvider {
   listActivities(query: ActivityQuery): Promise<ActivityPage>;
   getActivity(id: string): Promise<ActivityDetail>;
   /** One row per requested calendar day in ascending order. Missing readings are null. */
-  getRecovery(range: DateRange): Promise<RecoveryDay[]>;
+  getRecovery(range: DateRange, warn?: Warn): Promise<RecoveryDay[]>;
 }

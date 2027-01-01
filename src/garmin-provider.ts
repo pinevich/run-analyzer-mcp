@@ -4,6 +4,7 @@ import {
   type ActivityQuery,
   type DateRange,
   type TrainingDataProvider,
+  type Warn,
 } from "./provider.ts";
 import { dates, pace } from "./metrics.ts";
 import { z } from "zod";
@@ -98,15 +99,40 @@ export class GarminPersonalProvider implements TrainingDataProvider {
     };
   }
 
-  async getRecovery(range: DateRange) {
+  async getRecovery(range: DateRange, warn?: Warn) {
     const calendar = dates(range, 28);
     const params = { startDate: range.start, endDate: range.end };
-    const [daily, sleep, hrv] = await Promise.all([
-      this.get("/usersummary-service/v2/dailysummaries", params),
-      this.get("/sleep-service/sleep/dailySleepSummariesByDate", params),
-      this.get("/hrv-service/hrv/daily/" + range.start + "/" + range.end),
+    const components = ["daily", "sleep", "hrv"] as const;
+    const results = await Promise.allSettled([
+      this.get("/usersummary-service/v2/dailysummaries", params).then((v) =>
+        byDate(rows(v, "data")),
+      ),
+      this.get("/sleep-service/sleep/dailySleepSummariesByDate", params).then((v) =>
+        byDate(rows(v)),
+      ),
+      this.get("/hrv-service/hrv/daily/" + range.start + "/" + range.end).then((v) =>
+        byDate(rows(v, "hrvSummaries")),
+      ),
     ]);
-    return joinDays(calendar, daily, sleep, hrv);
+    const failures = results.filter((r) => r.status === "rejected");
+    for (const { reason } of failures) {
+      if (
+        !(reason instanceof UserError) ||
+        reason.code === "access_denied" ||
+        reason.code === "disabled"
+      )
+        throw reason;
+    }
+    if (failures.length && (!warn || failures.length === results.length)) {
+      const limited = failures.find((r) => r.reason.code === "rate_limited");
+      throw (limited ?? failures[0]!).reason;
+    }
+    const maps = results.map((r, i) => {
+      if (r.status === "fulfilled") return r.value;
+      warn!({ component: components[i]!, ...r.reason.details() });
+      return new Map<string, Row>();
+    });
+    return joinDays(calendar, maps[0]!, maps[1]!, maps[2]!);
   }
 }
 
@@ -124,10 +150,12 @@ function byDate(input: Row[]) {
   return result;
 }
 
-function joinDays(calendar: string[], daily: unknown, sleep: unknown, hrv: unknown) {
-  const summaries = byDate(rows(daily, "data"));
-  const nights = byDate(rows(sleep));
-  const variability = byDate(rows(hrv, "hrvSummaries"));
+function joinDays(
+  calendar: string[],
+  summaries: Map<string, Row>,
+  nights: Map<string, Row>,
+  variability: Map<string, Row>,
+) {
   return calendar.map((date) => {
     const d = summaries.get(date) ?? {};
     const s = nights.get(date) ?? {};
