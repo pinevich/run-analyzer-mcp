@@ -2,6 +2,8 @@
 
 - [x] Limit automatic Website builds to changes under `site/`, the Pages workflow or `.nvmrc` so unrelated PRs skip the build. Validate on PRs and publish from `main` only.
 
+- [x] Point the npm Homepage link to the [setup website](https://pinevich.github.io/run-analyzer-mcp/) so users can find the guided setup. Keep the source repository link separate.
+
 - [x] Local typography review: use inherited Astryx text for links inside Cloud steps and FAQ answers. The anchor measured 16px while its inner text was 14px on desktop. Compare actual link text size and line height with the surrounding prose, including prompt URLs.
 
 - [x] Local footer review: pair each link with an action label and a small icon from the neutral theme’s Lucide library. Keep the existing destinations, including private vulnerability reporting. Check narrow screens and keyboard focus in each language.
