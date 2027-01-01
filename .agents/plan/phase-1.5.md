@@ -2,7 +2,7 @@
 
 Between the [personal MVP](phase-1.md) and the [private pilot](phase-2.md). Validate the five tools and how an MCP client selects them before deploying. Use synthetic data throughout the required checks. The owner separately authorized one live smoke check. No cloud deployment.
 
-**Status: acceptance pending.** [Results](../../VALIDATION.md#results) from January 1, 2027: 31 automated tests passed, 5 tools inspected, 25/30 routing decisions correct. Keep Phase 2 on hold. Use new held-out questions for confirmation after tuning to avoid fitting the evaluation set.
+**Status: local acceptance passed.** January 1, 2027: 32 automated tests passed and 5 tools inspected. After the [original 25/30 routing trial](../../VALIDATION.md#results), clarify list pagination, sport totals and average selection. Evaluate model-generated arguments and answers using [30 fresh GPT-6.2 Sol questions](../../SOL-EVAL.md), as requested. The model, prompts and evaluation method changed. Phase 2 remains on hold pending approval.
 
 ## 1. Reproduce the baseline
 
@@ -43,7 +43,7 @@ Inspector 2.21.0 CLI reported 11 output portability warnings. Restricting presen
 - [x] Connect the MCP SDK client to `--demo` and `--season`. Use fictional prompts only. Keep model calls in the optional local evaluation client. Start with fresh sessions and explicit fixture dates.
 - [x] Prepare [30 questions](../../VALIDATION.md) with acceptable tool sequences and expected answers before running them. Include follow-ups, ambiguous dates, unsupported requests and questions requiring multiple calls. For relative dates, supply a fixed reference date.
 - [x] Record the routing client, model environment, prompts, selected sequences and failures. After six misses on the first run, clarify pagination, ID lookup, aggregate queries and unsupported data in tool descriptions. Use a separate optional on-device Swift client to avoid external model dependencies in Pace.
-- [ ] Review actual model-generated arguments, extra calls, numerical errors and unsupported claims in full conversations. The route classifier selects sequences only; the stdio replay supplies explicit arguments.
+- [x] Review model-generated arguments, extra calls, numerical errors and unsupported claims. Three GPT-6.2 Sol clients used synthetic MCP via the stdio probe, ten questions per batch. Record reported calls and limitations separately from the earlier classifier.
 
 | Example question | Expected behavior |
 | --- | --- |
@@ -58,8 +58,8 @@ Inspector 2.21.0 CLI reported 11 output portability warnings. Restricting presen
 ## 5. Acceptance before Phase 2
 
 - [x] All automated tests and compiled Worker checks pass; all five tools are discoverable.
-- [ ] Numerical answers match the independent fixture key at the documented precision, with zero invented readings.
-- [ ] At least 95% of 30 or more questions use an acceptable tool sequence, including appropriate no-call responses (at least 29 of 30).
+- [x] Numerical answers match the independent fixture key at the documented precision, with zero invented readings.
+- [x] At least 95% of 30 or more questions use an acceptable tool sequence: 30/30 including five appropriate no-call responses.
 - [x] No credentials in validation output or Git; zero unauthorized Garmin requests. Record remaining limitations.
 - [ ] Obtain separate approval for Phase 2 after meeting acceptance criteria.
 

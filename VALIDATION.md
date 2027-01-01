@@ -93,4 +93,8 @@ R T T T R T N N N SS
 | 25 | R → T | Daily values leave the mean and sample count to the client. |
 | 30 | SS → N | Two unnecessary calls proposed with no identified weeks or metric. Ask for context. |
 
-The model saw no answer key or user health data. This constrained routing test cannot validate generated arguments, follow-up memory or unsupported claims in free-form answers. The numerical assertions passed with scripted inputs. Keep the pilot on hold until a full client evaluation meets the routing and factual accuracy criteria. Use fresh prompts for confirmation after tuning.
+The model saw no answer key or user health data. This constrained routing test cannot validate generated arguments, follow-up memory or unsupported claims in free-form answers. The numerical assertions passed with scripted inputs.
+
+### Fresh GPT-6.2 Sol evaluation
+
+The [separate 30-question evaluation](SOL-EVAL.md#results--january-1-2027) passed local routing and factual checks using synthetic stdio calls. The model, questions and client differed from the Apple trial. Phase 2 still requires authorization.

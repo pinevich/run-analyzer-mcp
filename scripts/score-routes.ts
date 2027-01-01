@@ -17,7 +17,8 @@ async function metadata() {
 }
 
 // Keep the answer key out of the model input. Score only after all decisions.
-const document = readFileSync(new URL("../VALIDATION.md", import.meta.url), "utf8");
+const source = process.argv.includes("--sol") ? "../SOL-EVAL.md" : "../VALIDATION.md";
+const document = readFileSync(new URL(source, import.meta.url), "utf8");
 const questions = document.split("## Questions and acceptable calls")[1]?.split("\n## ")[0];
 if (!questions) throw Error("Missing evaluation question section.");
 const rows = questions

@@ -12,14 +12,34 @@ const month = { ...full, start: "2026-10-12" };
 const running = { ...full, sport: "running" };
 
 test("evaluation input excludes the answer key and results table", () => {
-  const prompts = execFileSync(process.execPath, ["scripts/score-routes.ts", "--questions"], {
-    encoding: "utf8",
-  })
-    .trim()
-    .split("\n");
-  assert.equal(prompts.length, 30);
-  assert.ok(prompts.every((prompt) => !prompt.includes("|") && !prompt.includes("→")));
+  const questions = (...flags: string[]) =>
+    execFileSync(process.execPath, ["scripts/score-routes.ts", "--questions", ...flags], {
+      encoding: "utf8",
+    })
+      .trim()
+      .split("\n");
+  const prompts = questions();
+  const fresh = questions("--sol");
+  for (const set of [prompts, fresh]) {
+    assert.equal(set.length, 30);
+    assert.ok(set.every((prompt) => !prompt.includes("|") && !prompt.includes("→")));
+  }
+  assert.equal(new Set([...prompts, ...fresh]).size, 60);
   assert.match(prompts.at(-1)!, /No dates/);
+});
+
+test("blind probe only exposes synthetic tools and rejects transport overrides", () => {
+  const run = (input: unknown) =>
+    execFileSync(process.execPath, ["scripts/probe.ts"], {
+      input: JSON.stringify(input),
+      encoding: "utf8",
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+  const query = { question: 1, name: "get_activities", arguments: { limit: 1 } };
+  const result = JSON.parse(run([query]));
+  assert.equal(result.source, "synthetic demo");
+  assert.equal(result.data.items[0].id, "1083");
+  assert.throws(() => run([{ ...query, command: "other" }]));
 });
 
 test("season: replay the synthetic answer key over MCP stdio", async (t) => {

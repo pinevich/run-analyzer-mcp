@@ -105,7 +105,7 @@ export function makeServer(provider: TrainingDataProvider) {
     {
       title: "List activities",
       description:
-        "Find individual sessions, IDs, pace and heart rate. For all matching records, repeat with next_offset until null (40 per page maximum). For cadence, use the returned ID with get_activity_details. Dates are local and inclusive (up to 366 days when both supplied).",
+        "List individual sessions, newest first, with IDs, pace and heart rate. For all records, set limit=40 and follow next_offset with unchanged filters until null. For a session's cadence, pass its ID to get_activity_details. For totals use get_training_summary. Local dates are inclusive (up to 366 days).",
       outputSchema: outputs.list,
       inputSchema: listQuery,
       annotations,
@@ -134,9 +134,9 @@ export function makeServer(provider: TrainingDataProvider) {
   server.registerTool(
     "get_training_summary",
     {
-      title: "Compare training volume and pace",
+      title: "Total distance, time, session count and running pace",
       description:
-        "Compare recorded volume and running pace (total seconds per total km) for one sport per call, in 7-day blocks from start, up to 84 inclusive days; defaults to running. Clarify ambiguous periods before calling. Zero sessions means no records; the last block may be shorter.",
+        "Total recorded sessions, distance and duration for one sport (running by default, cycling or strength_training); call once per sport. Running pace uses total seconds per total km. Returns 7-day blocks from start with a possible shorter final block, up to 84 inclusive days. Clarify unspecified periods. Zero sessions means no records.",
       inputSchema: trainingQuery,
       outputSchema: outputs.training,
       annotations,
@@ -158,7 +158,7 @@ export function makeServer(provider: TrainingDataProvider) {
   server.registerTool(
     "get_trends",
     {
-      title: "Compare recovery trends",
+      title: "Recovery averages and sample counts",
       description:
         "Calculate mean HRV, sleep, resting HR and stress and sample counts, even for a single week. Returns 7-day blocks from start, up to 28 inclusive days. Compare measured days with calendar_days; missing readings are excluded.",
       outputSchema: outputs.trends,
