@@ -1,5 +1,7 @@
 # 2.14 — Validate the Run Analyzer feedback
 
+[FIT pilot and split correction report](2027-01-01-fit-pilot.md)
+
 Use the reported symptom classes with independent synthetic dates, activities and sensors. The original December call arguments are unknown; do not claim that a particular input caused the failure. Keep real data and credentials out of the evaluation. The owner separately authorized the default deployment after the synthetic evaluation.
 
 - [x] Check the TypeScript SDK, MCP stdio, authenticated HTTP with mocks, compiled Worker and tarball on Node 24. Verify that errors cannot disclose raw arguments. 93 tests passed.

@@ -30,6 +30,8 @@ The plan is split by phase so verification and decisions stay with the work they
 
 ## Experiment results
 
+- [2027-01-01 — FIT private pilot and split correction](2027-01-01-fit-pilot.md): live diagnostic and synthetic regression checks.
+
 - [2027-01-01 — Run Analyzer feedback](2027-01-01-feedback-results.md): 93 tests, independent synthetic routing 30/30 and 18 FIT benchmark scenarios.
 
 - [2027-01-01 — Garmin SDK integration and Pace benchmarks](2027-01-01-garmin-sdk-integration.md): rejected the adapter after a compressed timestamp failure. Timed all seven tools on `main` without the SDK.
