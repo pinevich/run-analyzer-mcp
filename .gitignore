@@ -1,4 +1,6 @@
 # Logs
+/lib/
+/*.tgz
 logs
 *.log
 npm-debug.log*

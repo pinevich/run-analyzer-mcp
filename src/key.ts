@@ -1,21 +1,49 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { readFileSync, statSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
+import type { Entry } from "@napi-rs/keyring";
 
-export function localKey(): string {
+export class CliError extends Error {}
+type Store = Pick<Entry, "getPassword" | "setPassword" | "deletePassword">;
+export async function keyring(): Promise<Store> {
+  const { Entry } = await import("@napi-rs/keyring");
+  return new Entry("pace-garmin-mcp", "personal-api", { linux: { store: "secret-service" } });
+}
+
+export function saveKey(store: Store, key: string, replace: boolean) {
+  if (!key || /\s/.test(key)) throw new CliError("Expected one non-empty key without whitespace.");
+  if (!replace && store.getPassword())
+    throw new CliError("A key exists. Use setup --replace to rotate it.");
+  store.setPassword(key);
+}
+
+export function legacyKey(home: string) {
+  const file = join(home, ".config/garmin/connect-personal-api-key");
+  try {
+    const stat = lstatSync(file);
+    if (!stat.isFile() || (process.platform !== "win32" && (stat.mode & 0o077) !== 0))
+      throw new CliError("Restrict the Garmin key file with chmod 600.");
+    return readFileSync(file, "utf8").trim();
+  } catch (error) {
+    if (error instanceof CliError) throw error;
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT")
+      throw new CliError("Cannot read Garmin key file.");
+  }
+}
+
+export async function localKey() {
   const env = process.env.GARMIN_PERSONAL_API_KEY?.trim();
   if (env) return env;
-  const file = join(homedir(), ".config/garmin/connect-personal-api-key");
+  let stored;
   try {
-    if (process.platform !== "win32" && (statSync(file).mode & 0o077) !== 0) {
-      console.error("The Garmin key file is accessible to others. Restrict it with chmod 600.");
-      process.exit(1);
-    }
-    const key = readFileSync(file, "utf8").trim();
-    if (key) return key;
+    stored = (await keyring()).getPassword();
   } catch {
-    /* Never print credentials or filesystem errors. */
+    // Older installations may run on systems without a credential service.
+    const file = legacyKey(homedir());
+    if (file) return file;
+    throw new CliError("Unlock the OS credential store or set GARMIN_PERSONAL_API_KEY.");
   }
-  console.error("Missing Garmin key. See README.md for setup, or run npm run demo.");
-  process.exit(1);
+  const key = stored || legacyKey(homedir());
+  if (!key) throw new CliError("Missing Garmin key. Run pace-garmin-mcp setup.");
+  return key;
 }
