@@ -69,8 +69,7 @@ const { title, intro, copied, manual } = messages(lang);
   for (const pre of document.querySelectorAll("pre")) {
     const button = pre.querySelector("button")!;
     const code = pre.querySelector("code")!;
-    button.parentElement!.hidden = false;
-    button.setAttribute("aria-label", `${button.textContent}: ${code.textContent}`);
+    button.parentElement!.classList.add("ready");
     button.onclick = async () => {
       try {
         await navigator.clipboard.writeText(code.textContent ?? "");
@@ -114,6 +113,11 @@ const { title, intro, copied, manual } = messages(lang);
   body :global(.masthead) {
     position: relative;
   }
+  /* Figtree lacks Armenian glyphs. Use one font for mixed-script lines. */
+  body:lang(hy) :global([data-astryx-theme]) {
+    --font-family-body: system-ui, sans-serif;
+    --font-family-heading: system-ui, sans-serif;
+  }
   body :global(main > section) {
     padding-block: clamp(3rem, 6vw, 6rem);
   }
@@ -126,17 +130,22 @@ const { title, intro, copied, manual } = messages(lang);
     letter-spacing: -0.035em;
     font-size: clamp(3rem, 6.8vw, 6rem);
   }
+  body :global(.feature-icon),
   body :global(em) {
     color: var(--track);
+  }
+  body :global(em) {
     font-style: italic;
   }
   body :global(main section:first-of-type a) {
     min-height: 2.75rem;
   }
+  body :global(.copy:not(.ready)) {
+    visibility: hidden;
+  }
   body :global(pre) {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--spacing-2);
     padding: var(--spacing-3);
