@@ -205,10 +205,7 @@ function aggregate(run: Run, warn: Warn, query?: WindowQuery, includeAltitude = 
     throw new UserError("Too many rows. Use a shorter timeline range or coarser interval.");
   const buckets = Array.from({ length: count }, bucket);
   const issues = new Set<string>();
-  if (axis?.excluded)
-    issues.add(
-      "Distance recorded during a pause was excluded before calculating kilometre splits.",
-    );
+  let adjusted = !!axis?.excluded;
   if (query?.end_s !== undefined && query.end_s > last.t)
     issues.add("The requested range extends beyond the final recorded sample.");
   if (issue) issues.add(`${issue} Elapsed time is used as timer time.`);
@@ -237,8 +234,7 @@ function aggregate(run: Run, warn: Warn, query?: WindowQuery, includeAltitude = 
     const reset = a.distance !== null && b.distance !== null && b.distance < a.distance;
     const delta = d0 === null || d1 === null || reset ? null : d1 - d0;
     if (!active) {
-      if (query && delta && a.t < end && b.t > start)
-        issues.add("Distance recorded during a pause was excluded.");
+      if (query && delta && a.t < end && b.t > start) adjusted = true;
       continue;
     }
     const gap = active > 30;
@@ -307,6 +303,13 @@ function aggregate(run: Run, warn: Warn, query?: WindowQuery, includeAltitude = 
     if (includeAltitude && b.altTime < b.covered - 1e-6)
       issues.add("Elevation is missing for some active time.");
   }
+  if (adjusted)
+    warn({
+      component: "activity",
+      code: "adjustment",
+      message: "Distance recorded during a pause was excluded.",
+      retry_after_seconds: null,
+    });
   for (const message of issues)
     warn({ component: "activity", ...new UserError(message).details() });
   return { buckets, start, end, issue, excluded: axis?.excluded ?? 0 };

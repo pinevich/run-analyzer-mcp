@@ -570,7 +570,7 @@ test("split peaks use the same active intervals as weighted HR across boundaries
   );
 });
 
-test("pause distance is excluded before kilometre boundaries, preserving active time and power", () => {
+test("pause distance is excluded before kilometre boundaries, preserving active time and power", async () => {
   const points = Array.from({ length: 34 }, (_, i) => point(i * 10, i * 30));
   points.push(point(335, 1002.25, 210), point(340, 1003.5, 210), point(350, 1033.5, 150));
   const data = decodeRun(
@@ -587,6 +587,18 @@ test("pause distance is excluded before kilometre boundaries, preserving active 
   const warnings: string[] = [];
   const result = splits(data, (w) => warnings.push(w.message));
   assert.equal(result.excluded_paused_distance_m, 13.5);
+  const { operations } = await import("../src/operations.ts");
+  const { GarminPersonalProvider } = await import("../src/garmin-provider.ts");
+  const api = operations(
+    () => new GarminPersonalProvider(async () => encodeRun(data), "synthetic demo"),
+    true,
+  );
+  const adjusted = await api.splits.execute({ id: "103" });
+  assert.equal(adjusted.partial, false);
+  assert.equal(adjusted.warnings[0]?.code, "adjustment");
+  data.points[1]!.hr = null;
+  assert.equal((await api.splits.execute({ id: "103" })).partial, true);
+  data.points[1]!.hr = points[1]!.hr;
   assert.equal(warnings.length, 1);
   assert.match(warnings[0]!, /pause/);
   assert.deepEqual(
