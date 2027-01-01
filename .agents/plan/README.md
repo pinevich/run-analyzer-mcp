@@ -22,6 +22,7 @@ Decision: 1 January 2027. Each phase is a separately authorized step.
 | [2.13 — Thresholds and recovery](phase-2.13.md) | Measured threshold availability separate from zone settings |
 | [2.14 — Feedback validation](phase-2.14.md) | Private FIT enabled; all four analyses passed local live validation |
 | [Distribution 2.3–2.6](phase-distribution.md) | [0.1.0 published](https://www.npmjs.com/package/run-analyzer-mcp/v/0.1.0) from `01c403c`. [Release guide](../../RELEASING.md) |
+| [Public onboarding and distribution](phase-public.md) | Testing the released package on a fresh runner |
 | [3 — Shared plugin and D1](phase-3.md) | Pending program approval and authorization |
 
 Preserve MIT and independent personal installations. Use Hono for HTTP policies and routing on workerd, native MCP SDK Fetch handling, and Node 24/npm for development and stdio. Keep calculations deterministic with Memory disabled. Pace has no model calls, conversation storage, separate chat UI or PWA.
