@@ -26,12 +26,11 @@
     "check": "npm run lint && npm run typecheck && npm test && npm run check:worker",
     "format": "prettier --write src \"__test__/**/*.{ts,mjs}\"",
     "check:worker": "npm run build:worker && node __test__/scripts/check-worker.ts",
-    "bench": "npm run build:worker && node __test__/scripts/pace-bench.mjs",
-    "bench:fit": "npm run build:worker && node __test__/scripts/bench-fit.ts",
     "verify:live": "node __test__/scripts/verify-live.ts",
     "setup": "bash scripts/setup.sh"
   },
   "dependencies": {
+    "@garmin/fitsdk": "21.225.0",
     "@modelcontextprotocol/server": "2.6.0",
     "hono": "5.0.7",
     "jose": "6.3.1",

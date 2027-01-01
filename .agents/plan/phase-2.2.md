@@ -19,6 +19,8 @@ Summary data cannot show how pace and heart rate change within a run. Two option
 
 ## Acceptance
 
+- [x] Trial `@garmin/fitsdk` 21.225.0 with the existing ZIP handling, fixture encoder and analytics. Keep this branch synthetic only. 56/57 original tests passed; the compressed timestamp test failed. Workerd smoke and offline demo passed separately. The message callback sees decoded location fields. Keep the existing reader on main and report the failure separately. Benchmark commands are removed from this branch.
+
 See [FIT, ZIP and Garmin SDK decisions](2027-01-01-reader-experiments.md#reader-trials).
 
 - [x] Add ZIP regression tests for local header mismatches, unaccounted bytes, valid data descriptors and incorrect descriptor CRCs. Retain the single-member reader after the [replacement trials](../../__test__/eval/FIT-EVAL.md#reader-experiments).

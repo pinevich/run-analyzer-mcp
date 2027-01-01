@@ -17,4 +17,6 @@ The plan is split by phase so verification and decisions stay with the work they
 
 ## Experiment results
 
+- `experiment/garmin-sdk-integration`: synthetic functional trial only. Compressed timestamps fail. Do not deploy, benchmark or merge this branch.
+
 - [2027-01-01 — Code cleanup and reader replacements](2027-01-01-reader-experiments.md): three changes merged, two prototypes rejected, Garmin SDK evaluation blocked.
