@@ -22,10 +22,21 @@ test("Garmin local times reject invalid clocks and preserve the local date and s
   const { items } = await provider.listActivities({ limit: 10, offset: 0 });
   assert.deepEqual(
     items.map((item) => item.start_local),
-    [null, null, "2026-11-02T23:59:59", "2026-11-02 00:00:00"],
+    [null, null, "2026-11-02T23:59:59", "2026-11-02T00:00:00"],
   );
 });
 const demo = new GarminPersonalProvider(garmin("synthetic", demoFetch), "synthetic demo");
+test("list and detail use the same local ISO time without UTC conversion", async () => {
+  const p = new GarminPersonalProvider(async (path) =>
+    path.includes("activitylist-service")
+      ? [{ activityId: 1, startTimeLocal: "2026-11-02 00:05:30" }]
+      : { activityId: 1, summaryDTO: { startTimeLocal: "2026-11-02T00:05:30.125+03:00" } },
+  );
+  const list = await p.listActivities({ limit: 1, offset: 0 });
+  const details = await p.getActivity("1");
+  assert.equal(details.start_local, "2026-11-02T00:05:30");
+  assert.equal(list.items[0]?.start_local, details.start_local);
+});
 test("training evidence uses documented units and keeps gaps explicit", async () => {
   const summaries = [1, 2].map((activityId) => ({
     activityId,

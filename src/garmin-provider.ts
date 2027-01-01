@@ -20,7 +20,8 @@ const localDate = z.iso.date();
 const localTimestamp = z.iso.datetime({ local: true, offset: true });
 function localStart(value: unknown) {
   if (typeof value !== "string" || value[16] !== ":") return null;
-  return localTimestamp.safeParse(value.replace(" ", "T")).success ? value.slice(0, 19) : null;
+  const local = value.replace(" ", "T");
+  return localTimestamp.safeParse(local).success ? local.slice(0, 19) : null;
 }
 
 function isRow(value: unknown): value is Row {

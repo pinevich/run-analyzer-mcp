@@ -371,6 +371,59 @@ test("nonpositive lap pairs do not veto verified elapsed durations", () => {
   assert.equal(dynamics(decoded, none).labeled_laps[0]?.start_s, null);
 });
 
+test("session elapsed time can verify lap offsets after the last sensor record", () => {
+  const laps = Array.from({ length: 3 }, (_, i) => ({
+    lap: i + 1,
+    label: "interval" as const,
+    trigger: "distance" as const,
+    start_s: i * 9,
+    end_s: i * 9,
+    elapsed_s: 9.125,
+    timer_s: 5,
+    distance_m: 20,
+    avg_hr_bpm: 145,
+  }));
+  const read = (sessionElapsed?: number) =>
+    dynamics(decodeRun(encodeRun({ ...run, labeledLaps: laps, sessionElapsed })), none);
+  const result = read(27.375);
+  assert.equal(result.lap_clock_s, 27.375);
+  assert.equal(result.midpoint_s, 12.5);
+  assert.equal(result.paused_s, 10);
+  assert.deepEqual(
+    result.labeled_laps.map((l) => [l.start_s, l.end_s]),
+    [
+      [0, 9.125],
+      [9.125, 18.25],
+      [18.25, 27.375],
+    ],
+  );
+  for (const clock of [undefined, 29, 20])
+    assert.ok(read(clock).labeled_laps.every((l) => l.timing_source === null));
+});
+
+test("drift distinguishes sensor gaps, elevation noise and variable speed", () => {
+  const points = Array.from({ length: 181 }, (_, i) => point(i * 10, i * 30, 140, 10));
+  const read = (data: Run["points"]) =>
+    dynamics({ points: data, timers: [{ t: 0, running: true }] }, () => {});
+  const steady = read(points);
+  assert.equal(steady.complete_speed_windows, 30);
+  assert.equal(steady.efficiency_loss_pct, 0);
+  const noise = read(points.map((p, i) => ({ ...p, altitude: i <= 90 ? 10 + (i % 2) * 0.9 : 10 })));
+  assert.equal(noise.first_half.vertical_change_m_per_km, 30);
+  assert.deepEqual(noise.withheld_reasons, [
+    "First half: combined ascent and descent exceeded 20 m/km.",
+  ]);
+  assert.equal(noise.efficiency_loss_pct, null);
+  const gap = read(points.map((p, i) => (i === 120 ? { ...p, altitude: null } : p)));
+  assert.equal(gap.second_half.vertical_change_m_per_km, null);
+  assert.deepEqual(gap.withheld_reasons, ["Second half: incomplete elevation."]);
+  const changing = read(
+    points.map((p, i) => ({ ...p, distance: 27 * Math.min(i, 90) + 33 * Math.max(i - 90, 0) })),
+  );
+  assert.equal(changing.speed_cv_pct, 10);
+  assert.deepEqual(changing.withheld_reasons, ["Speed variation exceeded 5%."]);
+});
+
 test("timeline retains measured near-stationary pace alongside distance and HR", () => {
   const data = {
     points: [point(0, 0), point(10, 0.21), point(20, 5.21), point(30, 5.21)],

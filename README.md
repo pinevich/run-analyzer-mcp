@@ -134,6 +134,8 @@ If **Add custom MCP server** is missing, check your [plan and workspace permissi
 
 Dates follow your Garmin calendar and include both endpoints. Weekly blocks start on the first date you request. Training summaries cover up to 84 days per sport. Recovery and trends cover up to 28 days. Averages exclude missing readings.
 
+Activity lists and details use `YYYY-MM-DDTHH:mm:ss` for `start_local`. This is Garmin’s local clock time without a time zone.
+
 `get_activities` accepts up to 366 days per range and 1–40 sessions per page. For a month, try `{"start":"2026-12-01","end":"2026-12-31","sport":"running","limit":40}` and copy any `next_offset` into `offset` with the same filters. A client can reject arguments before the server sees them. Server validation describes the expected input without echoing private values.
 
 `get_recovery` reports `coverage` for daily summaries, sleep and HRV: `available`, `partial`, `missing` or `failed`. Use `today_local` when the runner's local date is known. `possibly_ongoing` is null without it. A missing reading does not establish why it is unavailable. Compare completed days for trends.
@@ -171,9 +173,11 @@ For local use, add `--fit` after `src/stdio.ts` as a separate argument, then res
 
 **Laps:** A watch can mark every kilometre as `interval`. Check `label` for the classification and `device_intensity` for the watch value. A distance or time trigger without a workout step can indicate an `auto_lap`. A final `session_end` lap can be shorter.
 
-**Lap times:** `start_s` and `end_s` count seconds from the start. `timing_source` distinguishes recorded times from offsets calculated with elapsed durations. `elapsed_sequence` means all lap durations matched the recording within one second. Unknown times stay `null`.
+**Lap times:** `start_s` and `end_s` count seconds from the start. `timing_source: "elapsed_sequence"` means the lap durations add up to `lap_clock_s` within one second. This uses Garmin’s session duration when available. The watch can stop recording sensor samples before the session ends. Unknown times stay `null`.
 
 **Drift:** `efficiency_loss_pct` measures the decline in metres per heartbeat between halves. It requires 30 minutes, a continuous timer, complete distance, HR and elevation, at most 20 m of vertical change per km in each half, and speed variation (`speed_cv_pct`) at most 5%. Structured intervals, rest, recovery or incomplete lap labels can also rule it out. See `withheld_reasons`.
+
+When drift is unavailable, check `paused_s`, `complete_speed_windows` and each half’s `vertical_change_m_per_km`. This last value adds ascent and descent, including small sensor fluctuations. You can still compare `efficiency_m_per_beat` when both halves have readings.
 
 **Slow movement:** At speeds above zero and below 0.5 m/s, the timeline keeps the pace and adds `low_movement: true`. You can skip these points in pace charts. For overall pace, divide total timer seconds by total kilometres.
 
