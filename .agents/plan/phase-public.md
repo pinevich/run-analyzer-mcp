@@ -16,7 +16,7 @@
 The owner requested a clean install, public repository improvements, automated releases, directory listings and feedback collection. No user credentials, production reads or paid services.
 
 - [x] Update repository links, Pages, catalog, workflow guard and MCP namespace after the GitHub account rename. Keep the npm package name unchanged. Check all three built languages and the packed metadata.
-- [ ] Verify npm trust for `pinevich/run-analyzer-mcp` before merging. Check the new MCP listing after the first authorized release.
+- [x] Verified npm OIDC publication for `pinevich/run-analyzer-mcp` and the new `io.github.pinevich/run-analyzer-mcp` listing. [Release 0.2.2](https://github.com/pinevich/run-analyzer-mcp/actions/runs/53186294780) passed all four jobs. Use it in the Linux onboarding check.
 - [x] [Clean Ubuntu onboarding](https://github.com/pinevich/run-analyzer-mcp/actions/runs/53169001518/job/164646560118) passed with npm 0.1.0, interactive setup and verification, Secret Service, Codex, a synthetic 10 km result through the registered command and logout. No live Garmin requests.
   Codex requires a custom `CODEX_HOME` to exist. Create a private directory before registration to isolate the test.
 - [x] GitHub was already public. Added topics, description, npm homepage, badges, examples and a [contribution guide](../../CONTRIBUTING.md). Enabled private security reports.
