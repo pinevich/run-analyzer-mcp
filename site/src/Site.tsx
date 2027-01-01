@@ -8,89 +8,40 @@ import { Heading, Text } from "@astryxdesign/core/Text";
 import { Divider } from "@astryxdesign/core/Divider";
 import { Grid } from "@astryxdesign/core/Grid";
 import { Link } from "@astryxdesign/core/Link";
-import { repo } from "./examples";
+
 import "@astryxdesign/theme-neutral/fonts.css";
 import "@astryxdesign/core/reset.css";
 import "@astryxdesign/core/astryx.css";
 import "@astryxdesign/theme-neutral/theme.css";
 
 import { messages, type Locale } from "./messages";
+const repo = "https://github.com/tUnknownLegend/run-analyzer-mcp";
+
 function Features({ lang }: Locale) {
   const t = messages(lang);
-  const rows = [
-    ["run", t.plan, t.planInfo],
-    ["effort", t.progress, t.progressInfo],
-    ["rest", t.sleep, t.sleepInfo],
-  ] as const;
   return (
-    <section id="features">
-      <VStack gap={8}>
-        <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-          <Heading level={2}>{t.questions}</Heading>
-          <Text color="secondary">{t.synthetic}</Text>
+    <VStack id="features" gap={8}>
+      {[
+        ["run", t.plan, t.planInfo],
+        ["effort", t.progress, t.progressInfo],
+        ["rest", t.sleep, t.sleepInfo],
+      ].map(([art, title, description]) => (
+        <HStack key={art} gap={4} vAlign="center">
+          <img src={`${import.meta.env.BASE_URL}${art}.svg`} width="260" height="128" alt="" />
+          <VStack gap={1}>
+            <Heading level={2}>{title}</Heading>
+            <Text as="p" color="secondary">
+              {description}
+            </Text>
+          </VStack>
         </HStack>
-        <Grid columns={{ minWidth: 260, max: 3 }} gap={8}>
-          {rows.map(([art, q, a]) => (
-            <details key={art}>
-              <summary>
-                <img
-                  src={`${import.meta.env.BASE_URL}${art}.svg`}
-                  width="260"
-                  height="128"
-                  alt=""
-                />
-                <HStack as="span" hAlign="between" vAlign="center" gap={3}>
-                  <Text weight="semibold" size="lg">
-                    {q}
-                  </Text>
-                  <Icon icon="chevronDown" className="feature-icon" />
-                </HStack>
-              </summary>
-              <Text as="p" color="secondary">
-                {a}
-              </Text>
-            </details>
-          ))}
-        </Grid>
-        <Link href={`${repo}#what-to-ask`} hasUnderline>
-          {t.all}
-        </Link>
-      </VStack>
-    </section>
-  );
-}
-
-function Snippet({ code, lang }: Locale & { code: string }) {
-  const t = messages(lang);
-  return (
-    <pre>
-      <code>{code}</code>
-      <span className="copy">
-        <Button
-          size="md"
-          variant="ghost"
-          isIconOnly
-          icon={<Icon icon="copy" />}
-          label={`${t.copy}: ${code}`}
-        />
-      </span>
-    </pre>
+      ))}
+    </VStack>
   );
 }
 
 function Setup({ lang }: Locale) {
   const t = messages(lang);
-  const steps = [
-    [t.install, "npm install -g run-analyzer-mcp"],
-    [t.save, "run-analyzer-mcp setup"],
-    [t.verify, "run-analyzer-mcp verify"],
-    [t.choose, "run-analyzer-mcp connect codex", "run-analyzer-mcp connect opencode"],
-  ];
-  const config = JSON.stringify(
-    { mcpServers: { pace: { command: "run-analyzer-mcp", args: ["--fit"] } } },
-    null,
-    2,
-  );
   return (
     <section id="setup">
       <Grid columns={{ minWidth: 380, max: 2 }} gap={10}>
@@ -111,49 +62,24 @@ function Setup({ lang }: Locale) {
               <p>{t.prompt}</p>
             </details>
           </VStack>
-          <Divider />
+        </VStack>
+        <VStack gap={4} hAlign="start">
+          <Heading level={2}>{t.need}</Heading>
           <Text as="p">
             <Link href="https://nodejs.org/" hasUnderline>
               Node.js 24+
             </Link>
-            , npm,{" "}
-            <Link href="https://connect.garmin.com/app/settings/personalApiToken" hasUnderline>
-              {t.key}
-            </Link>
-            {t.client}
+            , npm, Codex / OpenCode
           </Text>
-          <Text as="p" color="secondary">
-            {t.store}
-          </Text>
+          <Link href="https://connect.garmin.com/app/settings/personalApiToken" hasUnderline>
+            {t.key}
+          </Link>
           <Link hasUnderline href={`${repo}#local-setup`}>
             {t.guide}
           </Link>
-        </VStack>
-        <VStack gap={5}>
-          {steps.map(([title, ...commands], i) => (
-            <VStack key={title} gap={2}>
-              <Heading level={3}>
-                {i + 1}. {title}
-              </Heading>
-              {i === 2 && <Text color="secondary">{t.check}</Text>}
-              {commands.map((code) => (
-                <Snippet key={code} code={code} lang={lang} />
-              ))}
-            </VStack>
-          ))}
-          <Text as="p">{t.first}</Text>
-          <details>
-            <summary>{t.others}</summary>
-            <VStack paddingBlock={3} gap={3}>
-              <Text as="p">
-                {t.fitStart}
-                <code>--fit</code>
-                {t.fitEnd}
-              </Text>
-              <Text as="p">{t.path}</Text>
-              <Snippet code={config} lang={lang} />
-            </VStack>
-          </details>
+          <Link hasUnderline href={`${repo}/blob/main/CLOUDFLARE.md`}>
+            ChatGPT · Cloudflare
+          </Link>
         </VStack>
       </Grid>
       <output aria-live="polite" />
@@ -202,14 +128,12 @@ function Privacy({ lang }: Locale) {
   );
 }
 
-// Astro passes the named language slot separately from the static chart.
 export function Site({
   lang,
   base,
   intro,
-  children,
   language,
-}: Locale & { base: string; intro: string; children: ReactNode; language?: ReactNode }) {
+}: Locale & { base: string; intro: string; language?: ReactNode }) {
   const t = messages(lang);
   return (
     <Theme theme={neutralTheme} mode="light">
@@ -232,7 +156,6 @@ export function Site({
           </Text>
         </HStack>
         <HStack as="nav" gap={5} vAlign="center" wrap="wrap">
-          <Link href="#features">{t.navExamples}</Link>
           <Link href="#setup">{t.navSetup}</Link>
           <Link href="#privacy">{t.navPrivacy}</Link>
           {language}
@@ -268,11 +191,9 @@ export function Site({
                 />
               </HStack>
             </VStack>
-            {children}
+            <Features lang={lang} />
           </Grid>
         </section>
-        <Divider variant="strong" />
-        <Features lang={lang} />
         <Divider variant="strong" />
         <Setup lang={lang} />
         <Divider variant="strong" />
