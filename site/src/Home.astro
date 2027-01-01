@@ -2,23 +2,16 @@
 import { Site } from "./Site";
 import Demo from "./Demo.astro";
 import Language from "./Language";
-interface Props {
-  ru: boolean;
-}
-const { ru } = Astro.props;
+import { messages, type Locale as Props } from "./messages";
+const { lang } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const enUrl = new URL(base, Astro.site);
-const ruUrl = new URL("ru/", enUrl);
-const title = ru
-  ? "Run Analyzer — анализ пробежек из Garmin Connect"
-  : "Run Analyzer — Garmin Connect running analysis for AI assistants";
-const intro = ru
-  ? "Спросите ИИ-ассистента о темпе, пульсе и сне по данным Garmin Connect. Доступ только для чтения."
-  : "Check pace, heart rate and sleep in your AI assistant with read-only access to Garmin Connect.";
+const urls = { en: enUrl, ru: new URL("ru/", enUrl), hy: new URL("hy/", enUrl) };
+const { title, intro, copied, manual } = messages(lang);
 ---
 
 <!doctype html>
-<html lang={ru ? "ru" : "en"}>
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <script is:inline>
@@ -32,8 +25,13 @@ const intro = ru
         } catch {
           /* Browser storage is optional. */
         }
-        if (saved === "ru" || (saved !== "en" && /^ru(?:-|$)/i.test(navigator.language))) {
-          location.replace(new URL("./ru/" + location.search + location.hash, location.href));
+        const preferred = ["en", "ru", "hy"].includes(saved)
+          ? saved
+          : navigator.language.split("-")[0].toLowerCase();
+        if (preferred === "ru" || preferred === "hy") {
+          location.replace(
+            new URL(`./${preferred}/` + location.search + location.hash, location.href),
+          );
         }
       }
     </script>
@@ -43,29 +41,30 @@ const intro = ru
     <meta property="og:title" content={title} />
     <meta property="og:description" content={intro} />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content={ru ? ruUrl : enUrl} />
+    <meta property="og:url" content={urls[lang]} />
     <meta property="og:image" content={new URL("preview.png", enUrl)} />
-    <meta property="og:locale" content={ru ? "ru_RU" : "en_US"} />
-    <link rel="canonical" href={ru ? ruUrl : enUrl} />
-    <link rel="alternate" hreflang="en" href={enUrl} />
-    <link rel="alternate" hreflang="ru" href={ruUrl} />
+    <meta property="og:locale" content={{ en: "en_US", ru: "ru_RU", hy: "hy_AM" }[lang]} />
+    <link rel="canonical" href={urls[lang]} />
+    {Object.entries(urls).map(([code, href]) => (
+      <link rel="alternate" hreflang={code} href={href} />
+    ))}
     <link rel="icon" href={`${base}mark.svg`} />
     <link rel="sitemap" href={`${base}sitemap-index.xml`} />
   </head>
-  <body>
-    <Site ru={ru} base={base} intro={intro}>
+  <body data-copied={copied} data-manual={manual}>
+    <Site lang={lang} base={base} intro={intro}>
       <div slot="language" id="language">
-        <Language client:load ru={ru} />
+        <Language client:load lang={lang} />
         <noscript>
-          <a href={ru ? base : `${base}ru/`}>{ru ? "🇬🇧 English" : "🇷🇺 Русский"}</a>
+          <a href={base}>EN</a> · <a href={`${base}ru/`}>RU</a> · <a href={`${base}hy/`}>HY</a>
         </noscript>
       </div>
-      <Demo ru={ru} />
+      <Demo lang={lang} />
     </Site>
   </body>
 </html>
 <script>
-  const ru = document.documentElement.lang === "ru";
+  const { copied, manual } = document.body.dataset;
   const status = document.querySelector("output")!;
   for (const pre of document.querySelectorAll("pre")) {
     const button = pre.querySelector("button")!;
@@ -75,13 +74,13 @@ const intro = ru
     button.onclick = async () => {
       try {
         await navigator.clipboard.writeText(code.textContent ?? "");
-        status.textContent = ru ? "Скопировано" : "Copied";
+        status.textContent = copied!;
       } catch {
         const range = document.createRange();
         range.selectNodeContents(code);
         window.getSelection()?.removeAllRanges();
         window.getSelection()?.addRange(range);
-        status.textContent = ru ? "Скопируйте выделенный текст." : "Copy the selected text.";
+        status.textContent = manual!;
       }
       setTimeout(() => {
         status.textContent = "";
@@ -99,7 +98,7 @@ const intro = ru
     width: min(90%, 76rem);
     margin: auto;
   }
-  body :global(:focus-visible) {
+  body :global(:is(summary, .skip):focus-visible) {
     outline: 3px solid var(--track);
     outline-offset: 3px;
   }
@@ -181,9 +180,25 @@ const intro = ru
       font-size: clamp(3rem, 13vw, 5rem);
     }
   }
-  @media (max-width: 360px) {
+  @media (max-width: 400px) {
     body :global(.masthead img) {
       display: none;
+    }
+    body :global(.masthead > :first-child span) {
+      font-size: 1rem;
+    }
+    body :global(nav) {
+      gap: var(--spacing-1);
+    }
+  }
+  body :global(h1:lang(hy)) {
+    font-size: clamp(2.5rem, 6vw, 5.5rem);
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+  }
+  @media (max-width: 319px) {
+    #language {
+      position: static;
     }
   }
   @media (scripting: none) {

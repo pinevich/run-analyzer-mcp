@@ -13,27 +13,18 @@ import "@astryxdesign/core/reset.css";
 import "@astryxdesign/core/astryx.css";
 import "@astryxdesign/theme-neutral/theme.css";
 
-type Locale = { ru: boolean };
-
-function Features({ ru }: Locale) {
-  const rows = ru
-    ? [
-        ["Как я бежал в гору?", "Темп, высота и пульс каждые 10–60 секунд. Нужен FIT."],
-        ["Сколько заняла длительная?", "Доля самой длинной пробежки в недельном километраже."],
-        ["Я стал больше спать?", "Средняя длительность сна и число ночей с данными за неделю."],
-      ]
-    : [
-        [
-          "How did I pace the climb?",
-          "Pace, elevation and heart rate every 10–60 seconds. Requires FIT.",
-        ],
-        ["How big was my long run?", "Your longest run as a percentage of weekly distance."],
-        ["Am I sleeping more?", "Weekly sleep averages and the number of nights recorded."],
-      ];
+import { messages, type Locale } from "./messages";
+function Features({ lang }: Locale) {
+  const t = messages(lang);
+  const rows = [
+    [t.climb, t.climbInfo],
+    [t.longRun, t.longInfo],
+    [t.sleep, t.sleepInfo],
+  ];
   return (
     <section id="features">
       <VStack gap={8}>
-        <Heading level={2}>{ru ? "Ещё вопросы" : "More questions"}</Heading>
+        <Heading level={2}>{t.questions}</Heading>
         <Grid columns={{ minWidth: 260, max: 3 }} gap={8}>
           {rows.map(([q, a]) => (
             <VStack key={q} gap={3}>
@@ -45,34 +36,32 @@ function Features({ ru }: Locale) {
           ))}
         </Grid>
         <Link href={`${repo}#what-to-ask`} hasUnderline>
-          {ru ? "Все примеры (EN)" : "All examples"}
+          {t.all}
         </Link>
       </VStack>
     </section>
   );
 }
 
-function Snippet({ code, ru }: Locale & { code: string }) {
+function Snippet({ code, lang }: Locale & { code: string }) {
+  const t = messages(lang);
   return (
     <pre>
       <code>{code}</code>
       <span hidden>
-        <Button size="sm" variant="secondary" label={ru ? "Копировать" : "Copy"} />
+        <Button size="sm" variant="secondary" label={t.copy} />
       </span>
     </pre>
   );
 }
 
-function Setup({ ru }: Locale) {
+function Setup({ lang }: Locale) {
+  const t = messages(lang);
   const steps = [
-    [ru ? "Установка" : "Install", "npm install -g run-analyzer-mcp"],
-    [ru ? "Сохраните ключ" : "Save your key", "run-analyzer-mcp setup"],
-    [ru ? "Проверьте доступ" : "Verify access", "run-analyzer-mcp verify"],
-    [
-      ru ? "Выберите клиент" : "Choose one client",
-      "run-analyzer-mcp connect codex",
-      "run-analyzer-mcp connect opencode",
-    ],
+    [t.install, "npm install -g run-analyzer-mcp"],
+    [t.save, "run-analyzer-mcp setup"],
+    [t.verify, "run-analyzer-mcp verify"],
+    [t.choose, "run-analyzer-mcp connect codex", "run-analyzer-mcp connect opencode"],
   ];
   const config = JSON.stringify(
     { mcpServers: { pace: { command: "run-analyzer-mcp", args: ["--fit"] } } },
@@ -83,29 +72,25 @@ function Setup({ ru }: Locale) {
     <section id="setup">
       <Grid columns={{ minWidth: 380, max: 2 }} gap={10}>
         <VStack as="header" gap={5} maxWidth={430}>
-          <Heading level={2}>{ru ? "Настройка" : "Get started"}</Heading>
+          <Heading level={2}>{t.setup}</Heading>
           <Text as="p">
             <Link href="https://nodejs.org/" hasUnderline>
               Node.js 24+
             </Link>
             , npm,{" "}
             <Link href="https://connect.garmin.com/app/settings/personalApiToken" hasUnderline>
-              {ru ? "личный ключ Garmin" : "Garmin Personal API key"}
+              {t.key}
             </Link>
-            {ru ? " и клиент MCP с поддержкой stdio." : " and a stdio MCP client."}
+            {t.client}
           </Text>
           <Text as="p" color="secondary">
-            {ru
-              ? "Введите ключ только по скрытому запросу в терминале. Нужны Связка ключей macOS, Диспетчер учётных данных Windows или Linux Secret Service."
-              : "Enter your key only at the hidden terminal prompt. Setup uses macOS Keychain, Windows Credential Manager or Linux Secret Service."}
+            {t.store}
           </Text>
           <Text as="p" color="secondary">
-            {ru
-              ? "Проверка читает одну тренировку с вашего разрешения."
-              : "Verification asks permission to read one activity."}
+            {t.check}
           </Text>
           <Link hasUnderline href={`${repo}#local-setup`}>
-            {ru ? "Инструкция (EN)" : "Setup guide"}
+            {t.guide}
           </Link>
         </VStack>
         <VStack gap={5}>
@@ -115,31 +100,21 @@ function Setup({ ru }: Locale) {
                 {i + 1}. {title}
               </Heading>
               {commands.map((code) => (
-                <Snippet key={code} code={code} ru={ru} />
+                <Snippet key={code} code={code} lang={lang} />
               ))}
             </VStack>
           ))}
           <Text as="p">
-            {ru
-              ? "Сначала установите CLI клиента. Для разбивки по километрам добавьте "
-              : "Install the client CLI first. For splits, add "}
+            {t.fitStart}
             <code>--fit</code>
-            {ru ? " к команде подключения." : " to the connect command."}
+            {t.fitEnd}
           </Text>
-          <Text as="p">
-            {ru
-              ? "В новом чате включите pace и спросите: «Покажи последние три пробежки»."
-              : "Enable pace in a new chat. Ask “Show my last three runs.”"}
-          </Text>
+          <Text as="p">{t.first}</Text>
           <details>
-            <summary>{ru ? "Другие клиенты: JSON с FIT" : "Other clients: JSON with FIT"}</summary>
+            <summary>{t.others}</summary>
             <VStack paddingBlock={3} gap={3}>
-              <Text as="p">
-                {ru
-                  ? "Для клиентов с mcpServers. Убедитесь, что команда есть в PATH."
-                  : "For clients using mcpServers. The command must be on PATH."}
-              </Text>
-              <Snippet code={config} ru={ru} />
+              <Text as="p">{t.path}</Text>
+              <Snippet code={config} lang={lang} />
             </VStack>
           </details>
         </VStack>
@@ -149,50 +124,35 @@ function Setup({ ru }: Locale) {
   );
 }
 
-function Privacy({ ru }: Locale) {
+function Privacy({ lang }: Locale) {
+  const t = messages(lang);
   return (
     <section id="privacy">
       <Grid columns={{ minWidth: 380, max: 2 }} gap={10}>
-        <Heading level={2}>{ru ? "Кто видит данные?" : "Who sees your data?"}</Heading>
+        <Heading level={2}>{t.who}</Heading>
         <VStack gap={4}>
+          <Text as="p">{t.account}</Text>
+          <Text as="p">{t.gps}</Text>
           <Text as="p">
-            {ru
-              ? "Локальный сервер читает данные одного аккаунта Garmin с вашим ключом. Сервис чата и поставщик модели могут видеть и хранить ответы, включая данные о здоровье."
-              : "Your local server reads one Garmin account with your key. Your chat service and model provider can see and retain the results, including health data."}
-          </Text>
-          <Text as="p">
-            {ru
-              ? "С флагом --fit сервер скачивает весь файл тренировки. В нём могут быть координаты. Инструменты не возвращают GPS-трек."
-              : "With --fit, the server downloads the full activity file, which may contain coordinates. Tools omit the GPS track."}
-          </Text>
-          <Text as="p">
-            {ru ? "Для ChatGPT в браузере " : "For ChatGPT on the web, "}
+            {t.cloud}
             <Link hasUnderline href={`${repo}/blob/main/CLOUDFLARE.md`}>
-              {ru ? "разверните свой Worker" : "deploy your own Worker"}
+              {t.worker}
             </Link>
-            {ru
-              ? ". Ваш ключ и обработка данных остаются в вашем аккаунте Cloudflare."
-              : ". Your Cloudflare account hosts the key and processes requests."}
+            {t.hosting}
           </Text>
           <Text as="p">
             <code>run-analyzer-mcp logout</code>
-            {ru
-              ? " удаляет ключ из хранилища ОС. Отзовите ключ в Garmin и отдельно удалите остальные копии."
-              : " removes the OS credential. Revoke the key at Garmin and delete other copies separately."}
+            {t.logout}
           </Text>
           <Text as="p" color="secondary">
-            {ru
-              ? "Сайт запоминает язык в браузере. Нет аналитики и запросов к Garmin. "
-              : "This site saves your language in your browser. No analytics or Garmin requests. "}
+            {t.storage}
             <Link
               hasUnderline
               href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection"
             >
               GitHub Pages
             </Link>
-            {ru
-              ? " записывает IP-адреса в целях безопасности."
-              : " logs IP addresses for security."}
+            {t.logs}
           </Text>
         </VStack>
       </Grid>
@@ -202,16 +162,17 @@ function Privacy({ ru }: Locale) {
 
 // Astro passes the named language slot separately from the static chart.
 export function Site({
-  ru,
+  lang,
   base,
   intro,
   children,
   language,
 }: Locale & { base: string; intro: string; children: ReactNode; language?: ReactNode }) {
+  const t = messages(lang);
   return (
     <Theme theme={neutralTheme} mode="light">
       <a className="skip" href="#main">
-        {ru ? "К содержанию" : "Skip to content"}
+        {t.skip}
       </a>
       <HStack
         as="header"
@@ -229,9 +190,9 @@ export function Site({
           </Text>
         </HStack>
         <HStack as="nav" gap={5} vAlign="center" wrap="wrap">
-          <Link href="#features">{ru ? "Вопросы" : "Examples"}</Link>
-          <Link href="#setup">{ru ? "Настройка" : "Setup"}</Link>
-          <Link href="#privacy">{ru ? "О данных" : "Privacy"}</Link>
+          <Link href="#features">{t.navExamples}</Link>
+          <Link href="#setup">{t.navSetup}</Link>
+          <Link href="#privacy">{t.navPrivacy}</Link>
           {language}
         </HStack>
       </HStack>
@@ -240,36 +201,29 @@ export function Site({
         <section>
           <Grid columns={{ minWidth: 390, max: 2 }} gap={10} align="center">
             <VStack gap={6} maxWidth={560}>
-              <Text type="code">
-                {ru ? "MCP-сервер с открытым кодом" : "Open-source MCP server"}
-              </Text>
+              <Text type="code">{t.open}</Text>
               <Heading level={1} type="display-1">
-                {ru ? "О беге" : "Ask about"}
+                {t.headline}
                 <br />
-                <em>{ru ? "в цифрах." : "your runs."}</em>
+                <em>{t.accent}</em>
               </Heading>
               <Text as="p" size="xl" color="secondary" textWrap="pretty">
                 {intro}
               </Text>
               <HStack gap={3} wrap="wrap">
-                <Button
-                  size="lg"
-                  variant="primary"
-                  href="#setup"
-                  label={ru ? "Начать" : "Get started"}
-                />
-                <Button size="lg" href={repo} label={ru ? "Код на GitHub ↗" : "View on GitHub ↗"} />
+                <Button size="lg" variant="primary" href="#setup" label={t.start} />
+                <Button size="lg" href={repo} label={t.github} />
               </HStack>
             </VStack>
             {children}
           </Grid>
         </section>
         <Divider variant="strong" />
-        <Features ru={ru} />
+        <Features lang={lang} />
         <Divider variant="strong" />
-        <Setup ru={ru} />
+        <Setup lang={lang} />
         <Divider variant="strong" />
-        <Privacy ru={ru} />
+        <Privacy lang={lang} />
       </main>
       <Divider variant="strong" />
       <VStack as="footer" gap={4} paddingBlock={8}>
@@ -277,16 +231,10 @@ export function Site({
           <Link href={repo}>GitHub</Link>
           <Link href={`${repo}/blob/main/LICENSE`}>MIT</Link>
           <Link href="https://www.npmjs.com/package/run-analyzer-mcp">npm</Link>
-          <Link href={`${repo}/issues/new/choose`}>{ru ? "Обратная связь" : "Feedback"}</Link>
-          <Link href={`${repo}/security/advisories/new`}>
-            {ru ? "Сообщить об уязвимости" : "Report a vulnerability"}
-          </Link>
+          <Link href={`${repo}/issues/new/choose`}>{t.feedback}</Link>
+          <Link href={`${repo}/security/advisories/new`}>{t.security}</Link>
         </HStack>
-        <Text color="secondary">
-          {ru
-            ? "Для личного некоммерческого использования. Проект не связан с Garmin."
-            : "Personal, non-commercial use. Unaffiliated with Garmin."}
-        </Text>
+        <Text color="secondary">{t.legal}</Text>
       </VStack>
     </Theme>
   );

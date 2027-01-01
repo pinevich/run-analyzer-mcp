@@ -15,3 +15,4 @@ The owner requested a clean install, public repository improvements, automated r
 - [x] Require desktop and mobile before/after screenshots in every website PR description for visual review. The first deployment compares the previous GitHub Pages 404 with the static build.
 - [x] Use Astryx across the site. Keep the copy short. Hydrate only the flagged English/Russian selector to support keyboard selection; use native controls for the static charts.
 - [x] Remember explicit language choices locally. Test Russian browser detection, English fallback, saved overrides, direct links and unavailable storage.
+- [x] Add Armenian (`hy`), including browser detection and saved preferences. Move page copy into typed translations. The 8rem selector clipped Russian on mobile. Check full labels in the trigger and menu at 320px and above.

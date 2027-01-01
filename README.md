@@ -1,6 +1,6 @@
 # Run Analyzer — Garmin running analytics
 
-[Website](https://tunknownlegend.github.io/run-analyzer-mcp/) · [По-русски](https://tunknownlegend.github.io/run-analyzer-mcp/ru/) · [Site development](https://github.com/tUnknownLegend/run-analyzer-mcp/blob/main/site/README.md)
+[Website](https://tunknownlegend.github.io/run-analyzer-mcp/) · [По-русски](https://tunknownlegend.github.io/run-analyzer-mcp/ru/) · [Հայերեն](https://tunknownlegend.github.io/run-analyzer-mcp/hy/) · [Site development](https://github.com/tUnknownLegend/run-analyzer-mcp/blob/main/site/README.md)
 
 [![npm](https://img.shields.io/npm/v/run-analyzer-mcp)](https://www.npmjs.com/package/run-analyzer-mcp)
 [![CI](https://github.com/tUnknownLegend/run-analyzer-mcp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tUnknownLegend/run-analyzer-mcp/actions/workflows/ci.yml)
