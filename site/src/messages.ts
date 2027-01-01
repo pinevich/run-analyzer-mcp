@@ -5,7 +5,11 @@ const en = {
   remote: "Cloud",
   cloudHint:
     "Use ChatGPT when your computer is off. Paste this into Codex or OpenCode to set up your own Cloudflare Worker.",
-  cloudNeed: "Cloudflare with Access, ChatGPT with custom MCP servers, Node.js 24+ and Wrangler 4.",
+  cloudSteps: [
+    "Deploy your own Cloudflare Worker with Wrangler 4.",
+    "Restrict access to your email. Check that signed-out requests get a 401.",
+    "Connect ChatGPT via OAuth. Verify owner access, then add your Garmin key as a Worker secret.",
+  ],
   cloudGuide: "Cloudflare setup guide",
   cloudPrompt: (
     guide: string,
@@ -33,7 +37,7 @@ const en = {
 4. After approval, run run-analyzer-mcp connect <client> interactively. If there is no interactive terminal, give me the exact command. Help me check pace with <client> mcp list and restart the client.
 Do not read Garmin data. Offer run-analyzer-mcp verify as an optional check I can run myself. It asks before reading one activity.`,
   key: "Get a Garmin API key",
-  guide: "Manual setup and other apps",
+  guide: "Full setup guide",
   who: "Who sees your data?",
   dataDetails: "Activity files, hosting and key removal",
   account:
@@ -56,7 +60,13 @@ Do not read Garmin data. Offer run-analyzer-mcp verify as an optional check I ca
   feedback: "Feedback",
   security: "Report a vulnerability",
   legal: "Personal, non-commercial use. Unaffiliated with Garmin.",
-  need: "What you need",
+  ai: "With AI",
+  recommended: "Recommended",
+  byHand: "Manual setup",
+  terminal: "Run in your terminal",
+  client: "Installed app",
+  restart: "Enter your key at the hidden prompt. Restart the app and enable pace.",
+  copy: "Copy",
   plan: "Training plan",
   planInfo: "Build a schedule around your goals and weekly distance.",
   progress: "Running progress",
@@ -75,8 +85,11 @@ const ru: typeof en = {
   remote: "В облаке",
   cloudHint:
     "ChatGPT сможет работать и при выключенном компьютере. Вставьте запрос в Codex или OpenCode для настройки Cloudflare Worker.",
-  cloudNeed:
-    "Cloudflare с Access, ChatGPT с поддержкой своих MCP-серверов, Node.js 24+ и Wrangler 4.",
+  cloudSteps: [
+    "Разверните свой Cloudflare Worker через Wrangler 4.",
+    "Разрешите вход только по своей почте. Проверьте, что без входа сервер отвечает 401.",
+    "Подключите ChatGPT через OAuth. Проверьте доступ владельца и сохраните ключ Garmin в секретах Worker.",
+  ],
   cloudGuide: "Настройка Cloudflare (EN)",
   cloudPrompt: (
     guide: string,
@@ -103,7 +116,7 @@ const ru: typeof en = {
 4. С моего согласия выполни run-analyzer-mcp connect <client> в интерактивном терминале. Если это невозможно, дай мне точную команду. Помоги проверить pace через <client> mcp list и перезапустить клиент.
 Не читай данные Garmin. Предложи мне при желании выполнить run-analyzer-mcp verify самостоятельно. Команда спросит разрешение прочитать одну тренировку.`,
   key: "Получить ключ Garmin",
-  guide: "Ручная настройка и другие приложения (EN)",
+  guide: "Полная инструкция (EN)",
   who: "Кто видит данные?",
   dataDetails: "Файлы тренировок, хостинг и удаление ключа",
   account:
@@ -126,7 +139,13 @@ const ru: typeof en = {
   feedback: "Обратная связь",
   security: "Сообщить об уязвимости",
   legal: "Для личного некоммерческого использования. Проект не связан с Garmin.",
-  need: "Что понадобится",
+  ai: "С ИИ",
+  recommended: "Рекомендуем",
+  byHand: "Настройка вручную",
+  terminal: "Выполните в терминале",
+  client: "Приложение",
+  restart: "Введите ключ по скрытому запросу. Перезапустите приложение и включите pace.",
+  copy: "Скопировать",
   plan: "План тренировок",
   planInfo: "Учитывайте цель, свободные дни и недельный объём.",
   progress: "Прогресс",
@@ -145,7 +164,11 @@ const hy: typeof en = {
   remote: "Ամպային",
   cloudHint:
     "Օգտվեք ChatGPT-ից նաև անջատված համակարգչով։ Հարցումը տեղադրեք Codex-ում կամ OpenCode-ում՝ ձեր Cloudflare Worker-ը կարգավորելու համար։",
-  cloudNeed: "Cloudflare Access, սեփական MCP սերվերներ աջակցող ChatGPT, Node.js 24+ և Wrangler 4։",
+  cloudSteps: [
+    "Գործարկեք ձեր Cloudflare Worker-ը Wrangler 4-ի միջոցով։",
+    "Թույլատրեք մուտքը միայն ձեր էլ․ հասցեով։ Ստուգեք, որ առանց մուտքի սերվերը պատասխանում է 401 կոդով։",
+    "Միացրեք ChatGPT-ն OAuth-ի միջոցով։ Ստուգեք սեփականատիրոջ մուտքը և պահեք Garmin-ի բանալին Worker-ի գաղտնի տվյալներում։",
+  ],
   cloudGuide: "Cloudflare-ի կարգավորում (EN)",
   cloudPrompt: (
     guide: string,
@@ -173,7 +196,7 @@ const hy: typeof en = {
 4. Իմ համաձայնությամբ ինտերակտիվ տերմինալում կատարիր run-analyzer-mcp connect <client>։ Եթե դա հնարավոր չէ, տուր ինձ ճշգրիտ հրամանը։ Օգնիր ստուգել pace-ը <client> mcp list հրամանով և վերագործարկել հաճախորդը։
 Մի կարդա Garmin-ի տվյալները։ Առաջարկիր ինձ ցանկության դեպքում ինքնուրույն կատարել run-analyzer-mcp verify։ Հրամանը մեկ մարզման տվյալները կարդալուց առաջ թույլտվություն է հարցնում։`,
   key: "Ստանալ Garmin-ի բանալին",
-  guide: "Ձեռքով կարգավորում և այլ ծրագրեր (EN)",
+  guide: "Ամբողջական ուղեցույց (EN)",
   who: "Ո՞վ է տեսնում տվյալները",
   dataDetails: "Ֆայլեր, հոսթինգ և բանալու հեռացում",
   account:
@@ -197,7 +220,13 @@ const hy: typeof en = {
   feedback: "Կարծիքներ",
   security: "Հայտնել խոցելիության մասին",
   legal: "Անձնական, ոչ առևտրային օգտագործման համար։ Նախագիծը կապված չէ Garmin-ի հետ։",
-  need: "Ինչ է պետք",
+  ai: "ԱԲ օգնականով",
+  recommended: "Խորհուրդ ենք տալիս",
+  byHand: "Ձեռքով կարգավորում",
+  terminal: "Կատարեք տերմինալում",
+  client: "Ծրագիր",
+  restart: "Բանալին մուտքագրեք թաքնված հուշման ժամանակ։ Վերագործարկեք ծրագիրը և միացրեք pace-ը։",
+  copy: "Պատճենել",
   plan: "Մարզումների պլան",
   planInfo: "Հաշվի առեք ձեր նպատակը, ազատ օրերն ու շաբաթական վազքի ծավալը։",
   progress: "Առաջընթաց",

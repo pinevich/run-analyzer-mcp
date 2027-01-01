@@ -117,6 +117,43 @@ const { title, intro } = messages(lang);
     min-height: 2.75rem;
   }
 
+  body :global(.setup-methods) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacing-10);
+  }
+  body :global(.manual-toggle) {
+    display: none;
+  }
+  body :global(.manual-toggle [aria-expanded="true"] svg) {
+    transform: rotate(180deg);
+  }
+  body :global(.command) {
+    border-radius: var(--radius-element);
+    background: var(--color-background-muted);
+  }
+  body :global(#manual-steps ol) {
+    list-style: decimal;
+    padding-inline-start: 1.4rem;
+  }
+  body :global(#manual-steps li) {
+    margin-bottom: var(--spacing-3);
+  }
+  @media (max-width: 720px) {
+    body :global(.setup-methods) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--spacing-5);
+    }
+    @media (scripting: enabled) {
+      body :global(.manual-heading),
+      body :global(#manual-steps[data-expanded="false"]) {
+        display: none;
+      }
+      body :global(.manual-toggle) {
+        display: block;
+      }
+    }
+  }
   body :global(#agent-prompt p) {
     padding-block: var(--spacing-3);
     white-space: pre-line;
@@ -244,6 +281,8 @@ const { title, intro } = messages(lang);
     }
   }
   @media (scripting: none) {
+    body :global(.command button),
+    body :global(#manual-steps [role="combobox"]),
     body :global([data-prompt]),
     body :global(#setup [role="radiogroup"]),
     body :global(.feature-arrow) {

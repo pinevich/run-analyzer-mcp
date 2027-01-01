@@ -5,7 +5,9 @@ import { Button } from "@astryxdesign/core/Button";
 import { Icon } from "@astryxdesign/core/Icon";
 import { HStack, VStack } from "@astryxdesign/core/Layout";
 import { Heading, Text } from "@astryxdesign/core/Text";
-import { Grid } from "@astryxdesign/core/Grid";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Divider } from "@astryxdesign/core/Divider";
 import { Link } from "@astryxdesign/core/Link";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { BottomSheet } from "@astryxdesign/core/BottomSheet";
@@ -143,31 +145,51 @@ export function Features({ lang }: Locale) {
   );
 }
 
-function Prompt({ cloud, t, guide }: { cloud: boolean; t: Copy; guide: string }) {
-  const preview = useRef<HTMLDetailsElement>(null);
-  const [status, setStatus] = useState("");
+function useCopy(t: Copy) {
+  const [status, setStatus] = useState<{ message: string } | null>(null);
   useEffect(() => {
     if (!status) return;
-    const timer = setTimeout(() => setStatus(""), 2300);
+    const timer = setTimeout(() => setStatus(null), 2300);
     return () => clearTimeout(timer);
   }, [status]);
-  const prompt = cloud ? t.cloudPrompt(guide) : t.prompt;
-  async function copy() {
+  async function copy(source: HTMLElement) {
     try {
-      await navigator.clipboard.writeText(prompt);
-      setStatus(t.copied);
+      await navigator.clipboard.writeText(source.textContent ?? "");
+      setStatus({ message: t.copied });
     } catch {
-      if (!preview.current) return;
-      preview.current.open = true;
+      if (!source.isConnected) return;
+      const details = source.closest("details");
+      if (details) details.open = true;
       const range = document.createRange();
-      range.selectNodeContents(preview.current.querySelector("p")!);
+      range.selectNodeContents(source);
       window.getSelection()?.removeAllRanges();
       window.getSelection()?.addRange(range);
-      setStatus(t.manual);
+      setStatus({ message: t.manual });
     }
   }
+  return { copy, status: status?.message };
+}
+
+type CopyAction = ReturnType<typeof useCopy>["copy"];
+
+function Prompt({
+  cloud,
+  t,
+  guide,
+  copy,
+}: {
+  cloud: boolean;
+  t: Copy;
+  guide: string;
+  copy: CopyAction;
+}) {
+  const preview = useRef<HTMLParagraphElement>(null);
   return (
     <VStack gap={3} hAlign="start">
+      <HStack gap={2} vAlign="center" wrap="wrap">
+        <Heading level={3}>{t.ai}</Heading>
+        <Badge label={t.recommended} />
+      </HStack>
       <Text as="p">{cloud ? t.cloudHint : t.agentHint}</Text>
       <span data-prompt>
         <Button
@@ -175,14 +197,95 @@ function Prompt({ cloud, t, guide }: { cloud: boolean; t: Copy; guide: string })
           variant="primary"
           icon={<Icon icon="copy" />}
           label={t.copyPrompt}
-          onClick={copy}
+          onClick={() => copy(preview.current!)}
         />
       </span>
-      <details ref={preview} id="agent-prompt">
+      <details id="agent-prompt">
         <summary>{t.previewPrompt}</summary>
-        <p>{prompt}</p>
+        <p ref={preview}>{cloud ? t.cloudPrompt(guide) : t.prompt}</p>
       </details>
-      <output aria-live="polite">{status}</output>
+    </VStack>
+  );
+}
+
+function Command({ command, copy, t }: { command: string; copy: CopyAction; t: Copy }) {
+  const source = useRef<HTMLElement>(null);
+  return (
+    <HStack
+      className="command"
+      gap={2}
+      vAlign="center"
+      hAlign="between"
+      paddingInline={3}
+      paddingBlock={1}
+    >
+      <code ref={source}>{command}</code>
+      <Button
+        variant="ghost"
+        isIconOnly
+        label={`${t.copy}: ${command}`}
+        icon={<Icon icon="copy" />}
+        onClick={() => copy(source.current!)}
+      />
+    </HStack>
+  );
+}
+
+function Manual({ t, cloud, copy }: { t: Copy; cloud: boolean; copy: CopyAction }) {
+  const [expanded, setExpanded] = useState(false);
+  const [client, setClient] = useState("codex");
+  return (
+    <VStack gap={3}>
+      <div className="manual-heading">
+        <Heading level={3}>{t.byHand}</Heading>
+      </div>
+      <div className="manual-toggle">
+        <Button
+          label={t.byHand}
+          size="lg"
+          aria-controls="manual-steps"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+          endContent={<Icon icon="chevronDown" />}
+        />
+      </div>
+      <div id="manual-steps" data-expanded={expanded}>
+        {cloud ? (
+          <ol>
+            {t.cloudSteps.map((step) => (
+              <li key={step}>
+                <Text>{step}</Text>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <VStack gap={2}>
+            <HStack vAlign="center" gap={2} wrap="wrap">
+              <Text>{t.terminal}</Text>
+              <Selector
+                label={t.client}
+                isLabelHidden
+                width="9rem"
+                size="sm"
+                options={[
+                  { value: "codex", label: "Codex" },
+                  { value: "opencode", label: "OpenCode" },
+                ]}
+                value={client}
+                onChange={(value) => value && setClient(value)}
+              />
+            </HStack>
+            {[
+              "npm install -g run-analyzer-mcp",
+              "run-analyzer-mcp setup",
+              `run-analyzer-mcp connect ${client}`,
+            ].map((command) => (
+              <Command key={command} command={command} copy={copy} t={t} />
+            ))}
+            <Text color="secondary">{t.restart}</Text>
+          </VStack>
+        )}
+      </div>
     </VStack>
   );
 }
@@ -192,37 +295,35 @@ export function Setup({ lang, repo }: { repo: string } & Locale) {
   const [mode, setMode] = useState("local");
   const cloud = mode === "cloud";
   const guide = cloud ? `${repo}/blob/main/CLOUDFLARE.md` : `${repo}#local-setup`;
+  const { copy, status } = useCopy(t);
   return (
     <Theme theme={neutralTheme} mode="light">
-      <Grid columns={{ minWidth: 380, max: 2 }} gap={10}>
+      <VStack gap={6}>
         <VStack gap={4} maxWidth={430}>
           <Heading level={2}>{t.setup}</Heading>
           <SegmentedControl label={t.setup} value={mode} onChange={setMode} layout="fill" size="lg">
             <SegmentedControlItem value="local" label={t.local} />
             <SegmentedControlItem value="cloud" label={t.remote} />
           </SegmentedControl>
-          <Prompt key={mode} cloud={cloud} t={t} guide={guide} />
         </VStack>
-        <VStack gap={4} hAlign="start">
-          <Heading level={2}>{t.need}</Heading>
-          {cloud ? (
-            <Text as="p">{t.cloudNeed}</Text>
-          ) : (
-            <Text as="p">
-              <Link href="https://nodejs.org/" hasUnderline>
-                Node.js 24+
-              </Link>
-              , npm, Codex / OpenCode
-            </Text>
-          )}
+        <div className="setup-methods">
+          <Prompt key={mode} cloud={cloud} t={t} guide={guide} copy={copy} />
+          <Manual cloud={cloud} t={t} copy={copy} />
+        </div>
+        <Divider />
+        <HStack wrap="wrap" gap={4} vAlign="center">
           <Link href="https://connect.garmin.com/app/settings/personalApiToken" hasUnderline>
             {t.key}
+          </Link>
+          <Link href="https://nodejs.org/" hasUnderline>
+            Node.js 24+
           </Link>
           <Link hasUnderline href={guide}>
             {cloud ? t.cloudGuide : t.guide}
           </Link>
-        </VStack>
-      </Grid>
+        </HStack>
+      </VStack>
+      <output aria-live="polite">{status}</output>
     </Theme>
   );
 }
