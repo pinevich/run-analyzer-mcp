@@ -10,9 +10,98 @@ import {
   thresholdSchema,
 } from "../src/context.ts";
 import { GarminPersonalProvider } from "../src/garmin-provider.ts";
+import { operations } from "../src/operations.ts";
+import { dates } from "../src/metrics.ts";
 import { UserError, type Activity, type Warn } from "../src/provider.ts";
 
 const range = { start: "2026-08-01", end: "2026-08-02" };
+test("one undated night preserves the other 27 nights across recovery, trends and load", async () => {
+  const query = { start: "2026-08-01", end: "2026-08-28" };
+  const calendar = dates(query, 28);
+  const sleeps = calendar
+    .map((calendarDate, i) => ({
+      dailySleepDTO: {
+        calendarDate: i === 11 ? "private" : calendarDate,
+        sleepTimeSeconds: i === 11 ? 99999 : 24000,
+        overallSleepScore: 80,
+      },
+    }))
+    .reverse();
+  const api = operations(
+    () =>
+      new GarminPersonalProvider(async (path) => {
+        if (path.includes("sleep-service")) return sleeps;
+        if (path.includes("hrv-service"))
+          return {
+            hrvSummaries: calendar.map((calendarDate) => ({
+              calendarDate,
+              lastNightAvg: 55,
+              weeklyAvg: 54,
+            })),
+          };
+        if (path.includes("usersummary-service"))
+          return { data: calendar.map((calendarDate) => ({ calendarDate, totalSteps: 0 })) };
+        if (path.includes("activitylist-service")) return [];
+        throw Error();
+      }),
+    false,
+  );
+  const daily = await api.recovery.execute(query);
+  assert.equal(daily.data.filter((d) => d.coverage.sleep === "available").length, 27);
+  assert.partialDeepStrictEqual(daily.data[11], {
+    sleep_minutes: null,
+    steps: 0,
+    hrv_ms: 55,
+    coverage: { sleep: "missing" },
+  });
+  const trends = await api.trends.execute(query);
+  assert.deepEqual(
+    trends.data.periods.map((p) => p.sleep_minutes.days),
+    [7, 6, 7, 7],
+  );
+  const load = await api.load.execute({ ...query, include_recovery: true });
+  assert.partialDeepStrictEqual(load.data.recovery?.sleep_minutes, {
+    baseline_days: 20,
+    recent_days: 7,
+    baseline_mean: 400,
+    recent_mean: 400,
+    delta: 0,
+  });
+  for (const result of [daily, trends, load]) {
+    assert.equal(result.partial, true);
+    assert.equal(
+      result.warnings.filter((w) => w.component === "sleep" && w.code === "missing_reading").length,
+      1,
+    );
+    assert.doesNotMatch(JSON.stringify(result), /private/);
+  }
+});
+
+test("bad dates, null entries and duplicate nights never shift readings to another day", async () => {
+  const night = { calendarDate: range.start, sleepTimeSeconds: 60 };
+  const p = new GarminPersonalProvider(async (path) =>
+    path.includes("sleep-service")
+      ? [
+          null,
+          {},
+          night,
+          night,
+          night,
+          { ...night, calendarDate: "2025-01-01" },
+          { ...night, calendarDate: range.end, sleepTimeSeconds: 0 },
+        ]
+      : [],
+  );
+  const result = await dailyRecovery(p, range, () => {});
+  assert.deepEqual(
+    result.map((d) => d.sleep_minutes),
+    [null, 0],
+  );
+  assert.deepEqual(
+    result.map((d) => d.coverage.sleep),
+    ["missing", "partial"],
+  );
+});
 const run: Activity = {
   id: "1",
   start_local: `${range.start} 09:00:00`,

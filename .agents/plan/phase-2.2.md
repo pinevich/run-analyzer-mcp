@@ -1,5 +1,7 @@
 # Phase 2.2 — Activity splits and timeline
 
+Report FIT session fields 22 and 23 as recorded ascent and descent. Preserve zeroes and return null when absent. Use the [same elevation filter as dynamics](phase-2.12.md) for split estimates. Leave timeline samples unchanged.
+
 Timeline windows flag `low_movement: true` for positive speeds below 0.5 m/s. Keep the raw pace. Tests cover slow movement, the cutoff and zero distance.
 
 Long-run update: an omitted `end_s` allows one 360-row page with `next_start_s` when needed. Explicit oversized ranges remain errors. See [resilience checks](phase-2.1.md).

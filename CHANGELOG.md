@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Report recorded FIT ascent and descent separately from filtered split estimates.
+
+- Keep valid nights when a sleep record has a missing or invalid date.
+
 ## 0.1.1
 
 - Use the FIT session clock for laps and explain why drift estimates are missing.

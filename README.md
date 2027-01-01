@@ -163,13 +163,15 @@ Activity lists and details use `YYYY-MM-DDTHH:mm:ss` for `start_local`. This is 
 
 `get_recovery` reports `coverage` for daily summaries, sleep and HRV: `available`, `partial`, `missing` or `failed`. Use `today_local` when the runner's local date is known. `possibly_ongoing` is null without it. A missing reading does not establish why it is unavailable. Compare completed days for trends.
 
+Recovery, trends and training load keep valid days when a record lacks a usable date. Check `warnings` for skipped records. A duplicate date leaves that source blank for the day. Averages count only measured days.
+
 `get_training_summary` and `get_trends` accept `alignment: "monday"` for Monday–Sunday weeks clipped to the requested dates. Default blocks begin on `start`. Use completed dates when comparing weeks. `partial` flags warnings, including missing readings; it cannot prove device wear. Check measured days per metric and `hr_covered_s`, `cadence_covered_s`, `elevation_covered_s` separately from FIT recording coverage.
 
 For a half marathon, 10K, maintenance or return plan, call `get_running_profile` with `start` and `end` (up to 84 inclusive dates). Full weeks start at the requested start. Gaps describe recorded history only. Confirm effort for benchmark candidates before setting targets. Ask for goals, schedule and limitations separately.
 
 `get_performance_trends` compares two equal date spans, dropping an odd middle day. For each recent run in date order, select the closest earlier HR (within 3 bpm) or pace (within 10 s/km) without reuse per comparison, requiring distance within 20% and ascent per km within 5 m. Deltas are mean recent minus earlier, with at least two pairs. Efficiency is metres per heartbeat. Terrain, conditions, workout structure and sensor quality can still differ.
 
-`get_training_load` reports recorded weekly distance and duration changes, longest run share and longest streak. A missing or zero prior total prevents percentage comparisons. With `include_recovery: true` and 14–84 dates, compare the last seven days with the prior 7–21 days inside the request. Differences require readings on at least half the dates in both periods. These are descriptive measures; avoid inferring readiness, injury risk or intensity from them.
+`get_training_load` calculates weekly changes from unrounded metres and seconds. It also reports the longest run’s share and the longest streak. A missing or zero prior total prevents percentage comparisons. With `include_recovery: true` and 14–84 dates, compare the last seven days with the prior 7–21 days inside the request. Differences require readings on at least half the dates in both periods. These are descriptive measures; avoid inferring readiness, injury risk or intensity from them.
 
 ### Garmin training evidence
 
@@ -202,7 +204,9 @@ For local use, add `--fit` after `src/stdio.ts` as a separate argument, then res
 
 **Drift:** `efficiency_loss_pct` measures the decline in metres per heartbeat between halves. It requires 30 minutes, a continuous timer, complete distance, HR and elevation, at most 20 m of vertical change per km in each half, and speed variation (`speed_cv_pct`) at most 5%. Structured intervals, rest, recovery or incomplete lap labels can also rule it out. See `withheld_reasons`.
 
-When drift is unavailable, check `paused_s`, `complete_speed_windows` and each half’s `vertical_change_m_per_km`. This last value adds ascent and descent, including small sensor fluctuations. You can still compare `efficiency_m_per_beat` when both halves have readings.
+When drift is unavailable, check `paused_s`, `complete_speed_windows` and each half’s `vertical_change_m_per_km`. You can still compare `efficiency_m_per_beat` when both halves have readings.
+
+**Elevation:** For the whole run, use `session_ascent_m` and `session_descent_m` from the FIT file, or the totals in `get_activity_details`. Split estimates and drift checks filter elevation reversals under 2 m to reduce sensor noise. This can hide small hills. Split totals can differ from Garmin’s. Timeline elevations keep the original samples.
 
 **Slow movement:** At speeds above zero and below 0.5 m/s, the timeline keeps the pace and adds `low_movement: true`. You can skip these points in pace charts. For overall pace, divide total timer seconds by total kilometres.
 
