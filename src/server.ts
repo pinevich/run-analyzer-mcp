@@ -1,0 +1,242 @@
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+import {
+  UserError,
+  warningSchema,
+  type Warn,
+  type TrainingDataProvider,
+  pageSchema,
+  detailSchema,
+  recoverySchema,
+} from "./provider.ts";
+import { dates, trends } from "./metrics.ts";
+import { recovery, training } from "./analytics.ts";
+import { splits, splitsSchema, timeline, timelineSchema } from "./dynamics.ts";
+
+const annotations = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+};
+const date = z.iso.date().describe("Garmin local calendar date, YYYY-MM-DD.");
+const range = z.strictObject({ start: date, end: date });
+const sport = z
+  .string()
+  .regex(/^[a-z][a-z0-9_]{0,63}$/)
+  .describe("Garmin parent activity type, such as running or cycling, or strength_training.");
+const listQuery = z.strictObject({
+  start: date.optional(),
+  end: date.optional(),
+  sport: sport.optional(),
+  offset: z
+    .int()
+    .min(0)
+    .max(100000)
+    .default(0)
+    .describe("Zero-based offset; reuse next_offset with identical filters."),
+  limit: z.int().min(1).max(40).default(10).describe("Activities per page (1–40, default 10)."),
+});
+const output = <T extends z.ZodType>(data: T) =>
+  z.strictObject({
+    source: z.string(),
+    data,
+    partial: z
+      .boolean()
+      .describe(
+        "Some readings or sources were unavailable. Check warnings before interpreting results.",
+      ),
+    warnings: z.array(warningSchema),
+  });
+const period = range.extend({
+  calendar_days: z
+    .int()
+    .min(1)
+    .max(7)
+    .describe("Requested days in this block; device coverage is unknown."),
+});
+const reading = z.number().nonnegative().nullable();
+const mean = z.strictObject({ mean: reading, days: z.int().min(0).max(7) });
+const outputs = {
+  list: output(pageSchema),
+  detail: output(detailSchema),
+  training: output(
+    z.strictObject({
+      sport: z.string(),
+      periods: z.array(
+        period.extend({
+          sessions: z.int(),
+          distance_km: reading,
+          duration_s: reading,
+          pace_s_per_km: reading,
+          days_with_sessions: z.int(),
+        }),
+      ),
+    }),
+  ),
+  recovery: output(z.array(recoverySchema)),
+  trends: output(
+    z.strictObject({
+      periods: z.array(
+        period.extend({
+          hrv_ms: mean,
+          sleep_minutes: mean,
+          resting_hr_bpm: mean.describe(
+            "Garmin may substitute the daily minimum when resting heart rate is unavailable.",
+          ),
+          stress_avg: mean,
+        }),
+      ),
+    }),
+  ),
+};
+const detailQuery = z.strictObject({
+  id: z
+    .string()
+    .regex(/^[1-9]\d{0,18}$/)
+    .describe("Exact string ID from get_activities."),
+});
+const trainingQuery = range.extend({ sport: sport.default("running") });
+
+export function makeServer(createProvider: () => TrainingDataProvider, enableFit = false) {
+  const server = new McpServer(
+    { name: "pace-mcp", version: "0.1.0" },
+    {
+      instructions:
+        "Use get_activities to resolve a date or latest session to an ID before calling an ID-based tool. Report unavailable sources and partial results. Never infer missing readings or totals from incomplete pages. GPS tracks and coordinates are private and unavailable. On errors, explain the limitation and wait for the user before retrying or consulting another service.",
+    },
+  );
+  async function result<T>(read: (provider: TrainingDataProvider, warn: Warn) => Promise<T>) {
+    try {
+      const provider = createProvider();
+      const warnings: z.infer<typeof warningSchema>[] = [];
+      const data = await read(provider, (w) => warnings.push(w));
+      const output = { source: provider.source, data, partial: warnings.length > 0, warnings };
+      return {
+        content: [{ type: "text" as const, text: JSON.stringify(output) }],
+        structuredContent: output,
+      };
+    } catch (e) {
+      const error =
+        e instanceof UserError
+          ? e
+          : new UserError("Unexpected response. Check the integration.", "unexpected");
+      const text = JSON.stringify({
+        error: error.details(),
+        guidance: "Report this limitation. Do not automatically retry or switch sources.",
+      });
+      return { isError: true, content: [{ type: "text" as const, text }] };
+    }
+  }
+  server.registerTool(
+    "get_activities",
+    {
+      title: "List activities",
+      description:
+        "List individual sessions, newest first, with IDs, pace and heart rate. Skip lookup when the activity ID is supplied. For all records, set limit=40 and follow next_offset with unchanged filters until null. For overall cadence pass its ID to get_activity_details. For counts and totals use get_training_summary. Local dates are inclusive (up to 366 days).",
+      outputSchema: outputs.list,
+      inputSchema: listQuery,
+      annotations,
+    },
+    (args) =>
+      result(async (provider) => {
+        if (args.start && args.end) dates({ start: args.start, end: args.end }, 366);
+        const page = await provider.listActivities(args);
+        if (page.next_offset !== null && page.next_offset > 100000)
+          throw new UserError("Pagination limit reached. Narrow the date range.");
+        return page;
+      }),
+  );
+  server.registerTool(
+    "get_activity_details",
+    {
+      title: "Read activity details",
+      description:
+        "One overall summary for a known activity ID: average cadence, total ascent, moving time, calories, peak HR and training effect. No time series or kilometre splits. Find unknown IDs with get_activities first. GPS tracks and exact time in HR zones are unsupported.",
+      inputSchema: detailQuery,
+      outputSchema: outputs.detail,
+      annotations,
+    },
+    ({ id }) => result((provider) => provider.getActivity(id)),
+  );
+  server.registerTool(
+    "get_training_summary",
+    {
+      title: "Total distance, time, session count and running pace",
+      description:
+        "Total recorded sessions, distance and duration for one sport (running by default, cycling or strength_training); call once per sport. Running pace uses total seconds per total km. Returns 7-day blocks from start with a possible shorter final block, up to 84 inclusive days. Clarify unspecified periods. Zero sessions means no records.",
+      inputSchema: trainingQuery,
+      outputSchema: outputs.training,
+      annotations,
+    },
+    (args) => result((provider) => training(provider, args)),
+  );
+  server.registerTool(
+    "get_recovery",
+    {
+      title: "Read daily recovery",
+      description:
+        "Daily values for sleep, HRV, resting HR, stress, Body Battery and steps over up to 28 inclusive days. Garmin may substitute daily minimum HR for missing resting HR. Missing readings are null. For means, averages and measured day counts use get_trends.",
+      outputSchema: outputs.recovery,
+      inputSchema: range,
+      annotations,
+    },
+    (args) => result((provider, warn) => recovery(provider, args, warn)),
+  );
+  server.registerTool(
+    "get_trends",
+    {
+      title: "Recovery averages and sample counts",
+      description:
+        "Calculate mean HRV, sleep, resting HR and stress and sample counts, even for a single week. Garmin may substitute daily minimum HR for missing resting HR. Returns 7-day blocks from start, up to 28 inclusive days. Compare measured days with calendar_days; missing readings are excluded.",
+      outputSchema: outputs.trends,
+      inputSchema: range,
+      annotations,
+    },
+    (args) => result(async (provider, warn) => trends(await recovery(provider, args, warn))),
+  );
+  if (enableFit) {
+    async function run(provider: TrainingDataProvider, id: string) {
+      if (!provider.getRun) throw new UserError("Activity files are unavailable.", "disabled");
+      return provider.getRun(id);
+    }
+    server.registerTool(
+      "get_activity_splits",
+      {
+        title: "Running splits by kilometre",
+        description:
+          "For one running ID, download its FIT file and calculate consecutive kilometre splits, final partial distance, timer pace, average/peak HR, ascent, descent and cadence. Not device laps. Find unknown IDs with get_activities first.",
+        inputSchema: detailQuery,
+        outputSchema: output(splitsSchema),
+        annotations,
+      },
+      ({ id }) => result(async (p, warn) => splits(await run(p, id), warn)),
+    );
+    server.registerTool(
+      "get_activity_timeline",
+      {
+        title: "Running metrics over elapsed time",
+        description:
+          "Time series within one run: changes in pace, HR, elevation, cadence and pauses every 10–60 seconds. Requires a running activity ID. For latest or dated runs, first call get_activities to find the ID. Downloads one FIT file. Up to 360 windows; optional elapsed seconds [start_s,end_s). No GPS.",
+        inputSchema: detailQuery.extend({
+          interval_seconds: z.int().min(10).max(60).default(30),
+          start_s: z.int().min(0).max(86399).optional(),
+          end_s: z.int().min(1).max(86400).optional(),
+        }),
+        outputSchema: output(timelineSchema),
+        annotations,
+      },
+      ({ id, ...query }) =>
+        result(async (p, warn) => {
+          const start = query.start_s ?? 0;
+          if (
+            query.end_s !== undefined &&
+            (query.end_s <= start || query.end_s - start > 360 * query.interval_seconds)
+          )
+            throw new UserError("Use a positive time range of up to 360 windows.");
+          return timeline(await run(p, id), query, warn);
+        }),
+    );
+  }
+  return server;
+}

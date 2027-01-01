@@ -1,0 +1,254 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { zipSync } from "fflate";
+import { decodeRun, fitCrc, type Run } from "../src/fit.ts";
+import { activityFile } from "../src/fit-archive.ts";
+import { encodeRun } from "./fixtures/demo-fit.ts";
+import { splits, timeline } from "../src/dynamics.ts";
+import { garmin } from "../src/garmin.ts";
+import { GarminPersonalProvider } from "../src/garmin-provider.ts";
+
+const point = (t: number, distance: number, hr = 140, altitude = -10, cadence = 171) => ({
+  t,
+  distance,
+  hr,
+  altitude,
+  cadence,
+});
+const run: Run = {
+  points: [point(0, 0), point(5, 20, 130, -5), point(20, 40, 160, 0, 180), point(25, 60, 150, -5)],
+  timers: [
+    { t: 0, running: true },
+    { t: 5, running: false },
+    { t: 15, running: true },
+    { t: 25, running: false },
+  ],
+};
+const none = () => assert.fail("Unexpected coverage warning");
+const archive = (file: Uint8Array) => new Response(zipSync({ "private.fit": file }).slice());
+
+test("recorded timer pauses, weighted sensor means, fractional cadence and negative altitude", () => {
+  const decoded = decodeRun(encodeRun(run));
+  assert.deepEqual(decoded, run);
+  assert.deepEqual(splits(decoded, none).splits, [
+    {
+      km: 1,
+      partial: true,
+      distance_m: 60,
+      timer_s: 15,
+      covered_s: 15,
+      pace_s_per_km: 250,
+      avg_hr_bpm: 146.67,
+      max_hr_bpm: 160,
+      avg_cadence_spm: 174,
+      ascent_m: 10,
+      descent_m: 5,
+    },
+  ]);
+  const { windows } = timeline(decoded, { interval_seconds: 10 }, none);
+  assert.deepEqual(
+    windows.map((w) => [
+      w.start_s,
+      w.end_s,
+      w.timer_s,
+      w.paused_s,
+      w.distance_m,
+      w.avg_hr_bpm,
+      w.avg_elevation_m,
+    ]),
+    [
+      [0, 10, 5, 5, 20, 130, -7.5],
+      [10, 20, 5, 5, 20, 160, -2.5],
+      [20, 25, 5, 0, 20, 150, -2.5],
+    ],
+  );
+  const pause = timeline(decoded, { interval_seconds: 10, start_s: 5, end_s: 15 }, none).windows[0];
+  assert.partialDeepStrictEqual(pause, {
+    paused_s: 10,
+    timer_s: 0,
+    pace_s_per_km: null,
+    avg_hr_bpm: null,
+  });
+});
+
+test("kilometres interpolate across smart recording intervals independently of manual and mile laps", () => {
+  const points = Array.from({ length: 24 }, (_, i) => point(i * 23, i * 103, 130 + i, i * 2));
+  const decoded = decodeRun(encodeRun({ points, timers: [{ t: 0, running: true }] }));
+  const rows = splits(decoded, none).splits;
+  assert.deepEqual(
+    rows.map((s) => [
+      s.distance_m,
+      s.timer_s,
+      s.pace_s_per_km,
+      s.max_hr_bpm,
+      s.ascent_m,
+      s.partial,
+    ]),
+    [
+      [1000, 223.3, 223, 140, 19.42, false],
+      [1000, 223.3, 223, 150, 19.42, false],
+      [369, 82.4, 223, 153, 7.17, true],
+    ],
+  );
+});
+
+test("a missing session start uses the earlier timer start", () => {
+  const file = encodeRun({
+    points: [point(5, 10), point(15, 30)],
+    timers: [{ t: 0, running: true }],
+  });
+  // The final session message ends with start_time and sport, then the file CRC.
+  file.fill(255, -7, -3);
+  new DataView(file.buffer).setUint16(file.length - 2, fitCrc(file.subarray(0, -2)), true);
+  const decoded = decodeRun(file);
+  assert.equal(decoded.points[0]?.t, 0);
+  assert.partialDeepStrictEqual(splits(decoded, () => {}).splits[0], {
+    timer_s: 15,
+    distance_m: 30,
+    pace_s_per_km: 500,
+  });
+});
+
+test("split peaks use the same active intervals as weighted HR across boundaries", () => {
+  const points = Array.from({ length: 35 }, (_, i) => point(i * 10, i * 30, i === 34 ? 190 : 120));
+  points.push(point(350, 1020, 200));
+  const timers = [
+    { t: 0, running: true },
+    { t: 340, running: false },
+  ];
+  const rows = splits({ points, timers }, none).splits;
+  assert.deepEqual(
+    rows.map((s) => [s.avg_hr_bpm, s.max_hr_bpm]),
+    [
+      [120.7, 190],
+      [190, 190],
+    ],
+  );
+});
+
+test("gaps and missing sensors stay unavailable; missing distance or resets prevent splits", () => {
+  const warnings: string[] = [];
+  const gap: Run = {
+    points: [
+      point(0, 0),
+      { ...point(10, 20), hr: null, altitude: null, cadence: null },
+      point(60, 120),
+    ],
+    timers: [],
+  };
+  const { windows } = timeline(decodeRun(encodeRun(gap)), { interval_seconds: 10 }, (w) =>
+    warnings.push(w.message),
+  );
+  assert.partialDeepStrictEqual(windows[0], {
+    avg_hr_bpm: null,
+    avg_cadence_spm: null,
+    avg_elevation_m: null,
+  });
+  assert.partialDeepStrictEqual(windows[1], {
+    covered_s: 0,
+    pace_s_per_km: null,
+    distance_m: null,
+  });
+  assert.equal(warnings.length, 6);
+  assert.match(warnings.join(" "), /No timer events/);
+  for (const distance of [null, 5]) {
+    const bad = { ...gap, points: [point(0, 0), point(5, 10), { ...point(10, 20), distance }] };
+    assert.throws(() => splits(bad, none), /distance/i);
+    assert.equal(timeline(bad, { interval_seconds: 10 }, () => {}).windows[0]?.pace_s_per_km, null);
+  }
+});
+
+test("FIT rejects corrupt, truncated, non-running, oversized and unordered data", () => {
+  const file = encodeRun(run);
+  assert.equal(fitCrc(new TextEncoder().encode("123456789")), 0xbb3d);
+  assert.throws(() => decodeRun(file.slice(0, -1)), /Invalid/);
+  file[30] = file[30]! ^ 1;
+  assert.throws(() => decodeRun(file), /Invalid/);
+  assert.throws(() => decodeRun(encodeRun(run, 2)), /running/);
+  assert.throws(
+    () => decodeRun(encodeRun({ ...run, points: [point(10, 0), point(5, 10)] })),
+    /Invalid/,
+  );
+  assert.throws(
+    () =>
+      decodeRun(
+        encodeRun({ timers: [], points: Array.from({ length: 30001 }, (_, i) => point(i, i)) }),
+      ),
+    /Invalid/,
+  );
+});
+
+test("bounded ZIP handling rejects ambiguous, corrupt and oversized archives without disclosing file names", async () => {
+  const bytes = encodeRun(run);
+  assert.deepEqual(await activityFile(archive(bytes)), bytes);
+  const fixtures: Record<string, Uint8Array>[] = [
+    { "secret.fit": bytes, "other.fit": bytes },
+    { "secret.txt": bytes },
+    { "../secret.fit": bytes },
+    { "secret.fit": new Uint8Array(8388609) },
+  ];
+  for (const files of fixtures) {
+    await assert.rejects(activityFile(new Response(zipSync(files).slice())), /valid ZIP/);
+  }
+  const corrupt = zipSync({ "secret.fit": bytes }, { level: 0 }).slice();
+  corrupt[45] = corrupt[45]! ^ 1;
+  await assert.rejects(activityFile(new Response(corrupt)), /valid ZIP/);
+  await assert.rejects(activityFile(new Response(new Uint8Array(4194305))), /size/);
+  const forged = zipSync({ "private.fit": bytes }).slice();
+  const v = new DataView(forged.buffer);
+  v.setUint32(22, 10, true);
+  v.setUint32(v.getUint32(forged.length - 6, true) + 24, 10, true);
+  await assert.rejects(activityFile(new Response(forged)), /size/);
+});
+
+test("FIT reads big-endian records and compressed timestamps across a 32-second rollover", () => {
+  // Separate wire fixture: 12-byte header, local record 1, developer field, enhanced altitude.
+  const body = [
+    64, 0, 0, 0, 0, 1, 0, 1, 0, 0, 4, 97, 0, 1, 0, 20, 3, 253, 4, 134, 5, 4, 134, 78, 4, 134, 1, 0,
+    2, 0, 1, 0, 0, 0, 31, 0, 0, 0, 0, 0, 0, 9, 196, 11, 12, 0xa2, 0, 0, 3, 232, 0, 0, 9, 206, 13,
+    14, 66, 0, 0, 18, 0, 1, 5, 1, 0, 2, 1,
+  ];
+  const file = Uint8Array.from([12, 32, 0, 0, body.length, 0, 0, 0, 46, 70, 73, 84, ...body, 0, 0]);
+  new DataView(file.buffer).setUint16(file.length - 2, fitCrc(file.subarray(0, -2)), true);
+  assert.deepEqual(
+    decodeRun(file).points.map((p) => [p.t, p.distance, p.altitude]),
+    [
+      [0, 0, 0],
+      [3, 10, 2],
+    ],
+  );
+});
+
+test("download uses the exact id, one warm GET, and no raw device or location data", async () => {
+  let requests = 0;
+  const provider = new GarminPersonalProvider(
+    garmin(
+      "synthetic",
+      async (url, init) => {
+        requests++;
+        assert.equal(
+          url,
+          "https://personal.connectapi.garmin.com/download-service/files/activity/123",
+        );
+        assert.equal(init.method, "GET");
+        assert.match(new Headers(init.headers).get("Accept") ?? "", /application\/zip/);
+        return archive(encodeRun(run));
+      },
+      { value: "demo", renewAt: Date.now() + 30000 },
+    ),
+  );
+  await assert.rejects(provider.getRun("../123"), /ID/);
+  const data = await provider.getRun("123");
+  assert.equal(requests, 1);
+  assert.doesNotMatch(JSON.stringify(data), /123456789|987654321|1100000000|private/);
+  assert.throws(() => timeline(data, { interval_seconds: 10, start_s: 30 }, none), /inside/);
+  assert.throws(
+    () =>
+      timeline(
+        { points: [point(0, 0), point(3601, 100)], timers: [] },
+        { interval_seconds: 10 },
+        none,
+      ),
+    /360|coarser/,
+  );
+});

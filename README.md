@@ -1,1 +1,111 @@
-# garmin-activity-analyzer
+# Pace — Garmin running analytics
+
+Pace is a read-only MCP server for one Garmin Connect account. Ask about activities, training volume, sleep and recovery.
+
+- **[Local setup](#local-setup)** — OpenCode, Codex or a desktop client that supports stdio.
+- **[ChatGPT web](#chatgpt-web)** — connect to your own Cloudflare Worker. Your computer can be off.
+
+Your chat app and model provider can see the health data you request. Keep your Garmin key out of chat, client configuration and Git.
+
+## Local setup
+
+Install [Node.js 24](https://nodejs.org/) and npm. From the repository folder, run:
+
+```sh
+npm ci
+npm run demo
+```
+
+The offline demo uses fictional data. You should see two runs totaling 15 km.
+
+### 1. Connect Garmin
+
+Create a [Garmin Personal API key](https://connect.garmin.com/app/settings/personalApiToken). On macOS or Linux, run:
+
+```sh
+npm run setup
+```
+
+Paste the key at the hidden prompt. Setup saves it to `~/.config/garmin/connect-personal-api-key` with owner-only permissions. It keeps any existing key.
+
+On Windows, use a secret manager to set `GARMIN_PERSONAL_API_KEY` for the client process. This variable takes precedence over the key file on all platforms.
+
+To check access, run `npm run verify:live`. It requests one activity and prints only the connection status.
+
+### 2. Add Pace to your client
+
+Choose one option. The client starts Pace automatically.
+
+**OpenCode** — run in the repository folder. This registers Pace for the current project.
+
+```sh
+opencode mcp add pace -- "$(command -v node)" "$PWD/src/stdio.ts"
+opencode mcp list
+```
+
+**Codex CLI** — run in the repository folder.
+
+```sh
+codex mcp add pace -- "$(command -v node)" "$PWD/src/stdio.ts"
+codex mcp list
+```
+
+**Desktop clients** — open MCP settings, add a server and choose **stdio**. Use these values:
+
+| Field | Value |
+| --- | --- |
+| Name | `pace` |
+| Command | Absolute path to Node. Run `node -p "process.execPath"` to find it. |
+| Argument | Absolute path to `src/stdio.ts`. Run `node -p "require('path').resolve('src/stdio.ts')"` in the repository folder. |
+
+Save and restart the client. To try fictional data without a key, use `__test__/stdio.ts` instead and add `--demo` as a second argument. Ask about November 7–8, 2026.
+
+### 3. Check the connection
+
+Start a new chat, enable `pace` and ask: **“Use Pace to show my latest run, including distance, pace and average heart rate.”** Approve the tool call if prompted.
+
+## ChatGPT web
+
+1. Follow the [Cloudflare setup guide](CLOUDFLARE.md) to deploy your Worker and restrict access to your email. Pause at step 4 to register ChatGPT.
+2. In [ChatGPT Plugins](https://chatgpt.com/plugins), select **+ → Add custom MCP server**. Name it `Run Analyzer`.
+3. Enter `https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/mcp` with your Worker hostname. Select **OAuth** with **dynamic client registration**. Leave static credentials blank.
+4. Allow the exact ChatGPT callback URL in Cloudflare Access. Sign in as the owner and check that ChatGPT lists five tools.
+5. Finish step 4 of the guide to save your Garmin key as a Worker secret. In a new chat, select **Run Analyzer** and ask for your latest run.
+
+If **Add custom MCP server** is missing, check your [plan and workspace permissions](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt).
+
+## What to ask
+
+| Example | Tool |
+| --- | --- |
+| List my last five runs with dates and IDs. | `get_activities` |
+| What was the elevation gain and average cadence on my latest run? | `get_activity_details` |
+| Compare weekly running distance for the last four complete weeks, Monday to Sunday. | `get_training_summary` |
+| Show my sleep and resting heart rate for the last 14 days. | `get_recovery` |
+| Compare average HRV over the last two weeks. How many nights had readings? | `get_trends` |
+
+Dates follow your Garmin calendar and include both endpoints. Weekly blocks start on the first date you request. Training summaries cover up to 84 days per sport. Recovery and trends cover up to 28 days. Averages exclude missing readings.
+
+### Optional running dynamics
+
+For local use, add `--fit` after `src/stdio.ts` as a separate argument, then restart the client. For Cloudflare, review the [FIT processing limits](CLOUDFLARE.md#optional-fit-processing) first.
+
+- **“Show each kilometre of my latest run.”** `get_activity_splits` uses distance, ignores watch laps and includes the final partial kilometre.
+- **“Show pace and heart rate every 20 seconds for the first two minutes.”** `get_activity_timeline` accepts intervals of 10–60 seconds, up to 360 rows.
+
+Each call downloads the full activity archive, which can contain GPS data. Pace processes it in memory and returns only derived metrics. Pace excludes pauses from split times when timer events are available. Gaps over 30 active seconds are excluded from sensor averages.
+
+## Troubleshooting
+
+- **Missing Garmin key:** Check the key file or the environment inherited by the client. Restart the client after changing the key.
+- **Key file accessible to others:** Run `chmod 600 ~/.config/garmin/connect-personal-api-key`.
+- **No tools:** Check both absolute paths for local setup. For ChatGPT, verify the `/mcp` URL and [Cloudflare Access settings](CLOUDFLARE.md#troubleshooting).
+- **Partial results:** Check the warning for the missing data source. For a rate limit, wait until the indicated retry time.
+
+## Development
+
+Run `npm run check` for lint, type checks, tests and a local Worker check. All use synthetic data. See [tests and benchmarks](__test__/eval/VALIDATION.md).
+
+## License
+
+[MIT](LICENSE). [Garmin Personal API terms](https://developer.garmin.com/gc-developer-program/personal/personal-faq/) apply separately.

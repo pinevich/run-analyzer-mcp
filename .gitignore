@@ -70,6 +70,18 @@ web_modules/
 .env.*
 !.env.example
 
+# Pace: Worker state, local secrets and private activity exports
+.wrangler/
+.dev.vars
+.dev.vars.*
+*.fit
+*.FIT
+*.gpx
+*.tcx
+*.pem
+*.zip
+.DS_Store
+
 # parcel-bundler cache (https://parceljs.org/)
 .cache
 .parcel-cache

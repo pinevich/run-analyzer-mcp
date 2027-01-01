@@ -1,0 +1,103 @@
+# Deploy a personal Worker
+
+Use this option when you want an OAuth-capable remote MCP client to reach your server while your computer is off. For local use, follow the [README](README.md). Every user needs their own Cloudflare account, Worker, Access policy and Garmin Personal API key.
+
+## 1. Check the build
+
+Run these commands from the repository root on Node 24. If you already ran `npm ci`, skip that line.
+
+```bash
+npm ci
+npm run check
+```
+
+The last step launches the compiled Worker in a local simulator, with a temporary test identity and fictional Garmin responses. The simulator checks a rejected request and a successful data request. No cloud account is required for this test.
+
+## 2. Create your Worker
+
+Sign in to the intended account. Check the `name` field in `wrangler.jsonc` first. Choose an unused name to avoid replacing an existing Worker.
+
+```bash
+npx wrangler login
+npx wrangler whoami
+npm run deploy
+```
+
+The deploy command publishes to Cloudflare. Record the resulting `workers.dev` hostname. The endpoint is `https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/mcp`. Until the four Access settings are present, requests reaching `/mcp` return HTTP 503. The root path returns 404. The Worker needs no domain purchase, D1, KV or separate OAuth database.
+
+## 3. Require owner sign-in
+
+For `workers.dev`, open **Workers & Pages → your Worker → Settings → Domains & Routes** and enable Access on the production hostname. First deployment may register the account's subdomain. Allow time for DNS and TLS provisioning; keep certificate checks enabled.
+
+1. Set up [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) and a sign-in method such as email one-time PIN. Create or edit a self-hosted Access application covering the whole production hostname. Keep the Worker dedicated to this one account.
+2. Add an Allow policy for only your exact email. Remove broader Allow or Bypass rules and leave preview URLs disabled. Use the default RS256 signing option.
+3. In Zero Trust under **Access controls → Applications**, edit the application's **Advanced settings** and enable [Managed OAuth](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/managed-oauth/). Allow only redirect URIs your client needs. Enable loopback or localhost callbacks if your local client requires them.
+4. Copy the application's [Audience (AUD) tag](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/) and the team slug. For `example.cloudflareaccess.com`, the slug is `example`.
+
+Cloudflare handles login and forwards a signed identity assertion to the Worker. The Worker checks the signature, expiry, issuer, application audience and owner email before running an MCP tool. This is a single-user installation. Keep Garmin authentication separate from the login flow.
+
+## 4. Verify Access and set the five secrets
+
+First run the unauthenticated probe in step 5. Confirm HTTP 401 with an OAuth discovery challenge. A 503 at this stage means Access did not intercept the request. Correct the policy before adding secrets. Rotate any key previously shared in chat. Review the owner's ChatGPT data controls before enabling health reads.
+
+For ChatGPT web, open [Plugins](https://chatgpt.com/plugins) → **+ → Add custom MCP server**, supply the HTTPS `/mcp` URL and select OAuth with dynamic client registration (DCR). Leave static credentials blank. Allow only the [exact redirect URI](https://developers.openai.com/plugins/build/auth) shown for the connection in ChatGPT. Keep localhost and loopback redirects disabled for this pilot.
+
+If ChatGPT rejects settings before showing a callback, check **Advanced settings → Managed OAuth → Allowed redirect URIs**. When the issuer does not advertise `authorization_response_iss_parameter_supported: true`, new ChatGPT connections use a unique path. With Garmin disabled and an exact owner policy, you can temporarily allow `https://chatgpt.com/connector/oauth/*` for registration. This permits other ChatGPT callback IDs too. Replace it with the exact URI from the created connection before signing in, or remove it if creation fails. Never allow the entire domain.
+
+Use the interactive prompts below. Keep the values out of shell arguments, Git and chat. Each [secret update](https://developers.cloudflare.com/workers/configuration/secrets/) deploys a new version. Add the Garmin key last.
+
+```bash
+npx wrangler secret put MCP_HOST
+npx wrangler secret put ACCESS_TEAM
+npx wrangler secret put ACCESS_AUD
+npx wrangler secret put OWNER_EMAIL
+```
+
+Now sign into ChatGPT and verify that the owner can discover the five default tools. Without a Garmin key the Worker returns an explicit disabled-data error on tool calls and makes no Garmin requests. After verifying the owner policy, callback restrictions and consent, enable health reads with a fresh key:
+
+```bash
+npx wrangler secret put GARMIN_PERSONAL_API_KEY
+```
+
+| Name | Value |
+| --- | --- |
+| `MCP_HOST` | Exact lowercase production hostname without scheme, port, path or trailing slash |
+| `ACCESS_TEAM` | Team slug without protocol or domain |
+| `ACCESS_AUD` | Exact application audience tag |
+| `OWNER_EMAIL` | Email address in your Access Allow policy |
+| `GARMIN_PERSONAL_API_KEY` | Key you generated in your own Garmin Connect account |
+
+## 5. Verify and connect
+
+From a terminal without a signed-in browser session, replace the hostname and run
+
+```bash
+curl -i -X POST https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/mcp
+```
+
+Expect HTTP 401 with an OAuth discovery challenge from Access. A 302 redirect suggests a browser-based Access login without managed OAuth. A 401 without a challenge can mean the request reached the Worker directly. Check that the Access application covers that hostname before proceeding.
+
+Register in an OAuth-capable client, for example OpenCode in a trusted project.
+
+```bash
+opencode mcp add pace-remote --url https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/mcp
+opencode mcp auth pace-remote
+opencode mcp list
+```
+
+Sign in as the owner, list the tools and ask for your most recent activity. You can also select **Streamable HTTP** in ChatGPT Desktop. Web support depends on your ChatGPT account and workspace permissions. A deployed Worker alone does not add access to custom MCP servers on ChatGPT web.
+
+## Troubleshooting
+
+- **401 after sign-in** — check the team slug, audience, signing algorithm, expiration and the Access policy.
+- **403 from the Worker** — verify the signed-in email and use a native MCP client. Cross-origin browser calls are rejected.
+- **503 from the Worker** — check all four Access settings, the `MCP_LIMIT` binding and the lowercase team slug.
+- **429 from the Worker** — respect `Retry-After`. The [rate limit binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) uses namespace `704192` (keep unique per account) and permits approximately 30 authenticated POSTs/minute per location. Each POST can trigger multiple Garmin reads. `Server-Timing: pace;dur=…` reports milliseconds until a response is available. CPU, streaming and end-to-end latency need separate measurements.
+- **Garmin tool error after successful discovery** — check the Garmin key and its expiry. Wait before retrying a rate-limited request.
+- **Resource limits** — check the [Workers rate card](https://developers.cloudflare.com/workers/platform/pricing/) and dashboard. The simulator does not establish production CPU time, real network reachability or billing.
+
+## Optional FIT processing
+
+Leave `ENABLE_FIT` unset for the private pilot. Setting the Worker binding to the string `true` exposes two additional running tools. This allows full activity archives, potentially including GPS, to pass through Cloudflare memory. The Worker returns only derived measurements. Check the owner's consent, terms, CPU, memory and plan limits before enabling this or refreshing tool discovery in ChatGPT. [Local measurements](__test__/eval/FIT-EVAL.md) do not establish free-tier suitability. The local `--fit` option is independent.
+
+For updates, review the code and dependency lockfile, run `npm ci` and `npm run check`, then redeploy. Revoke credentials at Garmin and remove the Worker if retiring the service. Remove its Access application after the Worker is offline.

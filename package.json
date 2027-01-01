@@ -1,0 +1,54 @@
+{
+  "name": "pace-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A single-user, read-only MCP server for the Garmin Connect Personal API",
+  "license": "MIT",
+  "prettier": {
+    "printWidth": 100,
+    "trailingComma": "all"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/stdio.ts",
+    "demo": "node __test__/scripts/demo.ts",
+    "eval:questions": "node __test__/eval/score-routes.ts --questions",
+    "eval:score": "node __test__/eval/score-routes.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test __test__/*.test.ts",
+    "dev:worker": "wrangler dev --local",
+    "build:worker": "wrangler deploy --dry-run --outdir dist",
+    "deploy": "wrangler deploy",
+    "lint": "eslint . --max-warnings=0",
+    "check": "npm run lint && npm run typecheck && npm test && npm run check:worker",
+    "format": "prettier --write src \"__test__/**/*.{ts,mjs}\"",
+    "check:worker": "npm run build:worker && node __test__/scripts/check-worker.ts",
+    "bench": "npm run build:worker && node __test__/scripts/pace-bench.mjs",
+    "bench:fit": "npm run build:worker && node __test__/scripts/bench-fit.ts",
+    "verify:live": "node __test__/scripts/verify-live.ts",
+    "setup": "bash scripts/setup.sh"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "hono": "5.0.7",
+    "jose": "6.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@babel/core": "8.1.9",
+    "@babel/eslint-parser": "8.1.8",
+    "@eslint/js": "10.0.1",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@types/node": "24.19.5",
+    "eslint": "10.17.0",
+    "fflate": "0.8.4",
+    "globals": "17.15.1",
+    "miniflare": "5.20261217.1",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2",
+    "wrangler": "4.177.0"
+  }
+}
