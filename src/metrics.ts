@@ -13,7 +13,7 @@ export function dates({ start, end }: DateRange, limit: number) {
   if (days[0] !== start || days.at(-1) !== end) throw new UserError("Use valid calendar dates.");
   return days;
 }
-function round(n: number) {
+export function round(n: number) {
   return Math.round(n * 100) / 100;
 }
 function avg(ns: (number | null)[]) {

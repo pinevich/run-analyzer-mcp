@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import {
   UserError,
+  activityId,
   warningSchema,
   type Warn,
   type TrainingDataProvider,
@@ -91,10 +92,7 @@ const outputs = {
   ),
 };
 const detailQuery = z.strictObject({
-  id: z
-    .string()
-    .regex(/^[1-9]\d{0,18}$/)
-    .describe("Exact string ID from get_activities."),
+  id: activityId.describe("Exact string ID from get_activities."),
 });
 const trainingQuery = range.extend({ sport: sport.default("running") });
 

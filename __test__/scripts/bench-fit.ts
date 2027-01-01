@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { fixtureWorker } from "../fixtures/fixture-worker.ts";
+import { fixtureWorker, toolRequest, toolData } from "../fixtures/fixture-worker.ts";
 import { demoArchive } from "../fixtures/demo-fit.ts";
 
 // Process RSS includes the workerd runtime and simulator overhead, not just our isolate.
@@ -31,33 +31,15 @@ try {
       for (let i = 0; i < 6; i++) {
         reads = 0;
         const before = performance.now();
-        const response = await worker.dispatchFetch("https://pace-mcp.example.workers.dev/mcp", {
-          method: "POST",
-          headers: {
-            Accept: "application/json, text/event-stream",
-            "Content-Type": "application/json",
-            "MCP-Protocol-Version": "2025-11-25",
-            "Cf-Access-Jwt-Assertion": proof,
-          },
-          body: JSON.stringify({
-            jsonrpc: "2.0",
-            id: 1,
-            method: "tools/call",
-            params: { name, arguments: args },
-          }),
-        });
+        const response = await worker.dispatchFetch(
+          "https://pace-mcp.example.workers.dev/mcp",
+          toolRequest(proof, name, args),
+        );
         const text = await response.text();
         if (i) times.push(performance.now() - before);
         bytes = Buffer.byteLength(text);
         assert.equal(response.status, 200);
-        const { result } = JSON.parse(
-          text
-            .split("\n")
-            .find((line) => line.startsWith("data:"))
-            ?.slice(5) ?? text,
-        );
-        assert.ok(!result.isError, JSON.stringify(result.content).slice(0, 300));
-        const data = result.structuredContent.data;
+        const data = toolData(text);
         assert.equal(
           (data.windows ?? data.splits).length,
           interval ? Math.min(360, duration / interval) : Math.ceil((duration * 3) / 1000),

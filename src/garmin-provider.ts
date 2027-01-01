@@ -1,6 +1,7 @@
 import type { Get } from "./garmin.ts";
 import {
   UserError,
+  activityId,
   type ActivityQuery,
   type DateRange,
   type TrainingDataProvider,
@@ -12,6 +13,11 @@ import { decodeRun } from "./fit.ts";
 
 type Row = Record<string, unknown>;
 const localDate = z.iso.date();
+const localTimestamp = z.iso.datetime({ local: true, offset: true });
+function localStart(value: unknown) {
+  if (typeof value !== "string" || value[16] !== ":") return null;
+  return localTimestamp.safeParse(value.replace(" ", "T")).success ? value.slice(0, 19) : null;
+}
 
 function row(value: unknown): Row {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Row) : {};
@@ -29,7 +35,8 @@ function num(value: unknown): number | null {
 }
 function identifier(id: unknown) {
   const value = typeof id === "string" || Number.isSafeInteger(id) ? String(id) : "";
-  if (!/^[1-9]\d{0,18}$/.test(value)) throw new UserError("Missing or unsupported activity ID.");
+  if (!activityId.safeParse(value).success)
+    throw new UserError("Missing or unsupported activity ID.");
   return value;
 }
 function activity(r: Row) {
@@ -43,12 +50,7 @@ function activity(r: Row) {
   return {
     id: identifier(r.activityId),
     sport,
-    start_local:
-      typeof start === "string" &&
-      localDate.safeParse(start.slice(0, 10)).success &&
-      /^\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d/.test(start)
-        ? start.slice(0, 19)
-        : null,
+    start_local: localStart(start),
     distance_m: meters,
     duration_s: seconds,
     pace_s_per_km: sport && /running|walking|hiking/.test(sport) ? pace(meters, seconds) : null,

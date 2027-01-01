@@ -8,6 +8,22 @@ import { garmin } from "../src/garmin.ts";
 import { demoFetch } from "./fixtures/demo.ts";
 
 const range = { start: "2026-11-02", end: "2026-11-08", sport: "running" };
+test("Garmin local times reject invalid clocks and preserve the local date and seconds", async () => {
+  const times = [
+    "2026-11-02 29:99:99",
+    "2026-02-29 09:10:00",
+    "2026-11-02T23:59:59.123",
+    "2026-11-02 00:00:00",
+  ];
+  const provider = new GarminPersonalProvider(async () =>
+    times.map((startTimeLocal, i) => ({ activityId: i + 1, startTimeLocal })),
+  );
+  const { items } = await provider.listActivities({ limit: 10, offset: 0 });
+  assert.deepEqual(
+    items.map((item) => item.start_local),
+    [null, null, "2026-11-02T23:59:59", "2026-11-02 00:00:00"],
+  );
+});
 const demo = new GarminPersonalProvider(garmin("synthetic", demoFetch), "synthetic demo");
 const run: Activity = {
   id: "run:A",

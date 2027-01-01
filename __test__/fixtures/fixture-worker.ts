@@ -4,6 +4,36 @@ import { Miniflare, Response as RuntimeResponse } from "miniflare";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import type { FetchFn } from "../../src/garmin.ts";
 
+export function toolRequest(proof: string, name: string, args: Record<string, unknown>) {
+  return {
+    method: "POST",
+    headers: {
+      Accept: "application/json, text/event-stream",
+      "Content-Type": "application/json",
+      "MCP-Protocol-Version": "2025-11-25",
+      "Cf-Access-Jwt-Assertion": proof,
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name, arguments: args },
+    }),
+  };
+}
+
+// The synthetic Worker returns a single JSON response or a single SSE data line.
+export function toolData(text: string) {
+  const json =
+    text
+      .split("\n")
+      .find((line) => line.startsWith("data:"))
+      ?.slice(5) ?? text;
+  const { result } = JSON.parse(json);
+  assert.ok(result && !result.isError, "Expected a successful tool response");
+  return result.structuredContent.data;
+}
+
 export async function fixtureWorker(send: FetchFn) {
   const issuer = "https://test-only.cloudflareaccess.com";
   const { publicKey, privateKey } = await generateKeyPair("RS256");

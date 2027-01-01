@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pace, round } from "./metrics.ts";
 import type { Run } from "./fit.ts";
 import { UserError, type Warn } from "./provider.ts";
 
@@ -52,14 +53,12 @@ function bucket() {
   };
 }
 type Bucket = ReturnType<typeof bucket>;
-const round = (n: number) => Math.round(n * 100) / 100;
 function stats(b: Bucket) {
   return {
     timer_s: round(b.timer),
     covered_s: round(b.covered),
     distance_m: b.unknown ? null : round(b.distance),
-    pace_s_per_km:
-      b.unknown || !b.distance || !b.timer ? null : Math.round((1000 * b.timer) / b.distance),
+    pace_s_per_km: b.unknown ? null : pace(b.distance, b.timer),
     avg_hr_bpm: b.hrTime ? round(b.hr / b.hrTime) : null,
     avg_cadence_spm: b.cadenceTime ? round(b.cadence / b.cadenceTime) : null,
   };

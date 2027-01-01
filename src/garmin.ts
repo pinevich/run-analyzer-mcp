@@ -156,8 +156,7 @@ export function garmin(
     if (res.status === 204) return null;
     if (path.startsWith(downloadPath)) return activityFile(res);
     try {
-      const body = await res.text();
-      const data = JSON.parse(body);
+      const data: unknown = await res.json();
       if (data !== null) return data;
     } catch (error) {
       checkTimeout(error);
