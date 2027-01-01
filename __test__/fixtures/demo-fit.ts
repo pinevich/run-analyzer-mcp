@@ -1,5 +1,15 @@
 import { zipSync } from "fflate";
-import { fitCrc, type Run } from "../../src/fit.ts";
+import type { Run } from "../../src/fit.ts";
+
+const crcTable = Uint16Array.from({ length: 256 }, (_, i) => {
+  for (let bit = 0; bit < 8; bit++) i = (i >>> 1) ^ (i & 1 ? 0xa001 : 0);
+  return i;
+});
+export function fitCrc(bytes: Uint8Array) {
+  let crc = 0;
+  for (const b of bytes) crc = (crc >>> 8) ^ crcTable[(crc ^ b) & 255]!;
+  return crc;
+}
 
 // Synthetic wire fixture. Keep coordinates and serial sentinels in the input only.
 export function encodeRun(run: Run, sport = 1) {

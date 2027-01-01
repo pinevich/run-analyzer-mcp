@@ -1,3 +1,4 @@
+import { readFitMessages, readFitUnsignedField } from "fit-file-parser/raw";
 import { UserError } from "./provider.ts";
 
 export type Point = {
@@ -9,132 +10,61 @@ export type Point = {
 };
 export type Run = { points: Point[]; timers: { t: number; running: boolean }[] };
 
-const crcTable = Uint16Array.from({ length: 256 }, (_, i) => {
-  for (let bit = 0; bit < 8; bit++) i = (i >>> 1) ^ (i & 1 ? 0xa001 : 0);
-  return i;
-});
-export function fitCrc(bytes: Uint8Array) {
-  let crc = 0;
-  for (const b of bytes) crc = (crc >>> 8) ^ crcTable[(crc ^ b) & 255]!;
-  return crc;
-}
 function valid(ok: unknown): asserts ok {
   if (!ok) throw new UserError("Invalid or unsupported running FIT file.");
 }
-
-type Definition = { global: number; little: boolean; size: number; offsets: Map<number, number> };
-// Global message -> field number -> FIT base type. Never decode GPS, text or device IDs.
-const fields: Record<number, Record<number, number>> = {
-  0: { 0: 0 }, // file_id: type
-  18: { 5: 0, 2: 134 }, // session: sport, start
-  20: { 2: 132, 3: 2, 4: 2, 5: 134, 53: 2, 78: 134 }, // record
-  21: { 0: 0, 1: 0 }, // event
-};
-
 export function decodeRun(bytes: Uint8Array): Run {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
-  const header = bytes[0];
-  valid(
-    (header === 12 || header === 14) &&
-      bytes.length >= header + 2 &&
-      view.getUint32(8) === 0x2e464954,
-  );
-  const end = header + view.getUint32(4, true);
-  valid(end + 2 === bytes.length && fitCrc(bytes) === 0);
-  if (header === 14 && view.getUint16(12, true) !== 0) valid(fitCrc(bytes.subarray(0, 14)) === 0);
-  let pos: number = header;
-  const definitions = new Map<number, Definition>();
-  let lastTime: number | undefined, start: number | undefined;
+  try {
+    return parse(bytes);
+  } catch (error) {
+    if (error instanceof UserError) throw error;
+    throw new UserError("Invalid or unsupported running FIT file.");
+  }
+}
+function parse(bytes: Uint8Array): Run {
+  const { messages, issues } = readFitMessages(bytes, {
+    messageNumbers: [0, 18, 20, 21],
+    maxInputBytes: 8 * 1024 * 1024,
+  });
+  valid(!issues.length && messages.length <= 60000);
+  let start: number | undefined;
   let sessions = 0,
-    files = 0,
-    messages = 0;
+    files = 0;
   const points: Point[] = [],
     timers: Run["timers"] = [];
-  while (pos < end) {
-    valid(++messages <= 60000);
-    const tag = bytes[pos++]!;
-    const compressed = Boolean(tag & 128);
-    const local = compressed ? (tag >> 5) & 3 : tag & 15;
-    if (!compressed && tag & 64) {
-      valid(pos + 5 <= end && bytes[pos + 1]! <= 1);
-      const little = bytes[pos + 1] === 0;
-      const global = view.getUint16(pos + 2, little);
-      const count = bytes[pos + 4]!;
-      pos += 5;
-      const offsets = new Map<number, number>();
-      let size = 0;
-      valid(pos + 3 * count <= end);
-      for (let i = 0; i < count; i++, pos += 3) {
-        const id = bytes[pos]!,
-          width = bytes[pos + 1]!,
-          type = bytes[pos + 2]!;
-        const expected = id === 253 ? 134 : fields[global]?.[id];
-        if (expected !== undefined) {
-          valid(
-            type === expected &&
-              width === (type === 134 ? 4 : type === 132 ? 2 : 1) &&
-              !offsets.has(id),
-          );
-          offsets.set(id, size);
-        }
-        size += width;
-      }
-      if (tag & 32) {
-        const extra = bytes[pos++]!;
-        valid(pos + 3 * extra <= end);
-        for (let i = 0; i < extra; i++, pos += 3) size += bytes[pos + 1]!;
-      }
-      valid(size > 0);
-      definitions.set(local, { global, little, size, offsets });
-      continue;
+  for (const { globalMessageNumber: global, timestamp: t, fields, littleEndian } of messages) {
+    function read(id: number, type: number) {
+      const field = fields.find((f) => f.fieldNumber === id);
+      if (!field) return null;
+      valid(field.baseType === type);
+      return (
+        readFitUnsignedField(field, type, type === 134 ? 4 : type === 132 ? 2 : 1, littleEndian) ??
+        null
+      );
     }
-    const def = definitions.get(local);
-    valid(def);
-    const { global, little, size, offsets } = def;
-    const skip = compressed && offsets.has(253) ? 4 : 0;
-    valid(!skip || offsets.get(253) === 0);
-    const base = pos - skip;
-    pos += size - skip;
-    valid(pos <= end);
-    function read(id: number) {
-      const offset = offsets.get(id);
-      if (offset === undefined) return null;
-      const type = id === 253 ? 134 : fields[global]?.[id];
-      const value =
-        type === 134
-          ? view.getUint32(base + offset, little)
-          : type === 132
-            ? view.getUint16(base + offset, little)
-            : view.getUint8(base + offset);
-      return value === (type === 134 ? 0xffffffff : type === 132 ? 65535 : 255) ? null : value;
-    }
-    let t = compressed ? null : read(253);
-    if (compressed) {
-      valid(lastTime !== undefined);
-      t = lastTime + (((tag & 31) - (lastTime & 31) + 32) % 32);
-    }
-    if (t !== null) lastTime = t;
-    if (global === 0) valid(++files === 1 && read(0) === 4);
+    if (global === 0) valid(++files === 1 && read(0, 0) === 4);
     if (global === 18) {
-      if (++sessions !== 1 || read(5) !== 1)
+      if (++sessions !== 1 || read(5, 0) !== 1)
         throw new UserError("Only a single running session is supported.");
-      start = read(2) ?? undefined;
+      start = read(2, 134) ?? undefined;
     }
-    if (global === 21 && read(0) === 0) {
-      const type = read(1);
-      valid(t !== null && type !== null && [0, 1, 4, 8, 9].includes(type) && timers.length < 4096);
+    if (global === 21 && read(0, 0) === 0) {
+      const type = read(1, 0);
+      valid(
+        t !== undefined && type !== null && [0, 1, 4, 8, 9].includes(type) && timers.length < 4096,
+      );
       timers.push({ t, running: type === 0 });
     }
     if (global !== 20) continue;
-    valid(t !== null && points.length < 30000 && (!points.length || points.at(-1)!.t < t));
-    const distance = read(5),
-      altitude = read(78) ?? read(2),
-      cadence = read(4);
+    valid(t !== undefined && points.length < 30000 && (!points.length || points.at(-1)!.t < t));
+    const distance = read(5, 134),
+      altitude = read(78, 134) ?? read(2, 132),
+      cadence = read(4, 2);
     points.push({
       t,
       distance: distance === null ? null : distance / 100,
-      hr: read(3) || null,
-      cadence: cadence === null ? null : 2 * (cadence + (read(53) ?? 0) / 128),
+      hr: read(3, 2) || null,
+      cadence: cadence === null ? null : 2 * (cadence + (read(53, 2) ?? 0) / 128),
       altitude: altitude === null ? null : altitude / 5 - 500,
     });
   }

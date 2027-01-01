@@ -19,6 +19,8 @@ Summary data cannot show how pace and heart rate change within a run. Two option
 
 ## Acceptance
 
+- [x] Evaluated MIT `fit-file-parser/raw` 7.2.0 on `experiment/fit` from `0115451`. All 54 tests and local workerd checks passed. Reject for production: selected messages retain copies of every raw field (including location) before record limits are enforced. Six-hour synthetic splits took 103.90 ms vs 16.53 ms; peak observed workerd process RSS across the suite was 284 vs 173 MiB. Gzip 258.17 vs 256.35 KiB. Local measurements only; keep the bounded decoder on main.
+
 - [x] PR #1 review: when session start is missing, use the first timer start at or before the first record to preserve elapsed time. Compute peak HR from the same active interval readings as mean HR so a split cannot report a lower peak than mean. Node 24 checks passed with 54 synthetic tests, including delayed first samples, split boundaries and pauses. The routing scores below predate the updated tool descriptions.
 
 - [x] Verify independent numerical answers, pauses, smart recording, partial windows, missing data, compressed timestamps, corrupt files and oversized archives.
