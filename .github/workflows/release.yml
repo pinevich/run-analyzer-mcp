@@ -27,7 +27,7 @@ jobs:
   check:
     outputs:
       version: ${{ steps.prepare.outputs.version }}
-    if: github.ref == 'refs/heads/main' && github.repository == 'tUnknownLegend/run-analyzer-mcp'
+    if: github.ref == 'refs/heads/main' && github.repository == 'pinevich/run-analyzer-mcp'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -95,7 +95,7 @@ jobs:
           esac
           for i in {1..40}; do
             if curl -fsS "https://registry.npmjs.org/run-analyzer-mcp?check=$GITHUB_RUN_ID-$i" -o registry.json &&
-              jq -e --arg v "$VERSION" '.["dist-tags"].latest == $v and .versions[$v].mcpName == "io.github.tUnknownLegend/run-analyzer-mcp"' registry.json >/dev/null; then
+              jq -e --arg v "$VERSION" --arg name "io.github.$GITHUB_REPOSITORY" '.["dist-tags"].latest == $v and .versions[$v].mcpName == $name' registry.json >/dev/null; then
               curl -fsS "https://registry.npmjs.org/run-analyzer-mcp/-/$archive?verify=$GITHUB_RUN_ID" -o public.tgz
               cmp "$archive" public.tgz
               exit 0

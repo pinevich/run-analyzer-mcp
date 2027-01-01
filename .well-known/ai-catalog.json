@@ -1,16 +1,16 @@
 {
   "specVersion": "1.0",
   "host": {
-    "identifier": "https://github.com/tUnknownLegend/run-analyzer-mcp",
+    "identifier": "https://github.com/pinevich/run-analyzer-mcp",
     "displayName": "Run Analyzer",
-    "documentationUrl": "https://github.com/tUnknownLegend/run-analyzer-mcp#readme"
+    "documentationUrl": "https://github.com/pinevich/run-analyzer-mcp#readme"
   },
   "entries": [
     {
-      "identifier": "https://github.com/tUnknownLegend/run-analyzer-mcp/blob/main/server.json",
+      "identifier": "https://github.com/pinevich/run-analyzer-mcp/blob/main/server.json",
       "displayName": "Run Analyzer",
       "type": "application/mcp-server+json",
-      "url": "https://raw.githubusercontent.com/tUnknownLegend/run-analyzer-mcp/main/server.json"
+      "url": "https://raw.githubusercontent.com/pinevich/run-analyzer-mcp/main/server.json"
     }
   ]
 }
