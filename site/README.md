@@ -13,14 +13,15 @@ For Armenian, use informal Eastern Armenian (դու). Keep commands and app name
 ## Before publishing
 
 1. Run `npm run check`, `npm run build` and `npm run preview`.
-2. Check each language at 320px and on desktop. Names must fit in the selector and menu. Switching from Setup or Privacy should return to the top.
-3. Expand Manual setup on mobile. Check the commands and restart text for Codex, OpenCode and Claude Code. Check both prompts and the inline links in the Cloud steps. With clipboard access blocked, the requested text should be selected.
-4. Hover each feature row. Its background stays transparent. Tab to check the focus outline. Open all three illustrations. Up to 720px, swipe down to close the bottom drawer. Wider screens use a centered dialog. Arrow keys change weeks and Escape returns focus to the illustration.
-5. Check links, illustrations, social preview and sitemap under the repository path. Stop the preview with `npm run preview -- stop`.
+2. Check each language at 320px and on desktop. Names must fit in the selector and menu. The header shows section links only above 720px. Switching from Setup or FAQ should return to the top. The FAQ keeps the `#privacy` anchor. Check the questions with the keyboard and JavaScript disabled.
+3. Choose Local or Cloud, then Codex, OpenCode or Claude Code. Check both copy buttons against the numbered preview and selected assistant. Expand manual setup and check local commands or Cloud links. With clipboard access blocked, the requested text should be selected.
+4. Check that illustrations stay still on load and reload. Hover each feature row. Its background stays transparent. Tab to check the focus outline. Open all three illustrations. Up to 720px, swipe down to close the bottom drawer. Wider screens use a centered dialog. Arrow keys change weeks and Escape returns focus to the illustration.
+5. Compare the font size and line height of link text with its surrounding sentence in Cloud steps, prompts and FAQ answers. Check the inner text span as well as the anchor.
+6. Tab through all five footer actions. Check icons, destinations, mobile spacing, illustrations, social preview and sitemap under the repository path. Stop the preview with `npm run preview -- stop`.
 
 Delay font requests by 550ms on the first visit, then reload twice without throttling. Compare text positions and line breaks across visits as well as load CLS. The production stylesheet includes the four Latin Figtree weights so they are ready for first paint.
 
-Also compare positions after input: the browser excludes recent clicks from CLS. Switching modes or apps should keep the copy button and Privacy in place. Check prompt previews, week controls, touch labels and reduced motion.
+Also compare positions after input: the browser excludes recent clicks from CLS. Switching modes or apps should keep the copy button and FAQ in place. Check prompt previews, week controls, touch labels and reduced motion.
 
 The homepage uses the saved language, then the browser language, then English. Direct links work with browser storage disabled.
 

@@ -1,10 +1,19 @@
 export type Locale = { lang: "en" | "ru" | "hy" };
-export const claudeCommand = "claude mcp add --scope user pace -- run-analyzer-mcp";
+export const apps = [
+  { value: "codex", label: "Codex", command: "run-analyzer-mcp connect codex" },
+  { value: "opencode", label: "OpenCode", command: "run-analyzer-mcp connect opencode" },
+  {
+    value: "claude",
+    label: "Claude Code",
+    command: "claude mcp add --scope user pace -- run-analyzer-mcp",
+  },
+];
+type App = (typeof apps)[number];
 const en = {
   local: "Local",
   close: "Close",
   remote: "Cloud",
-  cloudHint: "Paste this into Codex, OpenCode or Claude Code to set up ChatGPT with Cloudflare",
+  cloudHint: (app: string) => `Paste into ${app} to connect ChatGPT via Cloudflare`,
   deploy: "Deploy your Cloudflare Worker",
   wrangler: " with Wrangler 4",
   restrict: "Allow only your email address",
@@ -14,10 +23,13 @@ const en = {
   secret: "save your Garmin key as a Worker secret",
   cloudPrompt: (
     guide: string,
-  ) => `Help me connect Run Analyzer to ChatGPT through my own Cloudflare Worker. Follow ${guide}.
+    app: string,
+  ) => `Help me use ${app} to connect Run Analyzer to ChatGPT through my Cloudflare Worker. Follow this guide:
+${guide}
 1. Check Node.js 24+, run-analyzer-mcp and Wrangler 4. Confirm my ChatGPT account supports custom MCP servers. Preview the deployment with --dry-run using an unused Worker name and namespace.
 2. Show me the account, changes and potential costs. Wait for explicit approval before deploying or changing access. Restrict Cloudflare Access to my email and verify unauthenticated requests get the required 401 challenge.
-3. Guide me through ChatGPT OAuth registration and verify owner access before enabling Garmin. I will enter secrets privately in my terminal, Garmin key last. Never request or read secrets, put them in commands or access Garmin data.`,
+3. Guide me through ChatGPT OAuth and verify owner access before enabling Garmin.
+I’ll enter secrets in my terminal, Garmin key last. Never ask for secrets, read them, put them in commands or access Garmin data.`,
   demo: "Demo · Choose a week",
   days: ["Tue", "Thu", "Sun"],
   resting: "Resting heart rate",
@@ -27,44 +39,53 @@ const en = {
   sleepUnit: "h sleep",
   pulse: "bpm",
   setup: "Get started",
-  agentHint:
-    "Paste this into Codex, OpenCode or Claude Code and enter your Garmin key only in your terminal",
+  agentHint: (app: string) => `Paste into ${app} · Enter your Garmin key only in your terminal`,
   copyPrompt: "Copy setup prompt",
   previewPrompt: "Read the prompt",
-  prompt: `Set up Run Analyzer locally for Codex, OpenCode or Claude Code. If unsure, ask which one.
-1. Check Node.js 24+, npm and the client CLI. If Run Analyzer is missing, run npm install -g run-analyzer-mcp.
-2. For Claude Code, show me this command: ${claudeCommand}
-For Codex or OpenCode, preview run-analyzer-mcp connect <client> with --dry-run, using codex or opencode. Ask before adding or replacing pace for my user account.
-3. Guide me through run-analyzer-mcp setup in my own terminal. Point me to https://connect.garmin.com/app/settings/personalApiToken. Never ask for my key in chat, inspect secrets or put the key in a command. Wait for me to finish.
-4. After approval, run the chosen registration command without --dry-run or give me the exact command to run in my terminal. Help me restart the app and check pace.
-Do not read Garmin data. Offer run-analyzer-mcp verify as an optional check I can run myself. It asks before reading one activity.`,
-  who: "Who sees your data?",
-  dataDetails: "Activity files, hosting and key removal",
+  promptTitle: "Prompt",
+  prompt: ({ label, command, value }: App) => `Set up Run Analyzer locally for ${label}.
+1. Check Node.js 24+, npm and the ${label} CLI. If Run Analyzer is missing, install it:
+npm install -g run-analyzer-mcp
+2. ${value === "claude" ? "Show me this command" : "Preview the change by running"}:
+${command}${value === "claude" ? "" : " --dry-run"}
+3. Send me this Garmin key link. Wait for me to complete setup in my own terminal:
+https://connect.garmin.com/app/settings/personalApiToken
+run-analyzer-mcp setup
+4. Ask before adding or replacing pace for my account. Once I approve, run the command below or let me run it. Help me restart ${label} and check pace.
+${command}
+Never ask for my key, read secrets, put keys in commands or access Garmin data. I can use run-analyzer-mcp verify myself to approve reading one activity.`,
+  faq: "Frequently asked questions",
+  canEdit: "Can Run Analyzer change my Garmin data?",
+  readOnly: "No. It can read your data, but it can’t edit or delete your activities.",
+  who: "Who can see my training data?",
   account:
-    "Your key is stored on your computer or in your Cloudflare account. Your chat app and AI provider can see and store results, including health data.",
-  gps: "With --fit, the server downloads the full activity file, which may contain coordinates. Tools omit the GPS track.",
-  cloud: "For ChatGPT on the web, ",
-  worker: "deploy your own Worker",
-  hosting: ". Your Cloudflare account hosts the key and processes requests.",
-  logout:
-    " removes the OS credential. Revoke the key at Garmin and delete other copies separately.",
-  storage: "This site saves your language in your browser. No analytics or Garmin requests. ",
-  logs: " logs IP addresses for security.",
+    "Your chat app and AI provider can see and store the results you request. These may include health data like heart rate and sleep.",
+  whereKey: "Where is my Garmin key stored?",
+  cloud: "Local setup keeps the key on your computer. With ",
+  worker: "cloud setup",
+  hosting: ", your own Cloudflare Worker stores the key and handles requests.",
+  route: "Can my AI assistant see my GPS route?",
+  gps: "No. Run Analyzer downloads your full Garmin activity file to calculate your pace for each kilometre. Even if Garmin recorded your route, Run Analyzer doesn’t send the GPS coordinates to your assistant.",
+  remove: "How do I disconnect Garmin?",
+  logout: "To remove the key from your computer’s credential store, run",
+  revoke: ". Revoke the key in Garmin and delete any other copies, including Cloudflare secrets.",
   skip: "Skip to content",
   navSetup: "Setup",
-  navPrivacy: "Privacy",
-  open: "Read-only access · Open source",
+  navPrivacy: "FAQ",
   headline: "Plan your",
   accent: "next race",
   start: "Get started",
-  feedback: "Feedback",
+  source: "View code on GitHub",
+  license: "Read the MIT license",
+  npm: "View package on npm",
+  feedback: "Send feedback",
   security: "Report a vulnerability",
   legal: "Personal, non-commercial use · Unaffiliated with Garmin",
-  ai: "With AI",
-  recommended: "Recommended",
-  byHand: "Manual setup",
+  where: "Where will you use it?",
+  connect: "Connect",
+  byHand: "Prefer manual setup?",
   terminal: "Run in your terminal",
-  client: "Installed app",
+  client: "Choose your assistant",
   restart: (app: string) => `Restart ${app} after connecting`,
   copy: "Copy",
   plan: "Training plan",
@@ -83,8 +104,7 @@ const ru: typeof en = {
   local: "Локально",
   close: "Закрыть",
   remote: "В облаке",
-  cloudHint:
-    "Вставьте запрос в Codex, OpenCode или Claude Code для подключения ChatGPT через Cloudflare",
+  cloudHint: (app: string) => `Вставьте запрос в ${app}, чтобы подключить ChatGPT через Cloudflare`,
   deploy: "Разверните свой Cloudflare Worker",
   wrangler: " через Wrangler 4",
   restrict: "Разрешите вход только со своей почтой",
@@ -94,10 +114,13 @@ const ru: typeof en = {
   secret: "сохраните ключ Garmin в секретах Worker",
   cloudPrompt: (
     guide: string,
-  ) => `Помоги подключить Run Analyzer к ChatGPT через мой Cloudflare Worker по инструкции ${guide}.
+    app: string,
+  ) => `Для настройки я использую ${app}. Помоги подключить Run Analyzer к ChatGPT через мой Cloudflare Worker по инструкции:
+${guide}
 1. Проверь Node.js 24+, run-analyzer-mcp, Wrangler 4 и поддержку своих MCP-серверов в ChatGPT. Подбери свободные имя Worker и пространство имён. Покажи результат --dry-run.
 2. Укажи аккаунт, изменения и возможные расходы. Дождись моего разрешения на публикацию и изменение доступа. В Cloudflare Access разреши вход только по моей почте. Проверь ответ 401 с запросом авторизации без входа.
-3. Помоги настроить OAuth в ChatGPT и проверить доступ владельца до подключения Garmin. Секреты я введу сам в терминале, ключ Garmin — последним. Не запрашивай и не читай секреты, не вставляй их в команды и не обращайся к данным Garmin.`,
+3. Помоги настроить OAuth в ChatGPT и проверить доступ владельца до подключения Garmin.
+Секреты я введу сам в терминале, ключ Garmin — последним. Не запрашивай и не читай секреты, не вставляй их в команды и не обращайся к данным Garmin.`,
   demo: "Демо · Выберите неделю",
   days: ["Вт", "Чт", "Вс"],
   resting: "Пульс в покое",
@@ -107,44 +130,53 @@ const ru: typeof en = {
   sleepUnit: "ч сна",
   pulse: "уд/мин",
   setup: "Настройка",
-  agentHint:
-    "Вставьте запрос в Codex, OpenCode или Claude Code, а ключ Garmin вводите только в терминале",
+  agentHint: (app: string) => `Вставьте запрос в ${app} · Ключ Garmin вводите только в терминале`,
   copyPrompt: "Скопировать запрос",
   previewPrompt: "Прочитать запрос",
-  prompt: `Настрой Run Analyzer локально для Codex, OpenCode или Claude Code. Если неясно, уточни выбор.
-1. Проверь Node.js 24+, npm и CLI клиента. Если Run Analyzer не установлен, выполни npm install -g run-analyzer-mcp.
-2. Для Claude Code покажи команду: ${claudeCommand}
-Для Codex или OpenCode выполни run-analyzer-mcp connect <client> --dry-run, заменив <client> на codex или opencode. Спроси разрешение на добавление или замену pace для моей учётной записи.
-3. Предложи мне выполнить run-analyzer-mcp setup в моём терминале. Дай ссылку https://connect.garmin.com/app/settings/personalApiToken. Не запрашивай ключ в чате, не читай секреты и не вставляй ключ в команды. Дождись моего подтверждения.
-4. С моего согласия выполни выбранную команду подключения без --dry-run или дай мне точную команду для терминала. Помоги перезапустить приложение и проверить pace.
+  promptTitle: "Запрос",
+  prompt: ({ label, command, value }: App) => `Настрой Run Analyzer локально для ${label}.
+1. Проверь Node.js 24+, npm и CLI ${label}. Если Run Analyzer не установлен, выполни:
+npm install -g run-analyzer-mcp
+2. ${value === "claude" ? "Покажи команду" : "Для предварительной проверки выполни"}:
+${command}${value === "claude" ? "" : " --dry-run"}
+3. Пришли ссылку на ключ Garmin и подожди, пока я выполню run-analyzer-mcp setup в своём терминале:
+https://connect.garmin.com/app/settings/personalApiToken
+4. Спроси разрешение на добавление или замену pace для моей учётной записи. После подтверждения выполни команду или дай её мне. Помоги перезапустить ${label} и проверить pace.
+${command}
 Не читай данные Garmin. Предложи мне при желании выполнить run-analyzer-mcp verify самостоятельно. Команда спросит разрешение прочитать одну тренировку.`,
-  who: "Кто видит данные?",
-  dataDetails: "Файлы тренировок, хостинг и удаление ключа",
+  faq: "Частые вопросы",
+  canEdit: "Может ли Run Analyzer изменить мои данные в Garmin?",
+  readOnly:
+    "Нет. У Run Analyzer есть доступ только на чтение. Изменить или удалить тренировку он не может.",
+  who: "Кто видит данные моих тренировок?",
   account:
-    "При локальной установке ключ хранится на компьютере. Чат и поставщик ИИ могут видеть и хранить запрошенные данные о здоровье.",
-  gps: "С флагом --fit сервер скачивает весь файл тренировки. В нём могут быть координаты. Инструменты не возвращают GPS-трек.",
-  cloud: "Для ChatGPT в браузере ",
-  worker: "разверните свой Worker",
-  hosting: ". Ваш ключ и обработка данных остаются в вашем аккаунте Cloudflare.",
-  logout:
-    " удаляет ключ из хранилища ОС. Отзовите ключ в Garmin и отдельно удалите остальные копии.",
-  storage: "Сайт запоминает язык в браузере. Нет аналитики и запросов к Garmin. ",
-  logs: " записывает IP-адреса в целях безопасности.",
+    "Чат и провайдер ИИ могут видеть и сохранять результаты ваших запросов. В них могут быть данные о здоровье, например о пульсе и сне.",
+  whereKey: "Где хранится мой ключ Garmin?",
+  cloud: "При локальной настройке ключ остаётся на компьютере. При ",
+  worker: "настройке в облаке",
+  hosting: " ключ хранится в вашем аккаунте Cloudflare, а запросы обрабатывает ваш Worker.",
+  route: "Видит ли ИИ мой маршрут?",
+  gps: "Нет. Чтобы рассчитать темп на каждом километре, Run Analyzer скачивает из Garmin полный файл тренировки. Даже если в файле есть GPS-координаты, Run Analyzer не передаёт их ИИ.",
+  remove: "Как отключить Garmin?",
+  logout: "Чтобы удалить ключ из хранилища на компьютере, выполните",
+  revoke: ". Отзовите ключ в Garmin и удалите все копии, в том числе из секретов Cloudflare.",
   skip: "К содержанию",
   navSetup: "Настройка",
-  navPrivacy: "О данных",
-  open: "Только чтение · Открытый код",
+  navPrivacy: "Вопросы",
   headline: "План к",
   accent: "старту",
   start: "Начать",
-  feedback: "Обратная связь",
+  source: "Посмотреть код на GitHub",
+  license: "Прочитать лицензию MIT",
+  npm: "Открыть пакет на npm",
+  feedback: "Оставить отзыв",
   security: "Сообщить об уязвимости",
   legal: "Для личного некоммерческого использования · Проект не связан с Garmin",
-  ai: "С ИИ",
-  recommended: "Рекомендуем",
-  byHand: "Настройка вручную",
+  where: "Где будете использовать?",
+  connect: "Подключение",
+  byHand: "Настроить вручную?",
   terminal: "Выполните в терминале",
-  client: "Приложение",
+  client: "Выберите помощника",
   restart: (app: string) => `После подключения перезапустите ${app}`,
   copy: "Скопировать",
   plan: "План тренировок",
@@ -163,8 +195,7 @@ const hy: typeof en = {
   local: "Համակարգչում",
   close: "Փակել",
   remote: "Ամպում",
-  cloudHint:
-    "ChatGPT-ն Cloudflare-ով միացնելու համար ուղարկիր այս պրոմպտը Codex-ին, OpenCode-ին կամ Claude Code-ին",
+  cloudHint: (app: string) => `Ուղարկիր պրոմպտը ${app}-ին՝ ChatGPT-ն Cloudflare-ով միացնելու համար`,
   deploy: "Գործարկիր Cloudflare Worker-ը",
   wrangler: " Wrangler 4-ով",
   restrict: "Մուտքը թույլ տուր միայն քո էլ․ հասցեով",
@@ -174,7 +205,8 @@ const hy: typeof en = {
   secret: "ավելացրու Garmin-ի բանալին Worker-ի Secrets բաժնում",
   cloudPrompt: (
     guide: string,
-  ) => `Օգնիր Run Analyzer-ը միացնել ChatGPT-ին իմ Cloudflare Worker-ով։ Հետևիր այս ուղեցույցին՝
+    app: string,
+  ) => `Կարգավորման համար օգտագործում եմ ${app}։ Օգնիր Run Analyzer-ը միացնել ChatGPT-ին իմ Cloudflare Worker-ով։ Հետևիր այս ուղեցույցին՝
 ${guide}
 1. Ստուգիր՝ տեղադրվա՞ծ են Node.js 24+, run-analyzer-mcp ու Wrangler 4։ Ճշտիր՝ իմ ChatGPT հաշվով կարո՞ղ եմ ավելացնել իմ MCP սերվերը։ Ընտրիր չօգտագործված անուն ու namespace ID։ Ցույց տուր --dry-run-ի արդյունքը։
 2. Ասա՝ որ հաշվում ինչ ես փոխելու ու որքան կարող է դա արժենալ։ Առանց իմ համաձայնության ոչինչ մի հրապարակիր ու մուտքի կարգավորումները մի փոխիր։ Cloudflare Access-ում մուտքը թույլ տուր միայն իմ էլ․ հասցեով։ Ստուգիր, որ առանց մուտք գործելու սերվերը վերադարձնում է 401 ու պահանջում է նույնականացում։
@@ -189,52 +221,61 @@ ${guide}
   sleepUnit: "ժ քուն",
   pulse: "զարկ/րոպե",
   setup: "Ինչպե՞ս միացնել",
-  agentHint:
-    "Ուղարկիր պրոմպտը Codex-ին, OpenCode-ին կամ Claude Code-ին, իսկ Garmin-ի բանալին գրիր միայն տերմինալում",
+  agentHint: (app: string) =>
+    `Ուղարկիր պրոմպտը ${app}-ին · Garmin-ի բանալին գրիր միայն տերմինալում`,
   copyPrompt: "Պատճենել պրոմպտը",
   previewPrompt: "Տեսնել պրոմպտը",
-  prompt: `Օգնիր իմ համակարգչում Run Analyzer-ը միացնել Codex-ին, OpenCode-ին կամ Claude Code-ին։ Եթե չգիտես՝ որն եմ օգտագործում, հարցրու։
+  promptTitle: "Պրոմպտ",
+  prompt: ({
+    label,
+    command,
+    value,
+  }: App) => `Օգնիր իմ համակարգչում Run Analyzer-ը միացնել ${label}-ին։
 1. Ստուգիր՝ տեղադրվա՞ծ են Node.js 24+, npm ու իմ ընտրած ծրագրի CLI-ն։ Եթե Run Analyzer-ը չկա, տեղադրիր այս հրամանով՝
 npm install -g run-analyzer-mcp
-2. Claude Code-ի համար ցույց տուր այս հրամանը՝
-${claudeCommand}
-Codex-ի կամ OpenCode-ի դեպքում նախ ցույց տուր՝ ինչ է փոխվելու։ <client>-ի փոխարեն գրիր codex կամ opencode ու գործարկիր՝
-run-analyzer-mcp connect <client> --dry-run
-Մինչև իմ հաշվում pace-ն ավելացնելը կամ փոխարինելը հարցրու՝ համաձա՞յն եմ։
-3. Ուղարկիր ինձ Garmin-ի բանալին ստանալու հղումը՝
+2. ${value === "claude" ? "Ցույց տուր այս հրամանը" : "Նախ ստուգիր՝ ինչ է փոխվելու։ Գործարկիր"}՝
+${command}${value === "claude" ? "" : " --dry-run"}
+3. Ուղարկիր Garmin-ի բանալին ստանալու հղումն ու սպասիր, մինչև իմ տերմինալում գործարկեմ run-analyzer-mcp setup՝
 https://connect.garmin.com/app/settings/personalApiToken
-Ասա, որ իմ տերմինալում գործարկեմ run-analyzer-mcp setup ու սպասիր, մինչև ավարտեմ։ Բանալին չատում մի հարցրու ու հրամաններում մի գրիր։ Գաղտնի տվյալները մի կարդա։
-4. Իմ համաձայնությամբ գործարկիր միացման հրամանն առանց --dry-run-ի կամ ուղարկիր ինձ, որ ինքս գործարկեմ։ Օգնիր նորից բացել ծրագիրն ու ստուգել՝ pace-ը միացե՞լ է։
+4. Մինչև իմ հաշվում pace-ն ավելացնելը կամ փոխարինելը հարցրու՝ համաձա՞յն եմ։ Իմ համաձայնությամբ գործարկիր հրամանը կամ ուղարկիր ինձ։ Օգնիր նորից բացել ${label}-ը ու ստուգել pace-ը։
+${command}
+Բանալին մի հարցրու ու հրամաններում մի գրիր։ Գաղտնի տվյալները մի կարդա։
 Garmin-ից տվյալներ մի վերցրու։ Եթե ուզեմ, ինքս կգործարկեմ run-analyzer-mcp verify։ Այն մեկ մարզման տվյալները կարդալուց առաջ թույլտվություն է հարցնում։`,
-  who: "Ո՞վ է տեսնում տվյալներդ",
-  dataDetails: "Ի՞նչ է պահվում ու ինչպե՞ս ջնջել բանալին",
+  faq: "Հաճախ տրվող հարցեր",
+  canEdit: "Run Analyzer-ը կարո՞ղ է փոխել Garmin-ի իմ տվյալները",
+  readOnly:
+    "Ոչ։ Run Analyzer-ը կարող է միայն կարդալ տվյալներդ։ Այն չի կարող փոխել կամ ջնջել մարզումներդ։",
+  who: "Ո՞վ է տեսնում մարզումներիս տվյալները",
   account:
-    "Բանալին պահվում է քո համակարգչում կամ Cloudflare-ի քո հաշվում։ Չատի ու AI-ի ծառայությունները կարող են տեսնել ու պահել արդյունքները, այդ թվում՝ առողջությանդ մասին տվյալները։",
-  gps: "Եթե միացնես --fit-ը, Run Analyzer-ը կներբեռնի մարզման ամբողջ ֆայլը։ Այն կարող է GPS կոորդինատներ պարունակել։ Երթուղին չատ չի փոխանցվում։",
-  cloud: "ChatGPT-ն բրաուզերում օգտագործելու համար ",
-  worker: "միացրու քո Cloudflare Worker-ը",
-  hosting: "։ Այդ դեպքում Cloudflare-ը պահում է բանալիդ ու մշակում հարցումներդ։",
-  logout:
-    " հրամանը ջնջում է բանալին համակարգչիդ գաղտնաբառերի պահոցից։ Չեղարկիր այն նաև Garmin-ում ու ջնջիր մյուս պատճենները։",
-  storage:
-    "Բրաուզերը հիշում է ընտրածդ լեզուն։ Կայքը չի հետևում այցելություններին ու հարցումներ չի ուղարկում Garmin-ին։ ",
-  logs: "-ն անվտանգության համար գրանցում է IP հասցեները։",
+    "Չատն ու AI-ի ծառայությունը կարող են տեսնել ու պահել հարցումներիդ պատասխանները։ Դրանք կարող են ներառել նաև առողջությանդ մասին տվյալներ, օրինակ՝ պուլսդ ու քունդ։",
+  whereKey: "Որտե՞ղ է պահվում Garmin-ի բանալիս",
+  cloud: "Եթե ծրագիրը միացնես համակարգչում, բանալին կմնա այնտեղ։ Եթե ընտրես ",
+  worker: "ամպային տարբերակը",
+  hosting: ", բանալին կպահվի քո Cloudflare հաշվում, իսկ հարցումներդ կմշակի քո Worker-ը։",
+  route: "AI-ը տեսնո՞ւմ է իմ վազքի երթուղին",
+  gps: "Ոչ։ Ամեն կիլոմետրի տեմպը հաշվելու համար Run Analyzer-ը Garmin-ից ներբեռնում է մարզման ամբողջ ֆայլը։ Նույնիսկ եթե ֆայլում GPS կոորդինատներ կան, Run Analyzer-ը դրանք չի փոխանցում AI-ին։",
+  remove: "Ինչպե՞ս անջատեմ Garmin-ը",
+  logout: "Համակարգչիդ գաղտնաբառերի պահոցից բանալին ջնջելու համար գործարկիր",
+  revoke:
+    " հրամանը։ Չեղարկիր բանալին նաև Garmin-ում ու ջնջիր մյուս պատճենները, այդ թվում՝ Cloudflare-ի Secrets բաժնից։",
   skip: "Անցնել բովանդակությանը",
   navSetup: "Միացնել",
-  navPrivacy: "Տվյալներ",
-  open: "Բաց կոդով · Տվյալներդ չի փոխում",
+  navPrivacy: "Հարցեր",
   headline: "Քո հաջորդ",
   accent: "մրցավազքը",
   start: "Միացնել",
+  source: "Տեսնել կոդը GitHub-ում",
+  license: "Կարդալ MIT լիցենզիան",
+  npm: "Բացել փաթեթը npm-ում",
   feedback: "Կարծիք հայտնել",
   security: "Հայտնել խոցելիության մասին",
   legal:
     "Միայն անձնական, ոչ առևտրային օգտագործման համար · Run Analyzer-ն անկախ նախագիծ է և չի ներկայացնում Garmin-ը",
-  ai: "AI-ի օգնությամբ",
-  recommended: "Առաջարկում ենք",
-  byHand: "Ձեռքով միացնել",
+  where: "Որտե՞ղ ես օգտագործելու",
+  connect: "Միացնել",
+  byHand: "Ուզո՞ւմ ես ձեռքով միացնել",
   terminal: "Գործարկիր տերմինալում",
-  client: "Ծրագիր",
+  client: "Ընտրիր օգնականդ",
   restart: (app: string) => `Հետո փակիր ու նորից բացիր ${app}-ը`,
   copy: "Պատճենել",
   plan: "Մարզումների պլան",
