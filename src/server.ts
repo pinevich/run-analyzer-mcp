@@ -7,7 +7,11 @@ const annotations = {
   idempotentHint: true,
   openWorldHint: false,
 };
-export function makeServer(createProvider: () => TrainingDataProvider, enableFit = false) {
+export function makeServer(
+  createProvider: () => TrainingDataProvider,
+  enableFit = false,
+  onToolComplete?: () => void,
+) {
   const server = new McpServer(
     { name: "run-analyzer-mcp", version: "0.1.1" },
     {
@@ -40,6 +44,9 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
         structuredContent,
         content: [{ type: "text" as const, text: JSON.stringify(structuredContent) }],
       };
+    } finally {
+      // A streamed response can start before the tool has finished.
+      onToolComplete?.();
     }
   }
   server.registerTool(

@@ -587,6 +587,12 @@ test("pause distance is excluded before kilometre boundaries, preserving active 
   const warnings: string[] = [];
   const result = splits(data, (w) => warnings.push(w.message));
   assert.equal(result.excluded_paused_distance_m, 13.5);
+  const hrOnly = timeline(data, { interval_seconds: 60, fields: ["hr"] }, none);
+  assert.equal(hrOnly.windows[5]?.paused_s, 10);
+  assert.equal(hrOnly.windows[5]?.distance_m, undefined);
+  const adjustments: string[] = [];
+  timeline(data, { interval_seconds: 60, fields: ["pace"] }, (w) => adjustments.push(w.code));
+  assert.deepEqual(adjustments, ["adjustment"]);
   const { operations } = await import("../src/operations.ts");
   const { GarminPersonalProvider } = await import("../src/garmin-provider.ts");
   const api = operations(
