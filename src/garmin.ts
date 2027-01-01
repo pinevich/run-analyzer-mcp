@@ -5,7 +5,12 @@ const tokenPath = "/personalapitoken-service/personal-api/personal-api-key/token
 const downloadPath = "/download-service/files/activity/";
 
 export type FetchFn = (url: string, options: RequestInit) => Promise<Response>;
-export type TokenCache = { value?: string; renewAt?: number; blockedUntil?: number };
+export type TokenCache = {
+  value?: string;
+  renewAt?: number;
+  blockedUntil?: number;
+  unavailableUntil?: Map<string, number>;
+};
 
 function retryAfter(response: Response) {
   const raw = response.headers.get("Retry-After");
@@ -59,11 +64,29 @@ export function garmin(
   let transientRetry = retry;
   let refresh: Promise<string> | undefined;
   const deadline = Date.now() + 24_000;
+  async function reserveRetry() {
+    const delay = 200 + Math.floor(Math.random() * 201);
+    if (!transientRetry || deadline - Date.now() <= delay + 1000) return false;
+    transientRetry = false;
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    return true;
+  }
   async function request(path: string, method: "GET" | "POST", authorization: string) {
     const remaining = deadline - Date.now();
     if (remaining <= 0) throw new UserError("Garmin timed out. Try again later.", "timeout");
     if (cache.blockedUntil && cache.blockedUntil > Date.now())
       throw limited(Math.ceil((cache.blockedUntil - Date.now()) / 1000));
+    // Share cooldowns by service, never by private query, date or activity ID.
+    const service = path.split(/[/?]/, 2)[1] ?? "";
+    const resume = cache.unavailableUntil?.get(service);
+    if (resume && resume > Date.now()) {
+      const seconds = Math.ceil((resume - Date.now()) / 1000);
+      throw new UserError(
+        `Garmin service unavailable. Retry after ${seconds} seconds.`,
+        "unavailable",
+        seconds,
+      );
+    }
     try {
       const response = await send(origin + path, {
         method,
@@ -82,6 +105,12 @@ export function garmin(
           cache.blockedUntil ?? 0,
           Date.now() + (retryAfter(response) ?? defaultCooldown) * 1000,
         );
+      } else if (response.status >= 500) {
+        const seconds = retryAfter(response);
+        if (seconds) {
+          const cool = (cache.unavailableUntil ??= new Map());
+          cool.set(service, Math.max(cool.get(service) ?? 0, Date.now() + seconds * 1000));
+        }
       }
       if (!response.ok) void response.body?.cancel().catch(() => {});
       return response;
@@ -127,7 +156,18 @@ export function garmin(
     let canRefresh = retry;
     let res: Response;
     for (;;) {
-      res = await request(target, "GET", "Bearer " + token);
+      try {
+        res = await request(target, "GET", "Bearer " + token);
+      } catch (error) {
+        if (
+          error instanceof UserError &&
+          (error.code === "timeout" || error.code === "unavailable") &&
+          error.retryAfter === undefined &&
+          (await reserveRetry())
+        )
+          continue;
+        throw error;
+      }
       if (res.status === 401) {
         if (cache.value === token) delete cache.value;
         if (!canRefresh) break;
@@ -140,15 +180,11 @@ export function garmin(
       }
       // Share one transient retry across pages and parallel recovery reads.
       if (
-        !transientRetry ||
         ![502, 503, 504].includes(res.status) ||
-        res.headers.has("Retry-After")
+        res.headers.has("Retry-After") ||
+        !(await reserveRetry())
       )
         break;
-      transientRetry = false;
-      const delay = 200 + Math.floor(Math.random() * 201);
-      if (deadline - Date.now() <= delay) break;
-      await new Promise((resolve) => setTimeout(resolve, delay));
     }
     if (!res.ok) throw statusError(res);
     if (res.status === 206)

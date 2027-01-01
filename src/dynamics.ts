@@ -40,6 +40,12 @@ export const splitsSchema = z.strictObject({
 });
 export const timelineSchema = z.strictObject({
   interval_seconds: z.int(),
+  next_start_s: z
+    .int()
+    .optional()
+    .describe(
+      "First elapsed second not returned because of the row limit. Continue with start_s and the same interval.",
+    ),
   windows: z.array(
     metrics.extend({
       start_s: z.number(),

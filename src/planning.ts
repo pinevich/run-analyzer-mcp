@@ -220,6 +220,27 @@ export async function load(
     streak = days.has(date) ? streak + 1 : 0;
     longest = Math.max(longest, streak);
   }
+  let baseline = null;
+  if (args.include_recovery) {
+    try {
+      baseline = compareRecovery(
+        await recovery(provider, { start: data.calendar.slice(-28)[0]!, end: args.end }, warn),
+      );
+    } catch (error) {
+      if (
+        !(error instanceof UserError) ||
+        !["timeout", "unavailable", "rate_limited", "not_found", "invalid_data"].includes(
+          error.code,
+        )
+      )
+        throw error;
+      warn({
+        component: "recovery",
+        ...error.details(),
+        message: `Recovery baseline unavailable. ${error.message}`,
+      });
+    }
+  }
   return {
     sessions_with_all_zones,
     hr_zone_seconds: Array.from({ length: 5 }, (_, i) =>
@@ -251,11 +272,7 @@ export async function load(
       };
     }),
     longest_running_streak_days: longest,
-    recovery: args.include_recovery
-      ? compareRecovery(
-          await recovery(provider, { start: data.calendar.slice(-28)[0]!, end: args.end }, warn),
-        )
-      : null,
+    recovery: baseline,
   };
 }
 

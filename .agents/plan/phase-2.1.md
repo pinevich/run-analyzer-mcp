@@ -1,5 +1,13 @@
 # Phase 2.1 — Resilience
 
+## November long-run follow-up
+
+[Results](2027-01-01-long-run.md). The README and contributor instructions now require plain-language docs in the same PR so retry and paging guidance stays current.
+
+- [x] A manual token exchange returned 504 with a two-minute retry delay before any data could be read. Cache valid HTTP 5xx cooldowns per service in the existing account cache so consecutive requests respect the delay without disabling unrelated endpoints. Preserve the shared account HTTP 429 cooldown. Neither cooldown crosses isolates.
+- [x] Extend the single shared transient GET retry to transport failures and timeouts before headers, retaining the deadline, jitter, no-retry verification mode and 401 refresh. Never retry failed token POSTs, invalid data or rate limits automatically. Test recovery after a simulated 120-second delay without live traffic.
+- [x] Preserve verified weekly load with a warning and null baseline if optional recovery fails. Authorization failures and incomplete activity pages remain fatal. Return the first 360 windows for long open-ended timelines, with `partial` and an explicit continuation offset. Never silently change resolution or download more files.
+
 The private pilot encountered a Garmin 504. Keep all five tools and their data shapes, add explicit failure information and avoid extra upstream work during outages.
 
 - [x] Share one transient GET retry across pages and recovery sources. Use jitter, a 24-second upstream deadline and a 12-second request timeout. Preserve one token refresh on 401. Never automatically retry 429, 403 or token POST failures. Honor 429 cooldown on the warm cache. Disable retries in the manual smoke check.

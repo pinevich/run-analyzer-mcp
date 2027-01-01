@@ -282,7 +282,21 @@ export function operations(createProvider: () => TrainingDataProvider, enableFit
               "end_s: Must exceed start_s by at most 360 × interval_seconds.",
               "invalid_argument",
             );
-          return timeline(await run(p, id), query, warn);
+          const recording = await run(p, id);
+          const maxEnd = start + 360 * query.interval_seconds;
+          if (query.end_s === undefined && recording.points.at(-1)!.t > maxEnd) {
+            warn({
+              component: "activity",
+              code: "page_limit",
+              message: `First 360 windows returned. Continue with start_s=${maxEnd} and the same interval_seconds.`,
+              retry_after_seconds: null,
+            });
+            return {
+              ...timeline(recording, { ...query, end_s: maxEnd }, warn),
+              next_start_s: maxEnd,
+            };
+          }
+          return timeline(recording, query, warn);
         }),
     ),
   };

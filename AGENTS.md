@@ -1,5 +1,7 @@
 # Pace project instructions
 
+Always update the relevant docs in the same PR. Keep them short and use plain language. Check examples against the current behavior.
+
 Read `.agents/plan/README.md` and the relevant `.agents/plan/phase-*.md` files before starting work. Whenever you adjust scope, design, assumptions, implementation steps or verification criteria, update the affected phase files in the same change. Record what changed and why. Keep checklists and the index status current.
 
 Run `npm run check` from the repository root with Node 24 for code changes. Keep fixtures synthetic. Live credentials, deployment, paid services and account linking require separate authorization.
@@ -11,7 +13,7 @@ When fixing a recurring bug, add a synthetic regression test and a one-line prev
 - Treat HTTP 204 as empty. Reject HTTP 206, JSON `null` and malformed lists.
 - Stop on stalled or failed pagination. Never report incomplete training totals.
 - Join recovery data by Garmin local date. Keep missing readings `null` and count measured zeroes.
-- Share one transient GET retry per tool call. Keep the single 401 refresh separate and respect `Retry-After`.
+- Share one transient GET retry per tool call. Keep the single 401 refresh separate, never replay failed token POSTs and honor service-specific `Retry-After` across calls.
 - Calculate split mean and peak heart rate from the same active intervals.
 - Exclude distance gained wholly during confirmed timer pauses before placing kilometre boundaries; reject missing or reset distances.
 - Keep activity date limits separate from page sizes and never echo submitted values in validation errors.

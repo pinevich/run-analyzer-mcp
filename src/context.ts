@@ -126,7 +126,11 @@ export async function dailyRecovery(
 ) {
   const failed = new Set<Component>();
   const days = await recovery(provider, range, (warning) => {
-    if (warning.component !== "activity" && warning.code !== "missing_reading")
+    if (
+      warning.component !== "activity" &&
+      warning.component !== "recovery" &&
+      warning.code !== "missing_reading"
+    )
       failed.add(warning.component);
     warn(warning);
   });
