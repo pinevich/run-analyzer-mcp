@@ -1,5 +1,7 @@
 # Distribution 2.3–2.6
 
+- [x] [0.2.3](https://github.com/pinevich/run-analyzer-mcp/releases/tag/v0.2.3) published from `caac046`. Verified the new Pages homepage in npm latest and version 0.2.3 in the MCP Registry. Update Linux onboarding to test this release.
+
 - [x] Include `homepage` in automatic release detection. Verify a homepage-only edit produces a patch and preserves the URL when stamping the version.
 
 The owner requested one npm package in four sequential changes. This track keeps the existing analytics phase numbers intact. Use Node 24, synthetic fixtures and isolated client and deployment tests. No live access, deployment or account linking.

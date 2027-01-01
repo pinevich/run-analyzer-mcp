@@ -21,7 +21,7 @@ Decision: 1 January 2027. Each phase is a separately authorized step.
 | [2.12 — Efficiency and intervals](phase-2.12.md) | Native session and lap totals; signed efficiency change |
 | [2.13 — Thresholds and recovery](phase-2.13.md) | Invalid dates isolated across recovery, trends and load |
 | [2.14 — Feedback validation](phase-2.14.md) | Private FIT enabled; all four analyses passed local live validation |
-| [Distribution 2.3–2.6](phase-distribution.md) | [0.2.2 published](https://www.npmjs.com/package/run-analyzer-mcp/v/0.2.2) from `78fec6e`. [Release guide](../../RELEASING.md) |
+| [Distribution 2.3–2.6](phase-distribution.md) | [0.2.3 published](https://www.npmjs.com/package/run-analyzer-mcp/v/0.2.3) from `caac046`. [Release guide](../../RELEASING.md) |
 | [Public onboarding and distribution](phase-public.md) | [GitHub Releases](https://github.com/pinevich/run-analyzer-mcp/releases) holds version history. Onboarding passed, feedback forms open. [Website](../../site/README.md) includes guided setup and a privacy FAQ in three languages. Armenian native review pending. npm trust and MCP listing verified. |
 | [3 — Shared plugin and D1](phase-3.md) | Pending program approval and authorization |
 
