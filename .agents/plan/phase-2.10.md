@@ -1,5 +1,7 @@
 # 2.10 — Offline FIT readiness
 
+[Timeline response sizes](2027-01-01-timeline-fields.md)
+
 - [x] Measure the same 30 minutes through workerd at 30 seconds, the new minute default and selected pace/HR. Require minute windows below 55% and selected windows below 30% of the original response bytes.
 
 [Plan index](README.md) · [Splits and timeline](phase-2.2.md) · [Running dynamics](phase-2.6.md)

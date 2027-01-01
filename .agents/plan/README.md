@@ -31,6 +31,8 @@ The plan is split by phase so verification and decisions stay with the work they
 
 ## Experiment results
 
+- [Timeline response sizes](2027-01-01-timeline-fields.md): 76% fewer response bytes for minute pace and HR windows.
+
 - [2027-01-01 — Native FIT metrics](2027-01-01-native-fit.md): independent lap and split tests, signed efficiency and response sizes.
 
 - [2027-01-01 — FIT timeout responses](2027-01-01-fit-timeouts.md): checked raw HTTP replies and MCP client results for splits and dynamics.
