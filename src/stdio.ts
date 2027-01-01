@@ -5,19 +5,28 @@ import { garmin } from "./garmin.ts";
 import { makeServer } from "./server.ts";
 import { GarminPersonalProvider } from "./garmin-provider.ts";
 import { UserError } from "./provider.ts";
+import { connect } from "./cli/connect.ts";
 
 const usage = `pace-garmin-mcp [--fit]   Start the stdio server
 pace-garmin-mcp setup [--replace]   Store a key in your OS credential manager
 pace-garmin-mcp verify   With confirmation, read one activity
 pace-garmin-mcp logout   Remove the stored key
+pace-garmin-mcp connect codex|opencode [--fit] [--dry-run]   Register Pace for your user
 Offline demo from a source checkout: npm run demo`;
 
-export function terminal() {
+function terminal() {
   if (!process.stdin.isTTY || !process.stdout.isTTY)
     throw new CliError("Run this command in an interactive terminal.");
 }
 
+async function approve(message: string) {
+  terminal();
+  const { default: confirm } = await import("@inquirer/confirm");
+  return confirm({ message, default: false });
+}
+
 async function main(args: string[]) {
+  if (args[0] === "connect") return connect(args.slice(1), import.meta.filename, approve);
   const command = args.join(" ");
   if (!args.length || command === "--fit") {
     const key = await localKey();
@@ -43,27 +52,14 @@ async function main(args: string[]) {
     );
   }
   if (command === "logout" || command === "verify") {
-    terminal();
-    const { default: confirm } = await import("@inquirer/confirm");
     if (command === "logout") {
-      if (
-        await confirm({
-          message: "Remove Pace's key from the OS credential store?",
-          default: false,
-        })
-      ) {
+      if (await approve("Remove Pace's key from the OS credential store?")) {
         (await keyring()).deletePassword();
         console.log("Environment variables and legacy key files are unchanged.");
       }
       return;
     }
-    if (
-      !(await confirm({
-        message: "Contact Garmin and request your latest activity?",
-        default: false,
-      }))
-    )
-      return;
+    if (!(await approve("Contact Garmin and request your latest activity?"))) return;
     const provider = new GarminPersonalProvider(garmin(await localKey(), fetch, {}, false));
     const page = await provider.listActivities({ limit: 1, offset: 0 });
     return console.log(
@@ -78,7 +74,11 @@ try {
   console.error(
     error instanceof CliError || error instanceof UserError
       ? error.message
-      : "Command cancelled or failed. Check your terminal and OS credential store.",
+      : error instanceof TypeError &&
+          "code" in error &&
+          String(error.code).startsWith("ERR_PARSE_ARGS")
+        ? usage
+        : "Command cancelled or failed. Check your terminal and OS credential store.",
   );
   process.exitCode = 1;
 }
