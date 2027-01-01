@@ -1,6 +1,6 @@
 # Pace — Running Analytics
 
-Local prototype. See the [three-step plan and design decisions](PLAN.md). Only the synthetic flows below have been verified for this revision. Live setup and deployment are separate pilot activities.
+Local prototype. See the [phase plans](../.agents/plan/README.md) and [local validation checklist](../.agents/plan/phase-1.5.md). Only synthetic flows have been verified for this revision. Live setup and deployment require separate approval.
 
 Ask your MCP client about runs, training volume, sleep and recovery using the [Garmin Connect Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/). Start on your laptop. Deploy the same five read-only tools to a private Cloudflare Worker if you want access while the laptop is off.
 
@@ -90,7 +90,7 @@ npm run demo
 node pace-bench.mjs
 ```
 
-`npm test` runs Node tests, including real stdio and HTTP MCP clients with synthetic Garmin responses. `npm run check` also checks types, builds the Worker in dry-run mode and exercises the bundle locally in workerd with mocked external services. No live keys are needed. `npm run format` formats TypeScript. See [Garmin's endpoint reference](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/) and the [official Python client](https://github.com/garmin/connect-personal-api-python) for API details.
+`npm run lint` runs ESLint with zero warnings allowed. `npm test` runs Node tests, including real stdio and HTTP MCP clients with synthetic Garmin responses. `npm run check` runs lint, type checking and tests, builds the Worker in dry-run mode and exercises the bundle locally in workerd with mocked external services. No live keys are needed. `npm run format` formats TypeScript. See [Garmin's endpoint reference](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/) and the [official Python client](https://github.com/garmin/connect-personal-api-python) for API details.
 
 ### Provider contract
 

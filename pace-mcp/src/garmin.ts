@@ -53,7 +53,7 @@ export function garmin(apiKey: string, send: FetchFn = fetch, cache: TokenCache 
         throw new UserError("Cannot read Garmin credentials. Try again later.");
       })
     ).trim();
-    if (!/^[A-Za-z0-9._~+\/-]+=*$/.test(token))
+    if (!/^[A-Za-z0-9._~+/-]+=*$/.test(token))
       throw new UserError("Unexpected token response from Garmin.");
     cache.value = token;
     cache.renewAt = Date.now() + 23 * 3600_000;
