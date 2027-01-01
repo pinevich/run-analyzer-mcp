@@ -314,6 +314,69 @@ test("split peaks use the same active intervals as weighted HR across boundaries
   );
 });
 
+test("pause distance is excluded before kilometre boundaries, preserving active time and power", () => {
+  const points = Array.from({ length: 34 }, (_, i) => point(i * 10, i * 30));
+  points.push(point(335, 1002.25, 210), point(340, 1003.5, 210), point(350, 1033.5, 150));
+  const data = decodeRun(
+    encodeRun({
+      points: points.map((p) => ({ ...p, mechanics: { power_w: p.hr === 210 ? 500 : 200 } })),
+      timers: [
+        { t: 0, running: true },
+        { t: 330, running: false },
+        { t: 340, running: true },
+        { t: 350, running: false },
+      ],
+    }),
+  );
+  const warnings: string[] = [];
+  const result = splits(data, (w) => warnings.push(w.message));
+  assert.equal(result.excluded_paused_distance_m, 13.5);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0]!, /pause/);
+  assert.deepEqual(
+    result.splits.map((s) => [s.distance_m, s.timer_s, s.avg_power_w, s.max_hr_bpm]),
+    [
+      [1000, 333.33, 200, 150],
+      [20, 6.67, 200, 150],
+    ],
+  );
+  assert.equal(data.points.at(-1)?.distance, 1033.5);
+  assert.equal(
+    timeline(data, { interval_seconds: 10 }, () => {}).windows.reduce(
+      (n, w) => n + w.distance_m!,
+      0,
+    ),
+    1020,
+  );
+});
+
+test("multiple pauses leave no phantom split; unresolved stops and fully paused distance fail closed", () => {
+  const timers = [
+    { t: 0, running: true },
+    { t: 10, running: false },
+    { t: 20, running: true },
+    { t: 30, running: false },
+    { t: 40, running: true },
+  ];
+  const points = [0, 500, 500.13, 1000.13, 1000.33].map((m, i) => point(i * 10, m));
+  const result = splits({ points, timers }, () => {});
+  assert.equal(result.excluded_paused_distance_m, 0.33);
+  assert.equal(result.splits.length, 1);
+  assert.equal(result.splits[0]?.distance_m, 1000);
+  assert.throws(
+    () => splits({ points, timers: timers.slice(0, -1) }, none),
+    /without a recorded restart/,
+  );
+  assert.throws(
+    () =>
+      splits(
+        { points: [point(0, 0), point(10, 0), point(20, 2)], timers: timers.slice(0, 3) },
+        none,
+      ),
+    /No active distance/,
+  );
+});
+
 test("gaps and missing sensors stay unavailable; missing distance or resets prevent splits", () => {
   const warnings: string[] = [];
   const gap: Run = {

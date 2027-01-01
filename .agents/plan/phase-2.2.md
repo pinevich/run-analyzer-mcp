@@ -1,5 +1,7 @@
 # Phase 2.2 — Activity splits and timeline
 
+Update: the owner enabled the [private FIT pilot](phase-2.14.md) after the original evaluation below. The [pause-distance fix](phase-2.11.md) supersedes rejection of distance increases wholly within a confirmed pause. Installation defaults remain unchanged.
+
 Implemented and verified locally with synthetic data. [Plan index](README.md) · [FIT feasibility and sources](phase-2.1.md) · [Measurements](../../__test__/eval/FIT-EVAL.md)
 
 Summary data cannot show how pace and heart rate change within a run. Two optional read-only tools preserve the existing five. The owner authorized implementation, testing and Git push. The demo and season servers expose seven tools. Real stdio requires `--fit`; the Worker requires `ENABLE_FIT=true`. Neither was enabled against real data.
