@@ -100,6 +100,9 @@ For local use, add `--fit` after `src/stdio.ts` as a separate argument, then res
 
 - **“Show each kilometre of my latest run.”** `get_activity_splits` uses distance, ignores watch laps and includes the final partial kilometre.
 - **“Show pace and heart rate every 20 seconds for the first two minutes.”** `get_activity_timeline` accepts intervals of 10–60 seconds, up to 360 rows.
+- **“How did my form and heart rate change?”** `get_running_dynamics` compares elapsed halves, with separate coverage for optional mechanics, and lists up to 360 device-labeled laps. An active lap alone does not establish workout intent.
+
+`speed_cv_pct` is the population standard deviation of speed divided by its mean, as a percentage across complete active windows (60 seconds or longer to stay within 360). `efficiency_loss_pct` measures the percentage decline in metres per heartbeat from first to second half. It requires ≥30 minutes, timer evidence, no pauses, continuous distance, HR and elevation, ≤20 m combined ascent/descent per km in each half, speed variation ≤5%, and no labeled interval, rest or recovery. These filters cannot establish the cause of drift.
 
 Each call downloads the full activity archive, which can contain GPS data. Pace processes it in memory and returns only derived metrics. Pace excludes pauses from split times when timer events are available. Gaps over 30 active seconds are excluded from sensor averages.
 

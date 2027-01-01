@@ -26,7 +26,7 @@ test("MCP over real stdio discovers and exercises all tools in demo mode", async
       }),
     );
     const { tools } = await client.listTools();
-    assert.equal(tools.length, 10);
+    assert.equal(tools.length, 11);
     const range = { start: "2026-11-02", end: "2026-11-08" };
     for (const t of tools) {
       assert.equal(t.annotations?.readOnlyHint, true);
@@ -34,7 +34,10 @@ test("MCP over real stdio discovers and exercises all tools in demo mode", async
       assert.ok(t.title && t.outputSchema);
       const result = await client.callTool({
         name: t.name,
-        arguments: t.name.startsWith("get_activity_") ? { id: "103" } : range,
+        arguments:
+          t.name.startsWith("get_activity_") || t.name === "get_running_dynamics"
+            ? { id: "103" }
+            : range,
       });
       assert.ok(!result.isError, JSON.stringify(result.content));
       assert.match(JSON.stringify(result.structuredContent), /synthetic demo/);

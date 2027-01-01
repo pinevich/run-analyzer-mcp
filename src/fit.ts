@@ -1,13 +1,44 @@
 import { UserError } from "./provider.ts";
 
+export const mechanicsFields = {
+  power_w: [7, 1],
+  vertical_oscillation_mm: [39, 10],
+  ground_contact_ms: [41, 10],
+  vertical_ratio_pct: [83, 100],
+  ground_contact_balance_pct: [84, 100],
+  step_length_mm: [85, 10],
+} as const;
+export type Mechanics = Partial<Record<keyof typeof mechanicsFields, number>>;
+export const lapLabels = [
+  "active",
+  "rest",
+  "warmup",
+  "cooldown",
+  "recovery",
+  "interval",
+  "other",
+] as const;
+type Lap = {
+  lap: number;
+  label: (typeof lapLabels)[number];
+  timer_s: number | null;
+  distance_m: number | null;
+  avg_hr_bpm: number | null;
+};
 export type Point = {
+  mechanics?: Mechanics;
   t: number;
   distance: number | null;
   hr: number | null;
   cadence: number | null;
   altitude: number | null;
 };
-export type Run = { points: Point[]; timers: { t: number; running: boolean }[] };
+export type Run = {
+  points: Point[];
+  timers: { t: number; running: boolean }[];
+  labeledLaps?: Lap[];
+  lapCount?: number;
+};
 
 const crcTable = Uint16Array.from({ length: 256 }, (_, i) => {
   for (let bit = 0; bit < 8; bit++) i = (i >>> 1) ^ (i & 1 ? 0xa001 : 0);
@@ -27,7 +58,16 @@ type Definition = { global: number; little: boolean; size: number; offsets: Map<
 const fields: Record<number, Record<number, number>> = {
   0: { 0: 0 }, // file_id: type
   18: { 5: 0, 2: 134 }, // session: sport, start
-  20: { 2: 132, 3: 2, 4: 2, 5: 134, 53: 2, 78: 134 }, // record
+  19: { 8: 134, 9: 134, 15: 2, 23: 0 },
+  20: {
+    2: 132,
+    3: 2,
+    4: 2,
+    5: 134,
+    53: 2,
+    78: 134,
+    ...Object.fromEntries(Object.values(mechanicsFields).map(([id]) => [id, 132])),
+  }, // record
   21: { 0: 0, 1: 0 }, // event
 };
 
@@ -44,6 +84,9 @@ export function decodeRun(bytes: Uint8Array): Run {
   if (header === 14 && view.getUint16(12, true) !== 0) valid(fitCrc(bytes.subarray(0, 14)) === 0);
   let pos: number = header;
   const definitions = new Map<number, Definition>();
+  const labeledLaps: Lap[] = [];
+  let lapCount = 0;
+  const keys = Object.keys(mechanicsFields) as (keyof Mechanics)[];
   let lastTime: number | undefined, start: number | undefined;
   let sessions = 0,
     files = 0,
@@ -125,12 +168,34 @@ export function decodeRun(bytes: Uint8Array): Run {
       valid(t !== null && type !== null && [0, 1, 4, 8, 9].includes(type) && timers.length < 4096);
       timers.push({ t, running: type === 0 });
     }
+    if (global === 19) {
+      lapCount++;
+      const label = lapLabels[read(23) ?? -1];
+      if (label && labeledLaps.length < 360) {
+        const timer = read(8),
+          distance = read(9);
+        labeledLaps.push({
+          lap: lapCount,
+          label,
+          timer_s: timer === null ? null : timer / 1000,
+          distance_m: distance === null ? null : distance / 100,
+          avg_hr_bpm: read(15) || null,
+        });
+      }
+    }
     if (global !== 20) continue;
     valid(t !== null && points.length < 30000 && (!points.length || points.at(-1)!.t < t));
     const distance = read(5),
       altitude = read(78) ?? read(2),
       cadence = read(4);
+    let mechanics: Mechanics | undefined;
+    for (const key of keys) {
+      const [id, scale] = mechanicsFields[key],
+        value = read(id);
+      if (value !== null) (mechanics ??= {})[key] = value / scale;
+    }
     points.push({
+      ...(mechanics && { mechanics }),
       t,
       distance: distance === null ? null : distance / 100,
       hr: read(3) || null,
@@ -147,5 +212,5 @@ export function decodeRun(bytes: Uint8Array): Run {
   for (const point of points) point.t -= origin;
   for (const timer of timers) timer.t -= origin;
   if (first.t > 0) points.unshift({ t: 0, distance: 0, hr: null, cadence: null, altitude: null });
-  return { points, timers };
+  return { points, timers, ...(labeledLaps.length && { labeledLaps, lapCount }) };
 }

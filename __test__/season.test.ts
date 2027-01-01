@@ -55,7 +55,7 @@ test("season: replay the synthetic answer key over MCP stdio", async (t) => {
     }),
   );
   const { tools } = await client.listTools();
-  assert.equal(tools.length, 10);
+  assert.equal(tools.length, 11);
   async function call(name: string, args: Record<string, unknown>) {
     const result = await client.callTool({ name, arguments: args });
     assert.ok(!result.isError, JSON.stringify(result.content));

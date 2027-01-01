@@ -16,7 +16,31 @@ export function encodeRun(run: Run, sport = 1) {
   define(0, 0, [0, 1, 0, 3, 4, 140]);
   bytes.push(0, 4);
   u32(987654321);
-  define(1, 20, [253, 4, 134, 5, 4, 134, 3, 1, 2, 4, 1, 2, 2, 2, 132, 0, 4, 133, 53, 1, 2]);
+  const mechanics = run.points.some((p) => p.mechanics);
+  define(1, 20, [
+    253,
+    4,
+    134,
+    5,
+    4,
+    134,
+    3,
+    1,
+    2,
+    4,
+    1,
+    2,
+    2,
+    2,
+    132,
+    0,
+    4,
+    133,
+    53,
+    1,
+    2,
+    ...(mechanics ? [7, 2, 132, 39, 2, 132, 41, 2, 132, 83, 2, 132, 84, 2, 132, 85, 2, 132] : []),
+  ]);
   define(2, 21, [253, 4, 134, 0, 1, 0, 1, 1, 0]);
   define(3, 19, [9, 4, 134]);
   let lap = 0;
@@ -28,9 +52,38 @@ export function encodeRun(run: Run, sport = 1) {
     u16(p.altitude === null ? 65535 : Math.round((p.altitude + 500) * 5));
     u32(123456789);
     bytes.push(p.cadence === null ? 255 : Math.round((p.cadence % 2) * 64));
-    if (p.distance !== null && p.distance >= (lap === 0 ? 500 : 2109.34) && lap < 2) {
+    if (mechanics) {
+      const m = p.mechanics;
+      for (const [value, scale] of [
+        [m?.power_w, 1],
+        [m?.vertical_oscillation_mm, 10],
+        [m?.ground_contact_ms, 10],
+        [m?.vertical_ratio_pct, 100],
+        [m?.ground_contact_balance_pct, 100],
+        [m?.step_length_mm, 10],
+      ] as const)
+        u16(value === undefined ? 65535 : Math.round(value * scale));
+    }
+    if (
+      !run.labeledLaps &&
+      p.distance !== null &&
+      p.distance >= (lap === 0 ? 500 : 2109.34) &&
+      lap < 2
+    ) {
       bytes.push(3);
       u32(lap++ === 0 ? 50000 : 160934);
+    }
+  }
+  if (run.labeledLaps) {
+    define(3, 19, [8, 4, 134, 9, 4, 134, 15, 1, 2, 23, 1, 0]);
+    for (const l of run.labeledLaps) {
+      bytes.push(3);
+      u32(l.timer_s === null ? 0xffffffff : l.timer_s * 1000);
+      u32(l.distance_m === null ? 0xffffffff : l.distance_m * 100);
+      bytes.push(
+        l.avg_hr_bpm ?? 255,
+        ["active", "rest", "warmup", "cooldown", "recovery", "interval", "other"].indexOf(l.label),
+      );
     }
   }
   for (const e of run.timers) {
