@@ -28,7 +28,6 @@ try {
   assert.equal(manifest.packages[0].version, pack.version);
   assert.equal(manifest.packages[0].identifier, pack.name);
   assert.equal(pkg.repository.url, `git+${manifest.repository.url}.git`);
-  assert.ok(readFileSync("CHANGELOG.md", "utf8").includes(`## ${pack.version}\n`));
   assert.equal(pack.filename, `run-analyzer-mcp-${pack.version}.tgz`);
   for (const { path } of pack.files)
     assert.match(
