@@ -1,6 +1,14 @@
 name: Publish Run Analyzer
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - package.json
+      - tsconfig.json
+      - tsconfig.build.json
+      - wrangler.jsonc
   workflow_dispatch:
     inputs:
       version:
@@ -13,32 +21,36 @@ permissions:
   contents: read
 
 env:
-  VERSION: ${{ inputs.version }}
   WRANGLER_SEND_METRICS: "false"
 
 jobs:
   check:
+    outputs:
+      version: ${{ steps.prepare.outputs.version }}
     if: github.ref == 'refs/heads/main' && github.repository == 'tUnknownLegend/run-analyzer-mcp'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version-file: .nvmrc
-      - name: Check version and extract release notes
-        run: |
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          test "$VERSION" = "$(node -p 'require("./package.json").version')"
-          mkdir bundle
-          awk -v h="## $VERSION" '/^## /{show=($0==h);next} show' CHANGELOG.md > bundle/notes.md
-          grep -q '[[:alnum:]]' bundle/notes.md
+      - id: prepare
+        env:
+          BEFORE: ${{ github.event.before }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: node .github/prepare-release.mjs
       - run: npm ci
+        if: steps.prepare.outputs.version
       - run: npm run release:check
-      - run: mv "run-analyzer-mcp-$VERSION.tgz" bundle/
+        if: steps.prepare.outputs.version
+      - run: mv "run-analyzer-mcp-${{ steps.prepare.outputs.version }}.tgz" bundle/
+        if: steps.prepare.outputs.version
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: steps.prepare.outputs.version
         with:
           name: checked-package
           path: bundle/
@@ -46,6 +58,9 @@ jobs:
 
   npm:
     needs: check
+    if: needs.check.outputs.version != ''
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
     runs-on: ubuntu-latest
     environment: npm-release
     timeout-minutes: 25
@@ -64,7 +79,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           npm install --global npm@12.2.3 --ignore-scripts
-          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            # A later docs merge must not cancel an already checked package.
+            gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...main" --jq .status | grep -Ex 'identical|ahead'
+          else
+            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          fi
           archive="run-analyzer-mcp-$VERSION.tgz"
           url="https://registry.npmjs.org/run-analyzer-mcp/$VERSION"
           status=$(curl -sS -o /dev/null -w '%{http_code}' "$url")
@@ -86,7 +106,9 @@ jobs:
           exit 1
 
   github:
-    needs: npm
+    needs: [check, npm]
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -113,9 +135,9 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          persist-credentials: false
+          name: checked-package
       - name: Publish the matching stdio server via GitHub OIDC
         run: |
           curl -fsSL https://github.com/modelcontextprotocol/registry/releases/download/v1.8.68/mcp-publisher_linux_amd64.tar.gz -o publisher.tgz
