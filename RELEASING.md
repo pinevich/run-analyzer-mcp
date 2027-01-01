@@ -34,4 +34,6 @@ npm publish ./run-analyzer-mcp-0.1.0.tgz --ignore-scripts --access public --regi
 npm view run-analyzer-mcp@0.1.0 dist.integrity --registry=https://registry.npmjs.org/
 ```
 
-Compare the registry integrity with the checked archive. Record the version and commit. If a release is broken, deprecate it and ship a corrected version.
+The registry may show `0.0.0-stage` during processing. Check `npm stage list run-analyzer-mcp` with npm 11.15+ for pending approvals. If the queue is empty, allow time for [npm scanning](https://github.blog/changelog/2026-07-28-npm-publish-time-malware-scanning-and-dual-use-metadata/). Avoid resubmitting or bumping the version while processing.
+
+Compare registry integrity with the checked archive and verify `npm view run-analyzer-mcp dist-tags.latest`. Record the version and commit in `.agents/plan/phase-distribution.md`. If a release is broken, deprecate it and ship a corrected version.
