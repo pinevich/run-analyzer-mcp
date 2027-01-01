@@ -1,6 +1,5 @@
 ---
 import { Site } from "./Site";
-import Demo from "./Demo.astro";
 import Language from "./Language";
 import { messages, type Locale as Props } from "./messages";
 const { lang } = Astro.props;
@@ -59,33 +58,33 @@ const { title, intro, copied, manual } = messages(lang);
           <a href={base}>EN</a> · <a href={`${base}ru/`}>RU</a> · <a href={`${base}hy/`}>HY</a>
         </noscript>
       </div>
-      <Demo lang={lang} />
     </Site>
   </body>
 </html>
 <script>
   const { copied, manual } = document.body.dataset;
   const status = document.querySelector("output")!;
-  for (const pre of document.querySelectorAll("pre")) {
-    const button = pre.querySelector("button")!;
-    const code = pre.querySelector("code")!;
-    button.parentElement!.classList.add("ready");
-    button.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(code.textContent ?? "");
-        status.textContent = copied!;
-      } catch {
-        const range = document.createRange();
-        range.selectNodeContents(code);
-        window.getSelection()?.removeAllRanges();
-        window.getSelection()?.addRange(range);
-        status.textContent = manual!;
-      }
-      setTimeout(() => {
-        status.textContent = "";
-      }, 2300);
-    };
-  }
+  const control = document.querySelector<HTMLElement>("[data-prompt]")!;
+  const button = control.querySelector("button")!;
+  const preview = document.querySelector<HTMLDetailsElement>("#agent-prompt")!;
+  const source = preview.querySelector("p")!;
+  control.classList.add("ready");
+  button.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(source.textContent ?? "");
+      status.textContent = copied!;
+    } catch {
+      preview.open = true;
+      const range = document.createRange();
+      range.selectNodeContents(source);
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+      status.textContent = manual!;
+    }
+    setTimeout(() => {
+      status.textContent = "";
+    }, 2300);
+  };
 </script>
 <style>
   html {
@@ -130,7 +129,6 @@ const { title, intro, copied, manual } = messages(lang);
     letter-spacing: -0.035em;
     font-size: clamp(3rem, 6.8vw, 6rem);
   }
-  body :global(.feature-icon),
   body :global(em) {
     color: var(--track);
   }
@@ -143,15 +141,11 @@ const { title, intro, copied, manual } = messages(lang);
   body :global(.copy:not(.ready)) {
     visibility: hidden;
   }
-  body :global(pre) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--spacing-2);
-    padding: var(--spacing-3);
-    background: var(--color-background-muted);
-    border-radius: var(--radius-element);
-    white-space: pre-wrap;
+  body :global(#agent-prompt p) {
+    padding-block: var(--spacing-3);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    line-height: 1.55;
   }
   body :global(code) {
     font:
@@ -165,35 +159,18 @@ const { title, intro, copied, manual } = messages(lang);
     cursor: pointer;
     font-weight: 600;
   }
-  body :global(#features details) {
-    border-bottom: 1px solid var(--color-border-emphasized);
-  }
-  body :global(#features summary) {
-    list-style: none;
-    padding-bottom: var(--spacing-4);
-  }
-  body :global(#features summary::-webkit-details-marker) {
-    display: none;
-  }
   body :global(#features img) {
-    display: block;
-    margin: 0 auto var(--spacing-4);
-    max-width: 100%;
+    width: clamp(6rem, 15vw, 13rem);
     height: auto;
   }
-  body :global(#features p) {
-    padding-bottom: var(--spacing-5);
-  }
-  body :global(#features details[open] .feature-icon) {
-    transform: rotate(180deg);
-  }
   @media (prefers-reduced-motion: no-preference) {
-    body :global(#features img),
-    body :global(.feature-icon) {
-      transition: transform 0.2s ease-out;
+    body :global(#features img) {
+      animation: settle 0.45s ease-out;
     }
-    body :global(#features summary:is(:hover, :focus-visible) img) {
-      transform: translateY(-4px) rotate(-3deg);
+    @keyframes settle {
+      from {
+        transform: translateY(6px) rotate(-5deg);
+      }
     }
   }
   body :global(output:not(:empty)) {

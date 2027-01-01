@@ -1,5 +1,7 @@
 # Public onboarding and distribution
 
+- [x] Simplify the website and README so runners can find setup quickly. Remove the demo, questions and sample labels from every language and the social preview. Keep three illustrated capabilities, the setup prompt and manual instructions. Move calculation details to [Running metrics](../../METRICS.md). Check all three routes, clipboard fallback and mobile navigation.
+
 The owner requested a clean install, public repository improvements, automated releases, directory listings and feedback collection. No user credentials, production reads or paid services.
 
 - [x] [Clean Ubuntu onboarding](https://github.com/tUnknownLegend/run-analyzer-mcp/actions/runs/53169001518/job/164646560118) passed with npm 0.1.0, interactive setup and verification, Secret Service, Codex, a synthetic 10 km result through the registered command and logout. No live Garmin requests.
@@ -21,3 +23,4 @@ The owner requested a clean install, public repository improvements, automated r
   The old demo shifted following content by up to 82px. Shared grid rows reserve space for each translation. Mixed Armenian and Latin text sometimes gained a line after Figtree loaded; use system fonts for Armenian.
   Chrome, one load per language and width: highest observed load CLS was 0.0148 on the previous site and 0.00016 on the local production build. Switching charts moved the next section 0px in all nine cases. These are lab observations, not visitor metrics.
 - [x] Add three illustrated questions with fictional answers and keep optional setup and privacy details expandable. The public demo never asks for a key. Stop carrying section fragments between languages: switching from `#privacy` previously reopened the page 2,838px down on mobile. Check that explicit language changes land at the top, while ordinary section links still work.
+- [x] Add a copyable Codex/OpenCode setup prompt in each language. Preview registration with `--dry-run`, require approval, and leave key entry and optional verification to the user. Check that the clipboard matches the preview and blocked clipboard access selects it.
