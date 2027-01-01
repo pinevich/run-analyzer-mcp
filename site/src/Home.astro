@@ -66,17 +66,22 @@ const { title, intro, copied, manual } = messages(lang);
 <script>
   const { copied, manual } = document.body.dataset;
   const status = document.querySelector("output")!;
-  for (const pre of document.querySelectorAll("pre")) {
-    const button = pre.querySelector("button")!;
-    const code = pre.querySelector("code")!;
-    button.parentElement!.classList.add("ready");
+  for (const control of document.querySelectorAll<HTMLElement>(".copy")) {
+    const button = control.querySelector("button")!;
+    const preview = document.querySelector<HTMLDetailsElement>("#agent-prompt")!;
+    const prompt = control.hasAttribute("data-prompt");
+    const source = prompt
+      ? preview.querySelector("p")!
+      : control.parentElement!.querySelector("code")!;
+    control.classList.add("ready");
     button.onclick = async () => {
       try {
-        await navigator.clipboard.writeText(code.textContent ?? "");
+        await navigator.clipboard.writeText(source.textContent ?? "");
         status.textContent = copied!;
       } catch {
+        if (prompt) preview.open = true;
         const range = document.createRange();
-        range.selectNodeContents(code);
+        range.selectNodeContents(source);
         window.getSelection()?.removeAllRanges();
         window.getSelection()?.addRange(range);
         status.textContent = manual!;
@@ -142,6 +147,12 @@ const { title, intro, copied, manual } = messages(lang);
   }
   body :global(.copy:not(.ready)) {
     visibility: hidden;
+  }
+  body :global(#agent-prompt p) {
+    padding-block: var(--spacing-3);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    line-height: 1.55;
   }
   body :global(pre) {
     display: grid;

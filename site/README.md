@@ -17,6 +17,8 @@ Check every language at 320px and on desktop. Confirm full names in the selector
 
 The 10K example uses 12 weeks of synthetic mileage. The chat assistant suggests a week of running. Run Analyzer reads the history and cannot write workouts to Garmin. Check that switching charts keeps the next section in place and that reduced motion disables chart animation.
 
+In **Get started**, the copied agent prompt must match its preview. If clipboard access fails, open and select the text. Keep key entry and optional live verification in the user's own terminal.
+
 The homepage uses the saved choice, then the browser’s primary language (Russian or Armenian), otherwise English. `/ru/`, `/hy/` and `?lang=en` open a specific language. If local storage is blocked, switching works for the current URL.
 
 In GitHub Pages, select **GitHub Actions**. The [workflow](../.github/workflows/pages.yml) builds PRs and publishes only `site/dist` from `main` on site changes or manual dispatch. No Garmin credentials or Worker are required. Change `site` and `base` in `astro.config.mjs` if the repository moves.

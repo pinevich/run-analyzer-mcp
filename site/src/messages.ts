@@ -8,6 +8,16 @@ const en = {
   verify: "Verify access",
   choose: "Connect your installed CLI",
   setup: "Get started",
+  agentHint:
+    "Paste this prompt into Codex or OpenCode. Enter your Garmin key only in your own terminal.",
+  copyPrompt: "Copy setup prompt",
+  previewPrompt: "Read the prompt",
+  prompt: `Set up Run Analyzer locally for my current MCP client (codex or opencode). If unsure, ask which one.
+1. Check Node.js 24+, npm and the client CLI. If Run Analyzer is missing, run npm install -g run-analyzer-mcp.
+2. Run run-analyzer-mcp connect <client> --dry-run, replacing <client> with codex or opencode. Show me the proposed user-wide change. Ask before adding or replacing pace.
+3. Guide me through run-analyzer-mcp setup in my own terminal. Point me to https://connect.garmin.com/app/settings/personalApiToken. Never ask for my key in chat, inspect secrets or put the key in a command. Wait for me to finish.
+4. After approval, run run-analyzer-mcp connect <client> interactively. If there is no interactive terminal, give me the exact command. Help me check pace with <client> mcp list and restart the client.
+Do not read Garmin data. Offer run-analyzer-mcp verify as an optional check I can run myself. It asks before reading one activity.`,
   key: "Garmin Personal API key",
   client: " and a stdio MCP client.",
   store: "Paste the key at the hidden prompt. It goes into your system’s credential store.",
@@ -85,6 +95,15 @@ const ru: typeof en = {
   verify: "Проверьте доступ",
   choose: "Подключите установленный клиент",
   setup: "Настройка",
+  agentHint: "Вставьте запрос в Codex или OpenCode. Ключ Garmin вводите только в своём терминале.",
+  copyPrompt: "Скопировать запрос",
+  previewPrompt: "Прочитать запрос",
+  prompt: `Настрой Run Analyzer локально для моего MCP-клиента (codex или opencode). Если неясно, уточни выбор.
+1. Проверь Node.js 24+, npm и CLI клиента. Если Run Analyzer не установлен, выполни npm install -g run-analyzer-mcp.
+2. Выполни run-analyzer-mcp connect <client> --dry-run, заменив <client> на codex или opencode. Покажи изменения для моей учётной записи. Спроси разрешение на добавление или замену pace.
+3. Предложи мне выполнить run-analyzer-mcp setup в моём терминале. Дай ссылку https://connect.garmin.com/app/settings/personalApiToken. Не запрашивай ключ в чате, не читай секреты и не вставляй ключ в команды. Дождись моего подтверждения.
+4. С моего согласия выполни run-analyzer-mcp connect <client> в интерактивном терминале. Если это невозможно, дай мне точную команду. Помоги проверить pace через <client> mcp list и перезапустить клиент.
+Не читай данные Garmin. Предложи мне при желании выполнить run-analyzer-mcp verify самостоятельно. Команда спросит разрешение прочитать одну тренировку.`,
   key: "личный ключ Garmin",
   client: " и клиент MCP с поддержкой stdio.",
   store:
@@ -162,6 +181,16 @@ const hy: typeof en = {
   verify: "Ստուգեք հասանելիությունը",
   choose: "Միացրեք տեղադրված ծրագիրը",
   setup: "Սկսել",
+  agentHint:
+    "Հարցումը տեղադրեք Codex-ում կամ OpenCode-ում։ Garmin-ի բանալին մուտքագրեք միայն ձեր տերմինալում։",
+  copyPrompt: "Պատճենել հարցումը",
+  previewPrompt: "Կարդալ հարցումը",
+  prompt: `Կարգավորիր Run Analyzer-ը տեղային եղանակով իմ MCP հաճախորդի համար (codex կամ opencode)։ Եթե պարզ չէ՝ որն է, հարցրու ինձ։
+1. Ստուգիր Node.js 24+, npm և հաճախորդի CLI-ն։ Եթե Run Analyzer-ը տեղադրված չէ, կատարիր npm install -g run-analyzer-mcp։
+2. Կատարիր run-analyzer-mcp connect <client> --dry-run՝ <client>-ի փոխարեն նշելով codex կամ opencode։ Ցույց տուր իմ հաշվի համար նախատեսված փոփոխությունը։ Նախքան pace-ն ավելացնելը կամ փոխարինելը հարցրու թույլտվությունս։
+3. Առաջարկիր ինձ իմ տերմինալում կատարել run-analyzer-mcp setup։ Տուր այս հղումը՝ https://connect.garmin.com/app/settings/personalApiToken։ Մի խնդրիր բանալին զրույցում, մի կարդա գաղտնի տվյալները և բանալին մի գրիր հրամաններում։ Սպասիր իմ հաստատմանը։
+4. Իմ համաձայնությամբ ինտերակտիվ տերմինալում կատարիր run-analyzer-mcp connect <client>։ Եթե դա հնարավոր չէ, տուր ինձ ճշգրիտ հրամանը։ Օգնիր ստուգել pace-ը <client> mcp list հրամանով և վերագործարկել հաճախորդը։
+Մի կարդա Garmin-ի տվյալները։ Առաջարկիր ինձ ցանկության դեպքում ինքնուրույն կատարել run-analyzer-mcp verify։ Հրամանը մեկ մարզման տվյալները կարդալուց առաջ թույլտվություն է հարցնում։`,
   key: "Garmin-ի անձնական API բանալի",
   client: " և stdio աջակցող MCP հաճախորդ։",
   store:
