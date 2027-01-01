@@ -40,6 +40,7 @@ export const splitsSchema = z.strictObject({
     }),
   ),
 });
+export const timelineField = z.enum(["distance", "pace", "hr", "power", "cadence", "elevation"]);
 export const timelineSchema = z.strictObject({
   interval_seconds: z.int(),
   next_start_s: z
@@ -49,19 +50,22 @@ export const timelineSchema = z.strictObject({
       "First elapsed second not returned because of the row limit. Continue with start_s and the same interval.",
     ),
   windows: z.array(
-    metrics.extend({
-      start_s: z.number(),
-      end_s: z.number(),
-      paused_s: measurement,
-      low_movement: z
-        .literal(true)
-        .optional()
-        .describe(
-          "Pace is based on movement below 0.5 m/s. Consider skipping this point in pace charts.",
-        ),
-      avg_elevation_m: measurement,
-      elevation_covered_s: z.number(),
-    }),
+    metrics
+      .partial()
+      .required({ timer_s: true, covered_s: true })
+      .extend({
+        start_s: z.number(),
+        end_s: z.number(),
+        paused_s: measurement,
+        low_movement: z
+          .literal(true)
+          .optional()
+          .describe(
+            "Pace is based on movement below 0.5 m/s. Consider skipping this point in pace charts.",
+          ),
+        avg_elevation_m: measurement.optional(),
+        elevation_covered_s: z.number().optional(),
+      }),
   ),
 });
 export const pausesSchema = z.strictObject({
@@ -123,7 +127,15 @@ export function pauses(run: Run, warn: Warn): z.infer<typeof pausesSchema> {
   }
   return { elapsed_s, timer_s: elapsed_s - paused_s, paused_s, pauses: rows };
 }
-export type WindowQuery = { interval_seconds: number; start_s?: number; end_s?: number };
+export type WindowQuery = {
+  interval_seconds: number;
+  start_s?: number;
+  end_s?: number;
+  fields?: z.infer<typeof timelineField>[];
+};
+function requested(query: WindowQuery | undefined, field: z.infer<typeof timelineField>) {
+  return !query?.fields || query.fields.includes(field);
+}
 function bucket() {
   return {
     mechanics: {} as Partial<Record<keyof Mechanics, { total: number; seconds: number }>>,
@@ -263,7 +275,8 @@ function aggregate(run: Run, warn: Warn, query?: WindowQuery, includeAltitude = 
         out.timer += seconds;
         if (delta === null || (gap && query)) {
           out.unknown = true;
-          issues.add("Some windows lack reliable distance or pace.");
+          if (requested(query, "distance") || requested(query, "pace"))
+            issues.add("Some windows lack reliable distance or pace.");
         } else out.distance += speed * seconds;
         if (gap) {
           issues.add("Recording gap over 30 active seconds. Sensor averages exclude gaps.");
@@ -298,8 +311,12 @@ function aggregate(run: Run, warn: Warn, query?: WindowQuery, includeAltitude = 
     }
   }
   for (const b of buckets) {
-    if (b.hrTime < b.covered - 1e-6) issues.add("Heart rate is missing for some active time.");
-    if (b.cadenceTime < b.covered - 1e-6) issues.add("Cadence is missing for some active time.");
+    if (requested(query, "hr") && b.hrTime < b.covered - 1e-6)
+      issues.add("Heart rate is missing for some active time.");
+    if (requested(query, "cadence") && b.cadenceTime < b.covered - 1e-6)
+      issues.add("Cadence is missing for some active time.");
+    if (query?.fields?.includes("power") && (b.mechanics.power_w?.seconds ?? 0) < b.covered - 1e-6)
+      issues.add("Power is missing for some active time.");
     if (includeAltitude && b.altTime < b.covered - 1e-6)
       issues.add("Elevation is missing for some active time.");
   }
@@ -333,7 +350,7 @@ export function splits(run: Run, warn: Warn) {
 }
 
 export function timeline(run: Run, query: WindowQuery, warn: Warn) {
-  const { buckets, start, end, issue } = aggregate(run, warn, query, true);
+  const { buckets, start, end, issue } = aggregate(run, warn, query, requested(query, "elevation"));
   const last = run.timers.at(-1);
   const open = !issue && last && !last.running && last.t < end ? last.t : null;
   if (open !== null)
@@ -347,16 +364,32 @@ export function timeline(run: Run, query: WindowQuery, warn: Warn) {
     windows: buckets.map((b, i) => {
       const from = start + i * width,
         to = Math.min(end, from + width);
+      const s = stats(b);
       return {
-        ...stats(b),
-        ...(!b.unknown &&
+        timer_s: s.timer_s,
+        covered_s: s.covered_s,
+        ...(requested(query, "distance") && { distance_m: s.distance_m }),
+        ...(requested(query, "pace") && { pace_s_per_km: s.pace_s_per_km }),
+        ...(requested(query, "hr") && { avg_hr_bpm: s.avg_hr_bpm, hr_covered_s: s.hr_covered_s }),
+        ...(requested(query, "power") && {
+          avg_power_w: s.avg_power_w,
+          power_covered_s: s.power_covered_s,
+        }),
+        ...(requested(query, "cadence") && {
+          avg_cadence_spm: s.avg_cadence_spm,
+          cadence_covered_s: s.cadence_covered_s,
+        }),
+        ...(requested(query, "pace") &&
+          !b.unknown &&
           b.distance > 0 &&
           b.distance < 0.5 * b.timer && { low_movement: true as const }),
         start_s: from,
         end_s: to,
         paused_s: issue || (open !== null && to > open) ? null : round(to - from - b.timer),
-        avg_elevation_m: b.altTime ? round(b.altitude / b.altTime) : null,
-        elevation_covered_s: round(b.altTime),
+        ...(requested(query, "elevation") && {
+          avg_elevation_m: b.altTime ? round(b.altitude / b.altTime) : null,
+          elevation_covered_s: round(b.altTime),
+        }),
       };
     }),
   };
