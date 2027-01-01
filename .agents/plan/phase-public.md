@@ -1,5 +1,7 @@
 # Public onboarding and distribution
 
+- [x] Limit automatic Website builds to changes under `site/`, the Pages workflow or `.nvmrc` so unrelated PRs skip the build. Validate on PRs and publish from `main` only.
+
 - [x] Local typography review: use inherited Astryx text for links inside Cloud steps and FAQ answers. The anchor measured 16px while its inner text was 14px on desktop. Compare actual link text size and line height with the surrounding prose, including prompt URLs.
 
 - [x] Local footer review: pair each link with an action label and a small icon from the neutral theme’s Lucide library. Keep the existing destinations, including private vulnerability reporting. Check narrow screens and keyboard focus in each language.

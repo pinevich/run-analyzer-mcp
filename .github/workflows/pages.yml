@@ -2,9 +2,10 @@ name: Website
 on:
   pull_request:
     branches: [main]
+    paths: &website ["site/**", ".github/workflows/pages.yml", ".nvmrc"]
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
+    paths: *website
   workflow_dispatch:
 permissions:
   contents: read

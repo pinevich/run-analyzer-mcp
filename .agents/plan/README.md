@@ -4,7 +4,7 @@ Decision: 1 January 2027. Each phase is a separately authorized step.
 
 | Phase | Status |
 | --- | --- |
-| [1 — Stateless personal MVP](phase-1.md) | Complete locally; native credential CI scoped to relevant PRs |
+| [1 — Stateless personal MVP](phase-1.md) | Complete locally; Pace CI on PRs to `main` and pushes to `main`; Website and native checks scoped by path |
 | [1.5 — Local validation](phase-1.5.md) | Local acceptance passed: GPT-6.2 Sol 30/30; 32 automated tests passed |
 | [2 — Private ChatGPT pilot](phase-2.md) | Run Analyzer connected; local Garmin read passed, live ChatGPT read pending |
 | [2.1 — Resilience](phase-2.1.md) | Service cooldowns, bounded retries and partial results verified |
