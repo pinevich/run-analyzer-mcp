@@ -19,6 +19,9 @@ Summary data cannot show how pace and heart rate change within a run. Two option
 
 ## Acceptance
 
+- [x] Review [Garmin SDK 21.225.0 license](https://unpkg.com/@garmin/fitsdk@21.225.0/LICENSE.txt) and [decoder interface](https://unpkg.com/@garmin/fitsdk@21.225.0/README.md) on `experiment/garmin-sdk`. Section 2(f) excludes benchmarking and competitive analysis. Sections 1 and 2 restrict distribution. The documented message callback runs after decoding and `read` returns grouped messages. No SDK installed or executed.
+- [ ] Before adoption, confirm rights for the intended integration and distribution, obtain permission for benchmarks, and verify that limits and field filtering can be enforced during decoding. Keep the current decoder meanwhile.
+
 - [x] PR #1 review: when session start is missing, use the first timer start at or before the first record to preserve elapsed time. Compute peak HR from the same active interval readings as mean HR so a split cannot report a lower peak than mean. Node 24 checks passed with 54 synthetic tests, including delayed first samples, split boundaries and pauses. The routing scores below predate the updated tool descriptions.
 
 - [x] Verify independent numerical answers, pauses, smart recording, partial windows, missing data, compressed timestamps, corrupt files and oversized archives.
