@@ -149,6 +149,7 @@ For a half marathon, 10K, maintenance or return plan, call `get_running_profile`
 | How long did I spend in Zone 2? | `get_activities` returns recorded seconds for zones 1–5. With an ID, use `get_activity_details` with `include_hr_zones: true` for up to three additional same-day list reads. `get_training_load` totals each zone only with complete records. |
 | Why don't my zone times add up? | `hr_zone_total_s`, `hr_zone_unaccounted_s` and `hr_zone_coverage_pct` compare complete zones with duration. Missing or inconsistent distributions cannot establish a gap. Never attribute the difference to pauses, missing sensors or a particular zone without evidence. |
 | What was my threshold pace? | `get_activity_details` reads one run. `get_running_threshold` searches up to 84 days of running summaries for the latest recorded HR and pace separately. Check each result's date and ID before treating it as current. |
+| Why is my threshold missing? | `measured_status` tells you whether Garmin reported both readings, one, neither, or no runs. `get_running_zones` shows the HR used to set zones. That setting can differ from a measured threshold. |
 | Was this a structured run? | `get_activity_workout` returns linked running step roles, excluding names and notes. Empty results cannot establish intent. |
 | How has VO₂ max changed? | `get_vo2_max` requests the running filter and returns Garmin's daily generic estimates for up to 84 days. Missing estimates stay null. |
 
@@ -163,13 +164,21 @@ For local use, add `--fit` after `src/stdio.ts` as a separate argument, then res
 - **“When did I pause?”** `get_activity_pauses` pairs timer stops and restarts relative to the start in elapsed seconds. An empty array means no recorded pauses, null means unreliable evidence. A stop without a restart before the final sample has unknown duration. Up to 360 pauses.
 - **“How did my form and heart rate change?”** `get_running_dynamics` compares elapsed halves, including metres per heartbeat with sufficient coverage. It lists up to 360 device-labeled laps with available pace, power, HR and elapsed bounds. Check `labeled_laps_complete` before interpreting intervals.
 
-`speed_cv_pct` is the population standard deviation of speed divided by its mean, as a percentage across complete active windows (60 seconds or longer to stay within 360). `efficiency_loss_pct` measures the percentage decline in metres per heartbeat from first to second half. It requires ≥30 minutes, timer evidence, no pauses, continuous distance, HR and elevation, ≤20 m combined ascent/descent per km in each half, speed variation ≤5%, and no labeled interval, rest or recovery. These filters cannot establish the cause of drift.
+**Laps:** A watch can mark every kilometre as `interval`. Check `label` for the classification and `device_intensity` for the watch value. A distance or time trigger without a workout step can indicate an `auto_lap`. A final `session_end` lap can be shorter.
+
+**Lap times:** `start_s` and `end_s` count seconds from the start. `timing_source` distinguishes recorded times from offsets calculated with elapsed durations. `elapsed_sequence` means all lap durations matched the recording within one second. Unknown times stay `null`.
+
+**Drift:** `efficiency_loss_pct` measures the decline in metres per heartbeat between halves. It requires 30 minutes, a continuous timer, complete distance, HR and elevation, at most 20 m of vertical change per km in each half, and speed variation (`speed_cv_pct`) at most 5%. Structured intervals, rest, recovery or incomplete lap labels can also rule it out. See `withheld_reasons`.
+
+**Slow movement:** At speeds above zero and below 0.5 m/s, the timeline keeps the pace and adds `low_movement: true`. You can skip these points in pace charts. For overall pace, divide total timer seconds by total kilometres.
 
 Each call downloads the full activity archive, which can contain GPS data. Run Analyzer processes it in memory and returns only derived metrics. Run Analyzer excludes pauses from split times when timer events are available. Gaps over 30 active seconds are excluded from sensor averages.
 
 For long runs, omit `end_s` to get up to 360 windows per page. If you see `next_start_s`, use it as `start_s` and keep the same interval. Each page downloads the file again. Explicit ranges over 360 windows fail before download.
 
 ## Troubleshooting
+
+- **Invalid arguments:** Check `structuredContent.error.message` or the matching JSON in `content`. A client may reject a request before it reaches the server.
 
 - **Garmin unavailable:** Wait at least `retry_after_seconds` before trying again. Each tool call can retry one failed read after a connection error, timeout before response headers or HTTP 502–504 without `Retry-After`. Failed sign-ins and rate limits never trigger automatic retries.
 - **Missing Garmin key:** Check the key file or the environment inherited by the client. Restart the client after changing the key.

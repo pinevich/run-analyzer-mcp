@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { pace, round } from "./metrics.ts";
-import { lapLabels, type Mechanics, type Run } from "./fit.ts";
+import { lapLabels, lapTriggers, type Mechanics, type Run } from "./fit.ts";
 import { UserError, type Warn } from "./provider.ts";
 
 const measurement = z.number().nullable();
@@ -51,6 +51,12 @@ export const timelineSchema = z.strictObject({
       start_s: z.number(),
       end_s: z.number(),
       paused_s: measurement,
+      low_movement: z
+        .literal(true)
+        .optional()
+        .describe(
+          "Pace is based on movement below 0.5 m/s. Consider skipping this point in pace charts.",
+        ),
       avg_elevation_m: measurement,
     }),
   ),
@@ -342,6 +348,9 @@ export function timeline(run: Run, query: WindowQuery, warn: Warn) {
         to = Math.min(end, from + width);
       return {
         ...stats(b),
+        ...(!b.unknown &&
+          b.distance > 0 &&
+          b.distance < 0.5 * b.timer && { low_movement: true as const }),
         start_s: from,
         end_s: to,
         paused_s: issue || (open !== null && to > open) ? null : round(to - from - b.timer),
@@ -377,7 +386,11 @@ export const dynamicsSchema = z.strictObject({
   labeled_laps: z.array(
     z.strictObject({
       lap: z.int(),
-      label: z.enum(lapLabels),
+      label: z.enum([...lapLabels, "auto_lap", "session_end", "unclassified"]),
+      timing_source: z.enum(["recorded", "elapsed", "elapsed_sequence", "partial"]).nullable(),
+      device_intensity: z.enum(lapLabels),
+      trigger: z.enum(lapTriggers).nullable(),
+      workout_step_index: z.int().nullable(),
       timer_s: measurement,
       distance_m: measurement,
       avg_hr_bpm: measurement,
@@ -404,6 +417,62 @@ function half(b: Bucket, knownTimer: boolean) {
     ),
   };
 }
+// A complete sequence of FIT elapsed durations includes stops. Only use
+// it when it agrees with the recording and all usable timestamp anchors.
+function lapTiming(laps: NonNullable<Run["labeledLaps"]>, complete: boolean, elapsed: number) {
+  const bound = (v: number | null | undefined) => (v != null && v >= 0 && v <= elapsed ? v : null);
+  const anchors = laps.map(({ start_s, end_s }) => {
+    // A reversed or zero-length pair cannot anchor either boundary.
+    if (start_s != null && end_s != null && start_s >= end_s) return { start_s: null, end_s: null };
+    return { start_s: bound(start_s), end_s: bound(end_s) };
+  });
+  let totalMs = 0,
+    consistent = complete;
+  const sequence = laps.map((lap, i) => {
+    const start_s = totalMs / 1000;
+    if (!lap.elapsed_s || lap.elapsed_s <= 0 || (lap.timer_s ?? 0) > lap.elapsed_s)
+      consistent = false;
+    totalMs += Math.round((lap.elapsed_s ?? 0) * 1000);
+    const end_s = totalMs / 1000;
+    const { start_s: start, end_s: end } = anchors[i]!;
+    if (
+      (start !== null && Math.abs(start - start_s) > 1) ||
+      (end !== null && Math.abs(end - end_s) > 1)
+    )
+      consistent = false;
+    return { start_s, end_s };
+  });
+  consistent =
+    consistent && Math.abs(totalMs / 1000 - elapsed) <= 1 && sequence.at(-1)!.start_s < elapsed;
+  return laps.map((lap, i) => {
+    let { start_s, end_s } = anchors[i]!;
+    if (start_s !== null && end_s !== null) {
+      return { start_s, end_s, timing_source: "recorded" };
+    }
+    if (consistent && start_s === null && end_s === null) {
+      const span = sequence[i]!;
+      const end = i === laps.length - 1 ? elapsed : span.end_s;
+      if (span.start_s < end && end <= elapsed)
+        return { start_s: span.start_s, end_s: end, timing_source: "elapsed_sequence" };
+    }
+    const duration = lap.elapsed_s;
+    if (duration != null && duration > 0) {
+      if (start_s !== null) end_s = bound(Math.round((start_s + duration) * 1000) / 1000);
+      else if (end_s !== null) start_s = bound(Math.round((end_s - duration) * 1000) / 1000);
+    }
+    return {
+      start_s,
+      end_s,
+      timing_source:
+        start_s !== null && end_s !== null
+          ? "elapsed"
+          : start_s !== null || end_s !== null
+            ? "partial"
+            : null,
+    };
+  });
+}
+
 export function dynamics(run: Run, warn: Warn) {
   const elapsed = run.points.at(-1)!.t,
     midpoint_s = elapsed / 2;
@@ -433,9 +502,20 @@ export function dynamics(run: Run, warn: Warn) {
     reasons.push("Missing elevation or over 20 m total vertical change per km in a half.");
   if (cv === null || cv > 5) reasons.push("Insufficient steady speed windows.");
   const laps = run.labeledLaps ?? [];
-  if (laps.some((l) => ["interval", "rest", "recovery"].includes(l.label)))
+  // Watches can mark every ordinary split as "interval". Require separate
+  // evidence of a workout step or a recorded rest/recovery phase.
+  const recovery = laps.some((l) => l.label === "rest" || l.label === "recovery");
+  const classified = laps.map((l) => {
+    if (l.label !== "interval" || l.workout_step_index != null) return l.label;
+    if (l.trigger === "distance" || l.trigger === "time") return "auto_lap";
+    if (l.trigger === "session_end") return "session_end";
+    if (recovery) return "interval";
+    return "unclassified";
+  });
+  if (recovery || classified.includes("interval"))
     reasons.push("Device reports intervals or recovery.");
   const complete = laps.length > 0 && laps.length === run.lapCount;
+  const timing = lapTiming(laps, complete, elapsed);
   if (laps.length && !complete) {
     reasons.push("Incomplete lap labels.");
     warn({
@@ -459,14 +539,17 @@ export function dynamics(run: Run, warn: Warn) {
       : round(100 * (1 - b.distance / b.hr / (a.distance / a.hr))),
     withheld_reasons: reasons,
     labeled_laps_complete: complete,
-    labeled_laps: laps.map((lap) => {
-      const { start_s, end_s } = lap;
-      const bounded =
-        start_s != null && end_s != null && start_s >= 0 && start_s < end_s && end_s <= elapsed;
+    labeled_laps: laps.map((lap, i) => {
       return {
-        ...lap,
-        start_s: bounded ? start_s : null,
-        end_s: bounded ? end_s : null,
+        lap: lap.lap,
+        timer_s: lap.timer_s,
+        distance_m: lap.distance_m,
+        avg_hr_bpm: lap.avg_hr_bpm,
+        label: classified[i]!,
+        device_intensity: lap.label,
+        trigger: lap.trigger ?? null,
+        workout_step_index: lap.workout_step_index ?? null,
+        ...timing[i]!,
         pace_s_per_km: pace(lap.distance_m, lap.timer_s),
         max_hr_bpm: lap.max_hr_bpm ?? null,
         avg_power_w: lap.avg_power_w ?? null,

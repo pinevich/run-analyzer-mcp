@@ -63,6 +63,11 @@ test("steady drift uses complete halves, sensor units and FIT lap labels", () =>
   assert.deepEqual(labeled.labeled_laps, [
     {
       ...labeledLaps[0],
+      timing_source: null,
+      label: "unclassified",
+      device_intensity: "interval",
+      trigger: null,
+      workout_step_index: null,
       pace_s_per_km: 333,
       max_hr_bpm: null,
       avg_power_w: null,
@@ -72,7 +77,31 @@ test("steady drift uses complete halves, sensor units and FIT lap labels", () =>
   ]);
   assert.equal(labeled.labeled_laps_complete, true);
   dynamicsSchema.parse(labeled);
-  assert.equal(labeled.efficiency_loss_pct, null);
+  assert.equal(labeled.efficiency_loss_pct, 10);
+  const workout = analyze({
+    ...steady,
+    labeledLaps: [{ ...labeledLaps[0]!, trigger: "distance", workout_step_index: 0 }],
+  });
+  assert.equal(workout.labeled_laps[0]?.label, "interval");
+  assert.equal(workout.efficiency_loss_pct, null);
+  const auto = analyze({
+    ...steady,
+    labeledLaps: Array.from({ length: 6 }, (_, i) => ({
+      ...labeledLaps[0]!,
+      lap: i + 1,
+      distance_m: i === 5 ? 400 : 1000,
+      trigger: i === 5 ? "session_end" : "distance",
+      timer_s: i === 5 ? 135 : 333,
+      start_s: i * 333,
+      elapsed_s: i === 5 ? 135 : 333,
+    })),
+  });
+  assert.equal(auto.efficiency_loss_pct, 10);
+  assert.deepEqual(
+    auto.labeled_laps.map((l) => l.label),
+    [...Array(5).fill("auto_lap"), "session_end"],
+  );
+  assert.equal(auto.labeled_laps.at(-1)?.end_s, 1800);
   assert.equal(analyze({ ...steady, timers: run.timers }).efficiency_loss_pct, null);
   assert.equal(analyze({ ...steady, timers: [] }).first_half.efficiency_m_per_beat, null);
   assert.equal(
@@ -246,7 +275,19 @@ test("labeled laps retain device bounds and sensor data; incomplete lists are fl
   view.setUint16(extended.length - 2, fitCrc(extended.subarray(0, -2)), true);
   const result = dynamics(decodeRun(extended), none);
   assert.deepEqual(result.labeled_laps, [
-    { ...lap, start_s: 0, end_s: 25, pace_s_per_km: 250, max_hr_bpm: 165, avg_power_w: 0 },
+    {
+      ...lap,
+      label: "unclassified",
+      timing_source: "recorded",
+      device_intensity: "interval",
+      trigger: null,
+      workout_step_index: null,
+      start_s: 0,
+      end_s: 25,
+      pace_s_per_km: 250,
+      max_hr_bpm: 165,
+      avg_power_w: 0,
+    },
   ]);
   const missing = { ...lap, timer_s: null, avg_hr_bpm: null };
   const truncated = dynamics(
@@ -257,6 +298,95 @@ test("labeled laps retain device bounds and sensor data; incomplete lists are fl
   assert.equal(truncated.labeled_laps_complete, false);
   assert.equal(truncated.labeled_laps[0]?.pace_s_per_km, null);
   assert.equal(truncated.labeled_laps[0]?.avg_hr_bpm, null);
+});
+
+test("lap offsets use elapsed time across pauses and retain single recorded bounds", () => {
+  const lap = { lap: 1, label: "interval" as const, timer_s: 15, distance_m: 60, avg_hr_bpm: 140 };
+  const read = (extra: Partial<NonNullable<Run["labeledLaps"]>[number]>) => {
+    const r = dynamics(decodeRun(encodeRun({ ...run, labeledLaps: [{ ...lap, ...extra }] })), none)
+      .labeled_laps[0]!;
+    return [r.start_s, r.end_s];
+  };
+  assert.deepEqual(read({ end_s: 25, elapsed_s: 25 }), [0, 25]);
+  assert.deepEqual(read({ start_s: 0, elapsed_s: 24.875 }), [0, 24.875]);
+  assert.deepEqual(read({ start_s: 0 }), [0, null]);
+  assert.deepEqual(read({ end_s: 25 }), [null, 25]);
+  assert.deepEqual(read({ end_s: 25, start_s: 25 }), [null, null]);
+});
+
+test("complete elapsed durations recover shifted lap clocks, but inconsistent or truncated sets do not", () => {
+  const laps = [10.25, 14.75].map((elapsed_s, i) => ({
+    lap: i + 1,
+    label: "interval" as const,
+    trigger: "distance" as const,
+    start_s: 500 + i * 10,
+    end_s: 510 + i * 10,
+    elapsed_s,
+    timer_s: 7.5,
+    distance_m: 30,
+    avg_hr_bpm: 140,
+  }));
+  const decoded = decodeRun(encodeRun({ ...run, labeledLaps: laps }));
+  const result = dynamics(decoded, none);
+  assert.deepEqual(
+    result.labeled_laps.map((l) => [l.start_s, l.end_s, l.timing_source]),
+    [
+      [0, 10.25, "elapsed_sequence"],
+      [10.25, 25, "elapsed_sequence"],
+    ],
+  );
+  assert.equal(dynamics({ ...decoded, lapCount: 3 }, () => {}).labeled_laps[0]?.start_s, null);
+  decoded.labeledLaps![1]!.elapsed_s = 10;
+  assert.equal(dynamics(decoded, none).labeled_laps[0]?.start_s, null);
+});
+
+test("nonpositive lap pairs do not veto verified elapsed durations", () => {
+  const laps = Array.from({ length: 4 }, (_, i) => ({
+    lap: i + 1,
+    label: "interval" as const,
+    trigger: i === 3 ? ("session_end" as const) : ("distance" as const),
+    start_s: i * 6,
+    end_s: i * 5,
+    elapsed_s: 6.05,
+    timer_s: 3.75,
+    distance_m: 15,
+    avg_hr_bpm: 145,
+  }));
+  const decoded = decodeRun(encodeRun({ ...run, labeledLaps: laps }));
+  const result = dynamicsSchema.parse(dynamics(decoded, none));
+  assert.deepEqual(
+    result.labeled_laps.map((l) => [l.start_s, l.end_s]),
+    [
+      [0, 6.05],
+      [6.05, 12.1],
+      [12.1, 18.15],
+      [18.15, 25],
+    ],
+  );
+  assert.ok(result.labeled_laps.every((l) => l.timing_source === "elapsed_sequence"));
+  decoded.labeledLaps![1]!.timer_s = 7;
+  assert.equal(dynamics(decoded, none).labeled_laps[0]?.start_s, null);
+  decoded.labeledLaps![1]!.timer_s = 3;
+  decoded.labeledLaps![1]!.end_s = 16;
+  assert.equal(dynamics(decoded, none).labeled_laps[0]?.start_s, null);
+});
+
+test("timeline retains measured near-stationary pace alongside distance and HR", () => {
+  const data = {
+    points: [point(0, 0), point(10, 0.21), point(20, 5.21), point(30, 5.21)],
+    timers: [{ t: 0, running: true }],
+  };
+  const { windows } = timeline(data, { interval_seconds: 10 }, none);
+  assert.partialDeepStrictEqual(windows[0], {
+    distance_m: 0.21,
+    pace_s_per_km: 47619,
+    low_movement: true,
+    hr_covered_s: 10,
+  });
+  assert.equal(windows[1]?.pace_s_per_km, 2000);
+  assert.equal(windows[1]?.low_movement, undefined);
+  assert.equal(windows[2]?.pace_s_per_km, null);
+  assert.equal(windows[2]?.low_movement, undefined);
 });
 
 test("kilometres interpolate across smart recording intervals independently of manual and mile laps", () => {

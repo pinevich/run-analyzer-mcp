@@ -15,11 +15,11 @@ Decision: 1 January 2027. Each phase is a separately authorized step.
 | [2.6 — Running dynamics](phase-2.6.md) | 61 tests passed; FIT remains opt-in |
 | [2.7 — Garmin capabilities](phase-2.7.md) | Deployed; live Garmin verification pending |
 | [2.8 — Planning evaluation](phase-2.8.md) | Eight scripted scenarios passed; 71 total tests |
-| [2.9 — Request errors and zone coverage](phase-2.9.md) | Monthly range and zone tests passed |
+| [2.9 — Request errors and zone coverage](phase-2.9.md) | Matching text and structured tool errors verified |
 | [2.10 — FIT readiness](phase-2.10.md) | Private pilot enabled; production CPU and memory unverified |
 | [2.11 — Power and pauses](phase-2.11.md) | Pause-distance regression covered; 97 tests passed |
-| [2.12 — Efficiency and intervals](phase-2.12.md) | FIT opt-in, synthetic tests passed |
-| [2.13 — Thresholds and recovery](phase-2.13.md) | Implemented with synthetic coverage |
+| [2.12 — Efficiency and intervals](phase-2.12.md) | Auto-laps confirmed on one recording; timing fallback tested synthetically |
+| [2.13 — Thresholds and recovery](phase-2.13.md) | Measured threshold availability separate from zone settings |
 | [2.14 — Feedback validation](phase-2.14.md) | Private FIT enabled; all four analyses passed local live validation |
 | [Distribution 2.3–2.6](phase-distribution.md) | npm dry run passed; native storage verified on macOS, Linux and Windows. [Release guide](../../RELEASING.md) |
 | [3 — Shared plugin and D1](phase-3.md) | Pending program approval and authorization |
@@ -29,6 +29,8 @@ Preserve MIT and independent personal installations. Use Hono for HTTP policies 
 The plan is split by phase so verification and decisions stay with the work they affect. Follow [AGENTS.md](../../AGENTS.md) when changing it.
 
 ## Experiment results
+
+- [2027-01-01 — Lap classification and timing](2027-01-01-lap-timing.md): device evidence, fallback checks and limits.
 
 - [2027-01-01 — Long runs and Garmin outages](2027-01-01-long-run.md): live FIT check, timeline paging and retry limits.
 

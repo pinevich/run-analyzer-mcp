@@ -1,5 +1,11 @@
 # 2.12 — Half efficiency and labeled intervals
 
+[Lap classification and timing results](2027-01-01-lap-timing.md)
+
+- [x] Garmin FIT SDK 21.225.0: distinguish lap intensity (23), trigger (24) and workout step (71). A lone interval intensity no longer blocks drift. Keep rest, recovery, confirmed intervals and all other safety checks.
+- [x] Preserve valid bounds. Use elapsed duration (7) with a single anchor or a complete sequence matching the recording within one second. Ignore nonpositive timestamp pairs, disclose timing source, and never use timer time to fill offsets. Synthetic tests cover conflicting anchors, incomplete sets, bad clocks, and pauses.
+- [x] Keep raw timeline pace at low speeds. Flag positive speeds below 0.5 m/s for charts. This preserves real slow movement and leaves aggregate pace unchanged.
+
 - [x] Report `efficiency_m_per_beat` per elapsed half as 60 times active metres divided by integrated BPM-seconds. Require reliable timer evidence, positive distance and complete active HR. Keep the stricter steady-run filters for percentage loss and calculate it before rounding.
 - [x] Add timer pace, device peak HR, mean power and paired relative bounds to labeled laps. Use only explicit FIT lap fields; leave missing readings and unverified boundaries null. Avoid guessing interval roles or placing laps by summing timer durations across pauses.
 - [x] Keep at most 360 labeled laps and indicate whether all device laps have labels in the result. Withhold steady-run loss for partial lists because omitted laps may contain recovery or intervals.
