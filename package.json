@@ -4,6 +4,8 @@
   "bin": { "pace-garmin-mcp": "lib/stdio.js" },
   "files": ["lib", "CLOUDFLARE.md", "wrangler.jsonc"],
   "type": "module",
+  "types": "./lib/sdk.d.ts",
+  "exports": { ".": { "types": "./lib/sdk.d.ts", "import": "./lib/sdk.js" } },
   "description": "A single-user, read-only MCP server for the Garmin Connect Personal API",
   "license": "MIT",
   "prettier": {

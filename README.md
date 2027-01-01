@@ -81,6 +81,24 @@ Save and restart the client. To try fictional data without a key, use `__test__/
 
 Start a new chat, enable `pace` and ask: **“Use Pace to show my latest run, including distance, pace and average heart rate.”** Approve the tool call if prompted.
 
+## TypeScript SDK
+
+Install the tarball in your project with `npm install ./pace-garmin-mcp-0.1.0.tgz`. Use ESM in a trusted server process. Supply a key explicitly; the SDK never reads your keychain.
+
+```ts
+import { Pace } from "pace-garmin-mcp";
+
+const pace = new Pace({ apiKey: process.env.GARMIN_PERSONAL_API_KEY! });
+const page = await pace.activities.list({ sport: "running", limit: 10 });
+const latest = page.data.items[0];
+if (latest) {
+  const details = await pace.activities.details({ id: latest.id });
+  // Check details.partial and details.warnings before using details.data.
+}
+```
+
+`activities` also offers `workout`, plus `splits`, `timeline` and `dynamics` with `enableFit: true`. Use `training.summary`, `profile`, `performance`, `load`, `vo2Max` and `recovery.daily` or `trends` with `{ start, end }` in `YYYY-MM-DD` format. `training.zones()` reads current settings. All methods return `{ source, data, partial, warnings }`. Catch `PaceError` for `code` and optional `retryAfter` in seconds. Reuse one instance per account.
+
 ## ChatGPT web
 
 With Pace and Wrangler 4 installed, choose an unused Worker name and numeric rate limit namespace. Preview locally:

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/client";
@@ -32,6 +32,36 @@ try {
     { cwd },
   );
   const entry = join(cwd, "node_modules/pace-garmin-mcp/lib/stdio.js");
+  writeFileSync(
+    join(cwd, "consumer.mts"),
+    `
+    import { Pace, PaceError, type PaceOptions } from "pace-garmin-mcp";
+    const options: PaceOptions = { apiKey: "synthetic", fetch: async (_, init) =>
+      init.method === "POST" ? new Response("token") : Response.json([]) };
+    const pace = new Pace(options);
+    const page = await pace.activities.list();
+    const id: string | undefined = page.data.items.at(0)?.id;
+    if (id || page.partial || !PaceError) throw Error("Unexpected SDK response");
+    if (false) {
+      // @ts-expect-error IDs must be strings
+      await pace.activities.details({id: 123});
+    }
+  `,
+  );
+  execFileSync(
+    node,
+    [
+      join(process.cwd(), "node_modules/typescript/bin/tsc"),
+      "--strict",
+      "--module",
+      "NodeNext",
+      "--target",
+      "ES2023",
+      "consumer.mts",
+    ],
+    { cwd, stdio: "inherit" },
+  );
+  execFileSync(node, ["consumer.mjs"], { cwd });
   const bin = join(cwd, "node_modules/.bin/pace-garmin-mcp");
   const help = execFileSync(
     process.platform === "win32" ? node : bin,
