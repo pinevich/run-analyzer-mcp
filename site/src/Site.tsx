@@ -15,7 +15,7 @@ import "@astryxdesign/core/astryx.css";
 import "@astryxdesign/theme-neutral/theme.css";
 
 import { messages, type Locale } from "./messages";
-const repo = "https://github.com/tUnknownLegend/run-analyzer-mcp";
+const repo = "https://github.com/pinevich/run-analyzer-mcp";
 
 function Features({ lang }: Locale) {
   const t = messages(lang);
