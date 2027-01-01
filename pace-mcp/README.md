@@ -1,6 +1,6 @@
 # Pace — Running Analytics
 
-Local prototype. See the [phase plans](../.agents/plan/README.md) and [local validation checklist](../.agents/plan/phase-1.5.md). Only synthetic flows have been verified for this revision. Live setup and deployment require separate approval.
+Local prototype. See the [phase plans](../.agents/plan/README.md) and [local validation checklist](../.agents/plan/phase-1.5.md). One authorized live check verified Garmin authentication and parsing a single activity. All automated checks use synthetic data. Deployment requires separate approval.
 
 Ask your MCP client about runs, training volume, sleep and recovery using the [Garmin Connect Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/). Start on your laptop. Deploy the same five read-only tools to a private Cloudflare Worker if you want access while the laptop is off.
 
@@ -18,6 +18,8 @@ npm run demo
 The demo starts a real MCP server over stdin/stdout, lists its tools, queries two synthetic runs and prints a two-day recovery report. The two runs total 15 km at 348 seconds per kilometre (5:48/km). Demo mode never reads a real key or contacts Garmin.
 
 For an interactive demo, point a local MCP client at `node` with arguments `"/absolute/path/to/pace-mcp/src/stdio.ts"` and `--demo`. Ask it to compare November 7 and 8, 2026. The fictional activities span November 3–8.
+
+Use `--season` instead of `--demo` for 12 fictional weeks, August 17–November 8, 2026. Try “Compare my weekly running distance for all 12 weeks” or “How many nights contributed to my mean HRV November 2–8?” Both modes bypass local credentials. See [validation questions and results](VALIDATION.md) for the answer key, Inspector commands and optional on-device evaluation.
 
 ## Connect your own Garmin account
 

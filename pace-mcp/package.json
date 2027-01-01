@@ -11,6 +11,8 @@
   "scripts": {
     "start": "node src/stdio.ts",
     "demo": "node scripts/demo.ts",
+    "eval:questions": "node scripts/score-routes.ts --questions",
+    "eval:score": "node scripts/score-routes.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.ts",
     "dev:worker": "wrangler dev --local",

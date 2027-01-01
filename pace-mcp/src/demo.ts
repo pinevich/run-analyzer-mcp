@@ -1,6 +1,18 @@
 import type { FetchFn } from "./garmin.ts";
 
-const samples = [
+export type Sample = {
+  activityId: number;
+  startTimeLocal: string;
+  activityType: { typeKey: string };
+  distance?: number;
+  duration: number;
+  averageHR: number;
+  maxHR: number;
+  elevationGain?: number;
+  averageRunCadence?: number;
+};
+
+const samples: Sample[] = [
   {
     activityId: 103,
     startTimeLocal: "2026-11-08 08:00:00",
@@ -33,30 +45,39 @@ const samples = [
 const daily = ["2026-11-07", "2026-11-08"];
 
 // No network fallback. These fictional responses exercise the normal parsing code.
-export const demoFetch: FetchFn = async (url, options) => {
-  const { pathname, searchParams: q } = new URL(url);
-  if (options.method === "POST" && pathname.endsWith("/token")) return new Response("demo-token");
-  if (pathname.startsWith("/activitylist-service/")) {
-    const start = Number(q.get("start"));
-    const items = samples.filter((a) => {
-      const date = a.startTimeLocal.slice(0, 10);
-      return (
-        (!q.has("activityType") || q.get("activityType") === a.activityType.typeKey) &&
-        date >= (q.get("startDate") ?? "") &&
-        date <= (q.get("endDate") ?? "9999-12-31")
-      );
-    });
-    return Response.json(items.slice(start, start + Number(q.get("limit"))));
-  }
-  if (pathname.startsWith("/activity-service/activity/")) {
-    const item = samples.find((a) => String(a.activityId) === pathname.split("/").at(-1));
-    if (item)
-      return Response.json({
-        activityId: item.activityId,
-        activityTypeDTO: item.activityType,
-        summaryDTO: { ...item, calories: 390 },
+export function fixtureFetch(
+  activities: Sample[],
+  recovery: (path: string) => Response | undefined,
+): FetchFn {
+  return async (url, options) => {
+    const { pathname, searchParams: q } = new URL(url);
+    if (options.method === "POST" && pathname.endsWith("/token")) return new Response("demo-token");
+    if (pathname.startsWith("/activitylist-service/")) {
+      const start = Number(q.get("start"));
+      const items = activities.filter((a) => {
+        const date = a.startTimeLocal.slice(0, 10);
+        return (
+          (!q.has("activityType") || q.get("activityType") === a.activityType.typeKey) &&
+          date >= (q.get("startDate") ?? "") &&
+          date <= (q.get("endDate") ?? "9999-12-31")
+        );
       });
-  }
+      return Response.json(items.slice(start, start + Number(q.get("limit"))));
+    }
+    if (pathname.startsWith("/activity-service/activity/")) {
+      const item = activities.find((a) => String(a.activityId) === pathname.split("/").at(-1));
+      if (item)
+        return Response.json({
+          activityId: item.activityId,
+          activityTypeDTO: item.activityType,
+          summaryDTO: { ...item, calories: 390 },
+        });
+    }
+    return recovery(pathname) ?? new Response(null, { status: 404 });
+  };
+}
+
+export const demoFetch = fixtureFetch(samples, (pathname) => {
   if (pathname.includes("/dailysummaries"))
     return Response.json({
       data: daily.map((calendarDate, i) => ({
@@ -83,5 +104,4 @@ export const demoFetch: FetchFn = async (url, options) => {
         sleepScores: { overall: { value: 80 + i } },
       })),
     );
-  return new Response(null, { status: 404 });
-};
+});

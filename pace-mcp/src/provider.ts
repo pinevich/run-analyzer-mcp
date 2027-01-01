@@ -8,8 +8,8 @@ export type ActivityQuery = Partial<DateRange> & { sport?: string; offset: numbe
 const measurement = z.number().nonnegative().nullable();
 export const activitySchema = z.strictObject({
   id: z.string(),
-  sport: z.string().nullable(),
-  start_local: z.string().nullable(),
+  sport: z.string().min(1).nullable(),
+  start_local: z.string().min(1).nullable(),
   distance_m: measurement,
   duration_s: measurement,
   pace_s_per_km: measurement,

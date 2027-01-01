@@ -42,7 +42,7 @@ const period = range.extend({
     .max(7)
     .describe("Requested days in this block; device coverage is unknown."),
 });
-const reading = z.number().nullable();
+const reading = z.number().nonnegative().nullable();
 const mean = z.strictObject({ mean: reading, days: z.int().min(0).max(7) });
 const outputs = {
   list: output(pageSchema),
@@ -105,7 +105,7 @@ export function makeServer(provider: TrainingDataProvider) {
     {
       title: "List activities",
       description:
-        "Use this to find individual sessions, IDs, pace and heart rate. Dates are local and inclusive (up to 366 days when both supplied); a full page may have an empty next page.",
+        "Find individual sessions, IDs, pace and heart rate. For all matching records, repeat with next_offset until null (40 per page maximum). For cadence, use the returned ID with get_activity_details. Dates are local and inclusive (up to 366 days when both supplied).",
       outputSchema: outputs.list,
       inputSchema: listQuery,
       annotations,
@@ -124,7 +124,7 @@ export function makeServer(provider: TrainingDataProvider) {
     {
       title: "Read activity details",
       description:
-        "Use this for one session's cadence, elevation, moving time and training effect. Average HR cannot establish time in heart-rate zones; splits and tracks are unavailable.",
+        "Read cadence, elevation, moving time, peak HR and training effect for one known ID. If the ID is unknown, find it with get_activities first. GPS tracks, splits and time in HR zones are unsupported even with an ID; average HR cannot establish zone time.",
       inputSchema: detailQuery,
       outputSchema: outputs.detail,
       annotations,
@@ -136,7 +136,7 @@ export function makeServer(provider: TrainingDataProvider) {
     {
       title: "Compare training volume and pace",
       description:
-        "Use this for recorded volume and running pace (total seconds per total km) in 7-day blocks from start, up to 84 inclusive days; defaults to running. Zero sessions means no records; the last block may be shorter.",
+        "Compare recorded volume and running pace (total seconds per total km) for one sport per call, in 7-day blocks from start, up to 84 inclusive days; defaults to running. Clarify ambiguous periods before calling. Zero sessions means no records; the last block may be shorter.",
       inputSchema: trainingQuery,
       outputSchema: outputs.training,
       annotations,
@@ -148,7 +148,7 @@ export function makeServer(provider: TrainingDataProvider) {
     {
       title: "Read daily recovery",
       description:
-        "Use this for daily sleep, HRV, resting HR, stress, Body Battery range and steps over up to 28 inclusive days. Missing readings are null.",
+        "Read individual days of sleep, HRV, resting HR, stress, Body Battery and steps over up to 28 inclusive days. Missing readings are null. For averages and measured day counts use get_trends.",
       outputSchema: outputs.recovery,
       inputSchema: range,
       annotations,
@@ -160,7 +160,7 @@ export function makeServer(provider: TrainingDataProvider) {
     {
       title: "Compare recovery trends",
       description:
-        "Use this for mean HRV, sleep, resting HR and stress per 7-day block from start, up to 28 inclusive days. Compare each metric's measured days with calendar_days; missing readings are excluded.",
+        "Calculate mean HRV, sleep, resting HR and stress and sample counts, even for a single week. Returns 7-day blocks from start, up to 28 inclusive days. Compare measured days with calendar_days; missing readings are excluded.",
       outputSchema: outputs.trends,
       inputSchema: range,
       annotations,
