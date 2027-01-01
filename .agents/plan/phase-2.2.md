@@ -19,6 +19,8 @@ Summary data cannot show how pace and heart rate change within a run. Two option
 
 ## Acceptance
 
+- [x] [Garmin SDK functional trial](2027-01-01-garmin-sdk-integration.md): keep the current decoder. SDK 21.225.0 rejects compressed timestamps and decodes private fields before the adapter callback. Benchmark the SDK-free application separately.
+
 See [FIT, ZIP and Garmin SDK decisions](2027-01-01-reader-experiments.md#reader-trials).
 
 - [x] Add ZIP regression tests for local header mismatches, unaccounted bytes, valid data descriptors and incorrect descriptor CRCs. Retain the single-member reader after the [replacement trials](../../__test__/eval/FIT-EVAL.md#reader-experiments).

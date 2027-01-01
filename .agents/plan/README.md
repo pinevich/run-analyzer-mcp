@@ -17,4 +17,5 @@ The plan is split by phase so verification and decisions stay with the work they
 
 ## Experiment results
 
+- [2027-01-01 — Garmin SDK integration and Pace benchmarks](2027-01-01-garmin-sdk-integration.md): rejected the adapter after a compressed timestamp failure. Timed all seven tools on `main` without the SDK.
 - [2027-01-01 — Code cleanup and reader replacements](2027-01-01-reader-experiments.md): three changes merged, two prototypes rejected, Garmin SDK evaluation blocked.
