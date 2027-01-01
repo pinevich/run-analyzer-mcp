@@ -10,7 +10,7 @@ On `test/pace-planning`, based on `190ae6e`, Node 24 `npm run check` passed 71 t
 | Maintenance | Four weeks at two runs and 10 km per week |
 | Same HR | Four pairs, 15 s/km faster, +0.05 m/beat |
 | Return | 21 consecutive dates without recorded runs |
-| 10K workout | 1,200 m work and 800 m recovery laps, 20% speed variation; no drift estimate |
+| 10K workout | 1,200 m work and 800 m recovery laps, 20% speed variation; −3.92% raw efficiency change |
 | Half marathon | 18 km longest run. The 10 km candidate was an interval session, so confirm race status before prescribing pace. |
 | Long run | 135 to 150 bpm at constant speed; 10% efficiency loss |
 | Recovery | +80% distance, −15 ms HRV and −60 minutes sleep |

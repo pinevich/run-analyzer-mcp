@@ -1,6 +1,6 @@
 # Phase 2.2 — Activity splits and timeline
 
-Report FIT session fields 22 and 23 as recorded ascent and descent. Preserve zeroes and return null when absent. Use the [same elevation filter as dynamics](phase-2.12.md) for split estimates. Leave timeline samples unchanged.
+Report FIT session fields 22 and 23 as recorded ascent and descent. Preserve zeroes and return null when absent. Leave timeline samples unchanged. A synthetic recording verifies 23 watch laps and 13 independently calculated kilometre rows. Only Garmin laps carry lap elevation.
 
 Timeline windows flag `low_movement: true` for positive speeds below 0.5 m/s. Keep the raw pace. Tests cover slow movement, the cutoff and zero distance.
 
@@ -14,7 +14,7 @@ Summary data cannot show how pace and heart rate change within a run. Two option
 
 ## Tools
 
-- [x] `get_activity_splits({ id })`: consecutive kilometre splits, final partial distance, timer pace, mean/peak HR, elevation gain/loss and cadence. Ignore device laps.
+- [x] `get_activity_splits({ id })`: consecutive kilometre splits, final partial distance, timer pace, mean/peak HR and cadence. Ignore device laps.
 - [x] `get_activity_timeline({ id, interval_seconds, start_s, end_s })`: 10–60 second windows (default 30) with relative elapsed bounds, active and paused time, coverage, pace, HR, elevation and cadence. Optional time bounds let callers fit long activities into 360 rows.
 - [x] Document [timer and measurement conventions](../../README.md#optional-running-dynamics). Exclude gaps over 30 active seconds from sensor averages. Warn on missing readings and reject unreliable splits.
 

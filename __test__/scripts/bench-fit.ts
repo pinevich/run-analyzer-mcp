@@ -121,8 +121,7 @@ try {
           assert.equal(data.midpoint_s, duration / 2);
           assert.ok(Math.ceil(duration / data.window_seconds) <= 360);
           assert.equal(data.labeled_laps_complete, duration < 21600);
-          if (duration === 21600) assert.equal(data.efficiency_loss_pct, null);
-          else assert.ok(data.efficiency_loss_pct > 0);
+          assert.ok(data.efficiency_change_pct < 0);
           for (const half of [data.first_half, data.second_half]) {
             assert.equal(Object.keys(half.mechanics).length, 6);
             for (const sensor of Object.values<{ covered_s: number }>(half.mechanics))

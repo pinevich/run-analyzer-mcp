@@ -31,7 +31,9 @@ export const lapTriggers = [
 ] as const;
 type Lap = {
   lap: number;
-  label: (typeof lapLabels)[number];
+  label: (typeof lapLabels)[number] | null;
+  ascent_m?: number | null;
+  descent_m?: number | null;
   timer_s: number | null;
   distance_m: number | null;
   avg_hr_bpm: number | null;
@@ -79,7 +81,20 @@ type Definition = { global: number; little: boolean; size: number; offsets: Map<
 const fields: Record<number, Record<number, number>> = {
   0: { 0: 0 }, // file_id: type
   18: { 5: 0, 2: 134, 7: 134, 22: 132, 23: 132 }, // session: sport, start, elapsed milliseconds and vertical totals
-  19: { 2: 134, 7: 134, 8: 134, 9: 134, 15: 2, 16: 2, 19: 132, 23: 0, 24: 0, 71: 132 },
+  19: {
+    2: 134,
+    7: 134,
+    8: 134,
+    9: 134,
+    15: 2,
+    16: 2,
+    19: 132,
+    21: 132,
+    22: 132,
+    23: 0,
+    24: 0,
+    71: 132,
+  },
   20: {
     2: 132,
     3: 2,
@@ -198,13 +213,15 @@ export function decodeRun(bytes: Uint8Array): Run {
     if (global === 19) {
       lapCount++;
       const label = lapLabels[read(23) ?? -1];
-      if (label && labeledLaps.length < 360) {
+      if (labeledLaps.length < 360) {
         const timer = read(8),
           elapsed = read(7),
           distance = read(9);
         labeledLaps.push({
           lap: lapCount,
-          label,
+          label: label ?? null,
+          ascent_m: read(21),
+          descent_m: read(22),
           trigger: lapTriggers[read(24) ?? -1] ?? null,
           workout_step_index: read(71),
           elapsed_s: elapsed === null ? null : elapsed / 1000,

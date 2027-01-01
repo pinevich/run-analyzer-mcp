@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { pace, round } from "./metrics.ts";
-import { elevationProfile } from "./elevation.ts";
 import { lapLabels, lapTriggers, type Mechanics, type Run } from "./fit.ts";
 import { UserError, type Warn } from "./provider.ts";
 
@@ -20,13 +19,13 @@ const metrics = z.strictObject({
     ),
   hr_covered_s: z.number(),
   cadence_covered_s: z.number(),
-  elevation_covered_s: z.number(),
 });
-export const splitsSchema = z.strictObject({
-  session_ascent_m: measurement.describe(
-    "Whole-session ascent recorded in FIT. Prefer this to summing split estimates.",
-  ),
+const sessionElevation = {
+  session_ascent_m: measurement.describe("Whole-session ascent recorded in FIT."),
   session_descent_m: measurement.describe("Whole-session descent recorded in FIT."),
+};
+export const splitsSchema = z.strictObject({
+  ...sessionElevation,
   excluded_paused_distance_m: z
     .number()
     .nonnegative()
@@ -38,12 +37,6 @@ export const splitsSchema = z.strictObject({
       km: z.int(),
       partial: z.boolean(),
       max_hr_bpm: measurement,
-      ascent_m: measurement.describe(
-        "Estimated split ascent after filtering small elevation reversals.",
-      ),
-      descent_m: measurement.describe(
-        "Estimated split descent after filtering small elevation reversals.",
-      ),
     }),
   ),
 });
@@ -67,6 +60,7 @@ export const timelineSchema = z.strictObject({
           "Pace is based on movement below 0.5 m/s. Consider skipping this point in pace charts.",
         ),
       avg_elevation_m: measurement,
+      elevation_covered_s: z.number(),
     }),
   ),
 });
@@ -144,8 +138,6 @@ function bucket() {
     cadenceTime: 0,
     altitude: 0,
     altTime: 0,
-    up: 0,
-    down: 0,
   };
 }
 type Bucket = ReturnType<typeof bucket>;
@@ -158,7 +150,6 @@ function stats(b: Bucket) {
     covered_s: round(b.covered),
     hr_covered_s: round(b.hrTime),
     cadence_covered_s: round(b.cadenceTime),
-    elevation_covered_s: round(b.altTime),
     distance_m: b.unknown ? null : round(b.distance),
     pace_s_per_km: b.unknown ? null : pace(b.distance, b.timer),
     avg_hr_bpm: b.hrTime ? round(b.hr / b.hrTime) : null,
@@ -197,12 +188,7 @@ function splitDistances(points: Run["points"], timers: Run["timers"]) {
 
 // Divide movement among running seconds only, then
 // clip at either elapsed-time or kilometre boundaries. Timer stops can span windows.
-function aggregate(
-  run: Run,
-  warn: Warn,
-  query?: WindowQuery,
-  heights?: ReturnType<typeof elevationProfile>,
-) {
+function aggregate(run: Run, warn: Warn, query?: WindowQuery, includeAltitude = false) {
   const { points } = run;
   const issue = timerIssue(run);
   const timers = issue ? [] : run.timers;
@@ -304,15 +290,10 @@ function aggregate(
             out.cadence += seconds * b.cadence;
             out.cadenceTime += seconds;
           }
-          if (a.altitude !== null && b.altitude !== null) {
-            const slope =
-              ((heights?.[i] ?? b.altitude) - (heights?.[i - 1] ?? a.altitude)) / active;
-            out.altitude +=
-              seconds *
-              ((heights?.[i - 1] ?? a.altitude) + slope * (elapsed + (lo + hi) / 2 - from));
+          if (includeAltitude && a.altitude !== null && b.altitude !== null) {
+            const slope = (b.altitude - a.altitude) / active;
+            out.altitude += seconds * (a.altitude + slope * (elapsed + (lo + hi) / 2 - from));
             out.altTime += seconds;
-            out.up += Math.max(0, slope * seconds);
-            out.down += Math.max(0, -slope * seconds);
           }
         }
         if (hi >= to - 1e-8 || (query && hi >= end)) break;
@@ -323,7 +304,8 @@ function aggregate(
   for (const b of buckets) {
     if (b.hrTime < b.covered - 1e-6) issues.add("Heart rate is missing for some active time.");
     if (b.cadenceTime < b.covered - 1e-6) issues.add("Cadence is missing for some active time.");
-    if (b.altTime < b.covered - 1e-6) issues.add("Elevation is missing for some active time.");
+    if (includeAltitude && b.altTime < b.covered - 1e-6)
+      issues.add("Elevation is missing for some active time.");
   }
   for (const message of issues)
     warn({ component: "activity", ...new UserError(message).details() });
@@ -331,27 +313,24 @@ function aggregate(
 }
 
 export function splits(run: Run, warn: Warn) {
-  const { buckets, excluded } = aggregate(run, warn, undefined, elevationProfile(run));
+  const { buckets, excluded } = aggregate(run, warn);
   return {
     session_ascent_m: run.sessionAscent ?? null,
     session_descent_m: run.sessionDescent ?? null,
     excluded_paused_distance_m: excluded,
     splits: buckets.map((b, i) => {
-      const elevation = b.altTime > 0 && Math.abs(b.altTime - b.timer) < 1e-6;
       return {
         ...stats(b),
         km: i + 1,
         partial: round(b.distance) < 1000,
         max_hr_bpm: b.max || null,
-        ascent_m: elevation ? round(b.up) : null,
-        descent_m: elevation ? round(b.down) : null,
       };
     }),
   };
 }
 
 export function timeline(run: Run, query: WindowQuery, warn: Warn) {
-  const { buckets, start, end, issue } = aggregate(run, warn, query);
+  const { buckets, start, end, issue } = aggregate(run, warn, query, true);
   const last = run.timers.at(-1);
   const open = !issue && last && !last.running && last.t < end ? last.t : null;
   if (open !== null)
@@ -374,6 +353,7 @@ export function timeline(run: Run, query: WindowQuery, warn: Warn) {
         end_s: to,
         paused_s: issue || (open !== null && to > open) ? null : round(to - from - b.timer),
         avg_elevation_m: b.altTime ? round(b.altitude / b.altTime) : null,
+        elevation_covered_s: round(b.altTime),
       };
     }),
   };
@@ -381,9 +361,6 @@ export function timeline(run: Run, query: WindowQuery, warn: Warn) {
 
 const sensor = z.strictObject({ mean: z.number(), covered_s: z.number() }).optional();
 const halfSchema = metrics.extend({
-  vertical_change_m_per_km: measurement.describe(
-    "Estimated ascent plus descent per active kilometre after filtering reversals under 2 m.",
-  ),
   efficiency_m_per_beat: measurement,
   mechanics: z.strictObject({
     power_w: sensor,
@@ -395,6 +372,7 @@ const halfSchema = metrics.extend({
   }),
 });
 export const dynamicsSchema = z.strictObject({
+  ...sessionElevation,
   midpoint_s: z.number(),
   first_half: halfSchema,
   second_half: halfSchema,
@@ -409,17 +387,24 @@ export const dynamicsSchema = z.strictObject({
       "Elapsed limit for lap offsets. The FIT session can end after the final sensor sample.",
     ),
   speed_cv_pct: measurement,
-  efficiency_loss_pct: measurement,
-  withheld_reasons: z.array(z.string()),
+  efficiency_change_pct: measurement.describe(
+    "Second half versus first in metres per heartbeat. Positive means more metres per beat. No adjustment for terrain, pauses or effort.",
+  ),
   labeled_laps_complete: z.boolean(),
   labeled_laps: z.array(
     z.strictObject({
       lap: z.int(),
       label: z.enum([...lapLabels, "auto_lap", "session_end", "manual", "unclassified"]),
       timing_source: z.enum(["recorded", "elapsed", "elapsed_sequence", "partial"]).nullable(),
-      device_intensity: z.enum(lapLabels),
-      trigger: z.enum(lapTriggers).nullable(),
-      workout_step_index: z.int().nullable(),
+      device_intensity: z
+        .enum(lapLabels)
+        .nullable()
+        .optional()
+        .describe("Omitted when identical to label."),
+      ascent_m: measurement,
+      descent_m: measurement,
+      trigger: z.enum(lapTriggers).optional(),
+      workout_step_index: z.int().optional(),
       timer_s: measurement,
       distance_m: measurement,
       avg_hr_bpm: measurement,
@@ -431,17 +416,15 @@ export const dynamicsSchema = z.strictObject({
     }),
   ),
 });
-function half(b: Bucket, knownTimer: boolean) {
+function efficiency(b: Bucket, knownTimer: boolean) {
+  return knownTimer && !b.unknown && b.distance > 0 && b.hr > 0 && b.hrTime === b.timer
+    ? (60 * b.distance) / b.hr
+    : null;
+}
+function half(b: Bucket, efficiencyPerBeat: number | null) {
   return {
     ...stats(b),
-    vertical_change_m_per_km:
-      !b.unknown && b.distance > 0 && b.altTime === b.timer
-        ? round(((b.up + b.down) * 1000) / b.distance)
-        : null,
-    efficiency_m_per_beat:
-      knownTimer && !b.unknown && b.distance && b.hr && b.hrTime === b.timer
-        ? round((60 * b.distance) / b.hr)
-        : null,
+    efficiency_m_per_beat: efficiencyPerBeat === null ? null : round(efficiencyPerBeat),
     mechanics: Object.fromEntries(
       Object.entries(b.mechanics).map(([key, s]) => [
         key,
@@ -509,18 +492,15 @@ function lapTiming(laps: NonNullable<Run["labeledLaps"]>, complete: boolean, ela
 export function dynamics(run: Run, warn: Warn) {
   const elapsed = run.points.at(-1)!.t,
     midpoint_s = elapsed / 2;
-  const { buckets, issue } = aggregate(
-    run,
-    warn,
-    { interval_seconds: midpoint_s },
-    elevationProfile(run),
-  );
+  const { buckets, issue } = aggregate(run, warn, { interval_seconds: midpoint_s });
   const a = buckets[0]!,
     b = buckets[1]!;
   const last = run.timers.at(-1);
   const knownUntil = issue || !last ? 0 : last.running ? elapsed : last.t;
-  const first_half = half(a, knownUntil >= midpoint_s),
-    second_half = half(b, knownUntil >= elapsed);
+  const first = efficiency(a, knownUntil >= midpoint_s),
+    second = efficiency(b, knownUntil >= elapsed);
+  const first_half = half(a, first),
+    second_half = half(b, second);
   const window_seconds = Math.max(60, Math.ceil(elapsed / 360));
   const windows = aggregate(run, () => {}, { interval_seconds: window_seconds }).buckets;
   const speeds = windows
@@ -531,29 +511,13 @@ export function dynamics(run: Run, warn: Warn) {
     speeds.length >= 2 && avg
       ? (100 * Math.sqrt(speeds.reduce((sum, s) => sum + (s - avg) ** 2, 0) / speeds.length)) / avg
       : null;
-  const reasons: string[] = [];
-  if (elapsed < 1800) reasons.push("Under 30 minutes.");
   const paused_s = knownUntil < elapsed ? null : elapsed - a.timer - b.timer;
-  if (paused_s === null) reasons.push(issue ?? "Timer stop without a recorded restart.");
-  else if (paused_s > 0) reasons.push(`Timer paused for ${paused_s} seconds.`);
-  if (buckets.some((h) => h.unknown || !h.distance || !h.hr || h.hrTime < h.timer))
-    reasons.push("Incomplete distance or HR.");
-  for (const [name, h] of [
-    ["First", a],
-    ["Second", b],
-  ] as const) {
-    if (h.altTime < h.timer) reasons.push(`${name} half: incomplete elevation.`);
-    else if (!h.unknown && h.distance > 0 && h.up + h.down > h.distance * 0.02)
-      reasons.push(`${name} half: combined ascent and descent exceeded 20 m/km.`);
-  }
-  if (cv === null)
-    reasons.push("Need at least two complete speed windows with positive mean speed.");
-  else if (cv > 5) reasons.push("Speed variation exceeded 5%.");
   const laps = run.labeledLaps ?? [];
   // Watches can mark every ordinary split as "interval". Require separate
   // evidence of a workout step or a recorded rest/recovery phase.
   const recovery = laps.some((l) => l.label === "rest" || l.label === "recovery");
   const classified = laps.map((l) => {
+    if (l.label === null) return "unclassified";
     if (l.label !== "interval" || l.workout_step_index != null) return l.label;
     if (l.trigger === "distance" || l.trigger === "time") return "auto_lap";
     if (l.trigger === "session_end") return "session_end";
@@ -561,18 +525,15 @@ export function dynamics(run: Run, warn: Warn) {
     if (recovery) return "interval";
     return "unclassified";
   });
-  if (recovery || classified.includes("interval"))
-    reasons.push("Device reports intervals or recovery.");
   const complete = laps.length > 0 && laps.length === run.lapCount;
   // Sensor samples can end before the session does. Do not extend the
   // sampled halves or invent sensor readings to cover the remaining time.
   const lap_clock_s = run.sessionElapsed ?? elapsed;
   const timing = lapTiming(laps, complete && lap_clock_s >= elapsed - 1, lap_clock_s);
   if (laps.length && !complete) {
-    reasons.push("Incomplete lap labels.");
     warn({
       component: "activity",
-      ...new UserError("Only labeled laps are shown, up to 360.").details(),
+      ...new UserError("Incomplete device lap list. Up to 360 laps are shown.").details(),
     });
   }
   const change = (x: number | null, y: number | null) =>
@@ -588,22 +549,23 @@ export function dynamics(run: Run, warn: Warn) {
     pace_change_s_per_km: change(first_half.pace_s_per_km, second_half.pace_s_per_km),
     cadence_change_spm: change(first_half.avg_cadence_spm, second_half.avg_cadence_spm),
     speed_cv_pct: cv === null ? null : round(cv),
-    // With complete active coverage, distance / integrated HR is proportional to metres per beat.
-    efficiency_loss_pct: reasons.length
-      ? null
-      : round(100 * (1 - b.distance / b.hr / (a.distance / a.hr))),
-    withheld_reasons: reasons,
+    session_ascent_m: run.sessionAscent ?? null,
+    session_descent_m: run.sessionDescent ?? null,
+    efficiency_change_pct:
+      first === null || second === null ? null : round(100 * (second / first - 1)),
     labeled_laps_complete: complete,
     labeled_laps: laps.map((lap, i) => {
       return {
         lap: lap.lap,
+        ascent_m: lap.ascent_m ?? null,
+        descent_m: lap.descent_m ?? null,
         timer_s: lap.timer_s,
         distance_m: lap.distance_m,
         avg_hr_bpm: lap.avg_hr_bpm,
         label: classified[i]!,
-        device_intensity: lap.label,
-        trigger: lap.trigger ?? null,
-        workout_step_index: lap.workout_step_index ?? null,
+        ...(lap.label !== classified[i] && { device_intensity: lap.label }),
+        ...(lap.trigger != null && { trigger: lap.trigger }),
+        ...(lap.workout_step_index != null && { workout_step_index: lap.workout_step_index }),
         ...timing[i]!,
         pace_s_per_km: pace(lap.distance_m, lap.timer_s),
         max_hr_bpm: lap.max_hr_bpm ?? null,
