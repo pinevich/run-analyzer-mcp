@@ -216,7 +216,7 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
       {
         title: "Running splits by kilometre",
         description:
-          "Download one running FIT by ID for kilometre splits, final partial distance, timer seconds and pace, average/peak HR, power, ascent, descent and cadence. Report excluded_paused_distance_m if positive. Timer time may include stationary periods. For device laps use get_running_dynamics.",
+          "Download one running FIT by ID for kilometre splits, final partial distance, timer seconds, pace, HR, power, elevation and cadence. Use session_ascent_m and session_descent_m for recorded totals. Split estimates filter reversals under 2 m and may differ. Report excluded_paused_distance_m if positive. Timer time may include stationary periods.",
         inputSchema: api.splits.inputSchema,
         outputSchema: api.splits.outputSchema,
         annotations,

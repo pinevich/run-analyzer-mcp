@@ -201,7 +201,9 @@ For local use, add `--fit` after `src/stdio.ts` as a separate argument, then res
 
 **Drift:** `efficiency_loss_pct` measures the decline in metres per heartbeat between halves. It requires 30 minutes, a continuous timer, complete distance, HR and elevation, at most 20 m of vertical change per km in each half, and speed variation (`speed_cv_pct`) at most 5%. Structured intervals, rest, recovery or incomplete lap labels can also rule it out. See `withheld_reasons`.
 
-When drift is unavailable, check `paused_s`, `complete_speed_windows` and each half’s `vertical_change_m_per_km`. This last value adds ascent and descent, including small sensor fluctuations. You can still compare `efficiency_m_per_beat` when both halves have readings.
+When drift is unavailable, check `paused_s`, `complete_speed_windows` and each half’s `vertical_change_m_per_km`. You can still compare `efficiency_m_per_beat` when both halves have readings.
+
+**Elevation:** For the whole run, use `session_ascent_m` and `session_descent_m` from the FIT file, or the totals in `get_activity_details`. Split estimates and drift checks filter elevation reversals under 2 m to reduce sensor noise. This can hide small hills. Split totals can differ from Garmin’s. Timeline elevations keep the original samples.
 
 **Slow movement:** At speeds above zero and below 0.5 m/s, the timeline keeps the pace and adds `low_movement: true`. You can skip these points in pace charts. For overall pace, divide total timer seconds by total kilometres.
 

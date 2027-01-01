@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { zipSync } from "fflate";
 import { decodeRun, fitCrc, type Run } from "../src/fit.ts";
+import { elevationProfile } from "../src/elevation.ts";
 import { activityFile } from "../src/fit-archive.ts";
 import { encodeRun } from "./fixtures/demo-fit.ts";
 import {
@@ -401,6 +402,51 @@ test("session elapsed time can verify lap offsets after the last sensor record",
     assert.ok(read(clock).labeled_laps.every((l) => l.timing_source === null));
 });
 
+test("recorded FIT totals stay separate from split estimates and gradual climbs survive filtering", () => {
+  const data = decodeRun(
+    encodeRun({
+      points: [0, 1, 2, 1, 3, 4, 5, 4, 5, 3, 2].map((h, i) => point(i * 10, i * 30, 140, h)),
+      timers: [{ t: 0, running: true }],
+      sessionAscent: 6,
+      sessionDescent: 0,
+    }),
+  );
+  const before = structuredClone(data);
+  const result = splits(data, none);
+  assert.equal(result.session_ascent_m, 6);
+  assert.equal(result.session_descent_m, 0);
+  assert.equal(result.splits[0]?.ascent_m, 5);
+  assert.equal(result.splits[0]?.descent_m, 3);
+  assert.deepEqual(data, before);
+  assert.equal(timeline(data, { interval_seconds: 10 }, none).windows[2]?.avg_elevation_m, 1.5);
+  assert.equal(splits(run, none).session_ascent_m, null);
+});
+
+test("elevation smoothing stops at pauses, gaps and missing samples", () => {
+  const points: Run["points"] = [0, 1, 0, 0, 1, 0].map((h, i) => point(i * 10, i * 30, 140, h));
+  assert.deepEqual(elevationProfile({ points, timers: [] }), [0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(
+    elevationProfile({
+      points,
+      timers: [
+        { t: 0, running: true },
+        { t: 10, running: false },
+        { t: 20, running: true },
+      ],
+    }),
+    [0, 1, 0, 0, 0, 0],
+  );
+  assert.deepEqual(
+    elevationProfile({
+      points: points.map((p, i) => ({ ...p, t: p.t + (i >= 2 ? 40 : 0) })),
+      timers: [],
+    }),
+    [0, 1, 0, 0, 0, 0],
+  );
+  points[2]!.altitude = null;
+  assert.deepEqual(elevationProfile({ points, timers: [] }), [0, 1, null, 0, 0, 0]);
+});
+
 test("drift distinguishes sensor gaps, elevation noise and variable speed", () => {
   const points = Array.from({ length: 181 }, (_, i) => point(i * 10, i * 30, 140, 10));
   const read = (data: Run["points"]) =>
@@ -409,11 +455,14 @@ test("drift distinguishes sensor gaps, elevation noise and variable speed", () =
   assert.equal(steady.complete_speed_windows, 30);
   assert.equal(steady.efficiency_loss_pct, 0);
   const noise = read(points.map((p, i) => ({ ...p, altitude: i <= 90 ? 10 + (i % 2) * 0.9 : 10 })));
-  assert.equal(noise.first_half.vertical_change_m_per_km, 30);
-  assert.deepEqual(noise.withheld_reasons, [
+  assert.equal(noise.first_half.vertical_change_m_per_km, 0);
+  assert.equal(noise.efficiency_loss_pct, 0);
+  const hill = read(points.map((p, i) => ({ ...p, altitude: Math.min(90, i) * 0.9 })));
+  assert.equal(hill.first_half.vertical_change_m_per_km, 30);
+  assert.deepEqual(hill.withheld_reasons, [
     "First half: combined ascent and descent exceeded 20 m/km.",
   ]);
-  assert.equal(noise.efficiency_loss_pct, null);
+  assert.equal(hill.efficiency_loss_pct, null);
   const gap = read(points.map((p, i) => (i === 120 ? { ...p, altitude: null } : p)));
   assert.equal(gap.second_half.vertical_change_m_per_km, null);
   assert.deepEqual(gap.withheld_reasons, ["Second half: incomplete elevation."]);

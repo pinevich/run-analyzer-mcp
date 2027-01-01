@@ -53,6 +53,8 @@ export type Point = {
 };
 export type Run = {
   sessionElapsed?: number;
+  sessionAscent?: number;
+  sessionDescent?: number;
   points: Point[];
   timers: { t: number; running: boolean }[];
   labeledLaps?: Lap[];
@@ -76,7 +78,7 @@ type Definition = { global: number; little: boolean; size: number; offsets: Map<
 // Global message -> field number -> FIT base type. Never decode GPS, text or device IDs.
 const fields: Record<number, Record<number, number>> = {
   0: { 0: 0 }, // file_id: type
-  18: { 5: 0, 2: 134, 7: 134 }, // session: sport, start, elapsed milliseconds
+  18: { 5: 0, 2: 134, 7: 134, 22: 132, 23: 132 }, // session: sport, start, elapsed milliseconds and vertical totals
   19: { 2: 134, 7: 134, 8: 134, 9: 134, 15: 2, 16: 2, 19: 132, 23: 0, 24: 0, 71: 132 },
   20: {
     2: 132,
@@ -111,6 +113,7 @@ export function decodeRun(bytes: Uint8Array): Run {
     files = 0,
     messages = 0;
   let sessionElapsed: number | undefined;
+  let sessionAscent: number | undefined, sessionDescent: number | undefined;
   const points: Point[] = [],
     timers: Run["timers"] = [];
   while (pos < end) {
@@ -184,6 +187,8 @@ export function decodeRun(bytes: Uint8Array): Run {
       start = read(2) ?? undefined;
       const duration = read(7);
       if (duration && duration <= 86400000) sessionElapsed = duration / 1000;
+      sessionAscent = read(22) ?? undefined;
+      sessionDescent = read(23) ?? undefined;
     }
     if (global === 21 && read(0) === 0) {
       const type = read(1);
@@ -249,6 +254,8 @@ export function decodeRun(bytes: Uint8Array): Run {
     points,
     timers,
     ...(sessionElapsed && { sessionElapsed }),
+    ...(sessionAscent !== undefined && { sessionAscent }),
+    ...(sessionDescent !== undefined && { sessionDescent }),
     ...(labeledLaps.length && { labeledLaps, lapCount }),
   };
 }

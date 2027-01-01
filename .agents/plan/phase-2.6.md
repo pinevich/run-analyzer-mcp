@@ -1,5 +1,7 @@
 # 2.6 — Running dynamics
 
+- [x] Use the [filtered elevation profile](phase-2.12.md) to reduce false exclusions from accumulated sensor noise. A real hill still blocks drift when the limit is exceeded.
+
 - [x] [Drift follow-up](phase-2.12.md): test steady speed, variable speed, a missing elevation sample and high-frequency elevation changes separately. Show measurements alongside eligibility reasons.
 
 - [x] Add FIT-only `get_running_dynamics`: compare elapsed halves, pacing consistency, cadence and steady-run efficiency loss with sensor coverage. Use conservative descriptive filters in the README; do not diagnose fatigue.

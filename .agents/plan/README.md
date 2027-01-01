@@ -18,7 +18,7 @@ Decision: 1 January 2027. Each phase is a separately authorized step.
 | [2.9 — Request errors and zone coverage](phase-2.9.md) | Matching text and structured tool errors verified |
 | [2.10 — FIT readiness](phase-2.10.md) | Private pilot enabled; production CPU and memory unverified |
 | [2.11 — Power and pauses](phase-2.11.md) | Pause-distance regression covered; 97 tests passed |
-| [2.12 — Efficiency and intervals](phase-2.12.md) | Session clock discrepancy confirmed; drift exclusions measured |
+| [2.12 — Efficiency and intervals](phase-2.12.md) | Filtered elevation for drift and splits; recorded totals separate |
 | [2.13 — Thresholds and recovery](phase-2.13.md) | Invalid dates isolated across recovery, trends and load |
 | [2.14 — Feedback validation](phase-2.14.md) | Private FIT enabled; all four analyses passed local live validation |
 | [Distribution 2.3–2.6](phase-distribution.md) | [0.1.0 published](https://www.npmjs.com/package/run-analyzer-mcp/v/0.1.0) from `01c403c`. [Release guide](../../RELEASING.md) |

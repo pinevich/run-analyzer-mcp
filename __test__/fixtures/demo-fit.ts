@@ -128,11 +128,24 @@ export function encodeRun(run: Run, sport = 1) {
     u32(epoch + e.t);
     bytes.push(0, e.running ? 0 : 4);
   }
-  define(4, 18, [2, 4, 134, 5, 1, 0, ...(run.sessionElapsed === undefined ? [] : [7, 4, 134])]);
+  define(4, 18, [
+    2,
+    4,
+    134,
+    5,
+    1,
+    0,
+    ...(run.sessionElapsed === undefined ? [] : [7, 4, 134]),
+    ...(run.sessionAscent === undefined ? [] : [22, 2, 132, 23, 2, 132]),
+  ]);
   bytes.push(4);
   u32(epoch);
   bytes.push(sport);
   if (run.sessionElapsed !== undefined) u32(Math.round(run.sessionElapsed * 1000));
+  if (run.sessionAscent !== undefined) {
+    u16(run.sessionAscent);
+    u16(run.sessionDescent ?? 65535);
+  }
   const file = new Uint8Array(bytes.length + 16);
   file.set([14, 32, 0, 0, 0, 0, 0, 0, 46, 70, 73, 84]);
   const view = new DataView(file.buffer);
