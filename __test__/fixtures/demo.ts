@@ -53,6 +53,37 @@ export function fixtureFetch(
   return async (url, options) => {
     const { pathname, searchParams: q } = new URL(url);
     if (options.method === "POST" && pathname.endsWith("/token")) return new Response("demo-token");
+    if (
+      pathname === "/biometric-service/heartRateZones/v2" &&
+      q.get("generateDefaults") === "false"
+    )
+      return Response.json([
+        {
+          sport: "RUNNING",
+          trainingMethod: "HR_MAX",
+          zone1Floor: 95,
+          zone2Floor: 114,
+          zone3Floor: 133,
+          zone4Floor: 152,
+          zone5Floor: 171,
+          maxHeartRateUsed: 190,
+        },
+      ]);
+    if (
+      pathname.startsWith("/metrics-service/metrics/maxmet/daily/") &&
+      q.get("sport") === "RUNNING"
+    )
+      return Response.json([
+        { generic: { calendarDate: pathname.split("/").at(-1), vo2MaxPreciseValue: 48.6 } },
+      ]);
+    if (pathname.endsWith("/workouts"))
+      return Response.json([
+        {
+          sport: "RUNNING",
+          workoutName: "private-name",
+          steps: [{ intensity: "WARMUP", notes: "private-note" }, { intensity: "ACTIVE" }],
+        },
+      ]);
     if (pathname.startsWith("/download-service/files/activity/")) {
       const run = activities.find((a) => String(a.activityId) === pathname.split("/").at(-1));
       if (run?.activityType.typeKey !== "running" || !run.distance)

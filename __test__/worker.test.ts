@@ -208,7 +208,7 @@ test("signed owner can discover and call the same tools over streamable HTTP", a
   );
   try {
     await client.connect(transport);
-    assert.equal((await client.listTools()).tools.length, 8);
+    assert.equal((await client.listTools()).tools.length, 11);
     const result = await client.callTool({ name: "get_activities", arguments: { limit: 1 } });
     const json = JSON.stringify(result.structuredContent);
     assert.match(json, /"id":"103"/);
