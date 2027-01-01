@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { pace, round } from "./metrics.ts";
-import type { Run } from "./fit.ts";
+import { lapLabels, type Mechanics, type Run } from "./fit.ts";
 import { UserError, type Warn } from "./provider.ts";
 
 const measurement = z.number().nullable();
@@ -44,6 +44,7 @@ export const timelineSchema = z.strictObject({
 export type WindowQuery = { interval_seconds: number; start_s?: number; end_s?: number };
 function bucket() {
   return {
+    mechanics: {} as Partial<Record<keyof Mechanics, { total: number; seconds: number }>>,
     timer: 0,
     covered: 0,
     distance: 0,
@@ -152,6 +153,12 @@ function aggregate({ points, timers }: Run, warn: Warn, query?: WindowQuery) {
             throw new UserError("Recording gap crosses a kilometre boundary.");
         } else {
           out.covered += seconds;
+          if (b.mechanics)
+            for (const key of Object.keys(b.mechanics) as (keyof Mechanics)[]) {
+              const sensor = (out.mechanics[key] ??= { total: 0, seconds: 0 });
+              sensor.total += b.mechanics[key]! * seconds;
+              sensor.seconds += seconds;
+            }
           if (b.hr !== null) {
             out.hr += seconds * b.hr;
             out.hrTime += seconds;
@@ -217,5 +224,100 @@ export function timeline(run: Run, query: WindowQuery, warn: Warn) {
         avg_elevation_m: b.altTime ? round(b.altitude / b.altTime) : null,
       };
     }),
+  };
+}
+
+const sensor = z.strictObject({ mean: z.number(), covered_s: z.number() }).optional();
+const halfSchema = metrics.extend({
+  mechanics: z.strictObject({
+    power_w: sensor,
+    vertical_oscillation_mm: sensor,
+    ground_contact_ms: sensor,
+    vertical_ratio_pct: sensor,
+    ground_contact_balance_pct: sensor,
+    step_length_mm: sensor,
+  }),
+});
+export const dynamicsSchema = z.strictObject({
+  midpoint_s: z.number(),
+  first_half: halfSchema,
+  second_half: halfSchema,
+  pace_change_s_per_km: measurement,
+  cadence_change_spm: measurement,
+  window_seconds: z.number(),
+  speed_cv_pct: measurement,
+  efficiency_loss_pct: measurement,
+  withheld_reasons: z.array(z.string()),
+  labeled_laps: z.array(
+    z.strictObject({
+      lap: z.int(),
+      label: z.enum(lapLabels),
+      timer_s: measurement,
+      distance_m: measurement,
+      avg_hr_bpm: measurement,
+    }),
+  ),
+});
+function half(b: Bucket) {
+  return {
+    ...stats(b),
+    mechanics: Object.fromEntries(
+      Object.entries(b.mechanics).map(([key, s]) => [
+        key,
+        { mean: round(s.total / s.seconds), covered_s: round(s.seconds) },
+      ]),
+    ),
+  };
+}
+export function dynamics(run: Run, warn: Warn) {
+  const elapsed = run.points.at(-1)!.t,
+    midpoint_s = elapsed / 2;
+  const { buckets } = aggregate(run, warn, { interval_seconds: midpoint_s });
+  const a = buckets[0]!,
+    b = buckets[1]!;
+  const first_half = half(a),
+    second_half = half(b);
+  const window_seconds = Math.max(60, Math.ceil(elapsed / 360));
+  const windows = aggregate(run, () => {}, { interval_seconds: window_seconds }).buckets;
+  const speeds = windows
+    .filter((w) => w.timer === window_seconds && !w.unknown)
+    .map((w) => w.distance / w.timer);
+  const avg = speeds.reduce((sum, s) => sum + s, 0) / speeds.length;
+  const cv =
+    speeds.length >= 2 && avg
+      ? (100 * Math.sqrt(speeds.reduce((sum, s) => sum + (s - avg) ** 2, 0) / speeds.length)) / avg
+      : null;
+  const reasons: string[] = [];
+  if (elapsed < 1800) reasons.push("Under 30 minutes.");
+  if (!run.timers.length || a.timer + b.timer !== elapsed) reasons.push("Paused or unknown timer.");
+  if (buckets.some((h) => h.unknown || !h.distance || !h.hr || h.hrTime < h.timer))
+    reasons.push("Incomplete distance or HR.");
+  if (buckets.some((h) => h.altTime < h.timer || h.up + h.down > h.distance * 0.02))
+    reasons.push("Missing elevation or over 20 m total vertical change per km in a half.");
+  if (cv === null || cv > 5) reasons.push("Insufficient steady speed windows.");
+  const laps = run.labeledLaps ?? [];
+  if (laps.some((l) => ["interval", "rest", "recovery"].includes(l.label)))
+    reasons.push("Device reports intervals or recovery.");
+  if (laps.length && laps.length !== run.lapCount)
+    warn({
+      component: "activity",
+      ...new UserError("Only labeled laps are shown, up to 360.").details(),
+    });
+  const change = (x: number | null, y: number | null) =>
+    x === null || y === null ? null : round(y - x);
+  return {
+    midpoint_s,
+    first_half,
+    second_half,
+    window_seconds,
+    pace_change_s_per_km: change(first_half.pace_s_per_km, second_half.pace_s_per_km),
+    cadence_change_spm: change(first_half.avg_cadence_spm, second_half.avg_cadence_spm),
+    speed_cv_pct: cv === null ? null : round(cv),
+    // With complete active coverage, distance / integrated HR is proportional to metres per beat.
+    efficiency_loss_pct: reasons.length
+      ? null
+      : round(100 * (1 - b.distance / b.hr / (a.distance / a.hr))),
+    withheld_reasons: reasons,
+    labeled_laps: laps,
   };
 }

@@ -4,7 +4,7 @@ import { zipSync } from "fflate";
 import { decodeRun, fitCrc, type Run } from "../src/fit.ts";
 import { activityFile } from "../src/fit-archive.ts";
 import { encodeRun } from "./fixtures/demo-fit.ts";
-import { splits, timeline } from "../src/dynamics.ts";
+import { splits, timeline, dynamics } from "../src/dynamics.ts";
 import { garmin } from "../src/garmin.ts";
 import { GarminPersonalProvider } from "../src/garmin-provider.ts";
 
@@ -25,6 +25,43 @@ const run: Run = {
   ],
 };
 const none = () => assert.fail("Unexpected coverage warning");
+test("steady drift uses complete halves, sensor units and FIT lap labels", () => {
+  const mechanics = {
+    power_w: 240,
+    vertical_oscillation_mm: 81.2,
+    vertical_ratio_pct: 8.21,
+    ground_contact_ms: 227.3,
+    ground_contact_balance_pct: 50.12,
+    step_length_mm: 990.1,
+  };
+  const steady: Run = {
+    points: Array.from({ length: 181 }, (_, i) => ({
+      ...point(i * 10, i * 30, i <= 90 ? 135 : 150, 10, i <= 90 ? 170 : 168),
+      mechanics,
+    })),
+    timers: [{ t: 0, running: true }],
+  };
+  const analyze = (r: Run) => dynamics(decodeRun(encodeRun(r)), () => {});
+  const result = analyze(steady);
+  assert.equal(result.efficiency_loss_pct, 10);
+  assert.equal(result.cadence_change_spm, -2);
+  for (const [key, mean] of Object.entries(mechanics))
+    assert.deepEqual(result.first_half.mechanics[key], { mean, covered_s: 900 });
+  const labeledLaps = [
+    { lap: 1, label: "interval" as const, distance_m: 5400, timer_s: 1800, avg_hr_bpm: 143 },
+  ];
+  const labeled = analyze({ ...steady, labeledLaps });
+  assert.deepEqual(labeled.labeled_laps, labeledLaps);
+  assert.equal(labeled.efficiency_loss_pct, null);
+  assert.equal(analyze({ ...steady, timers: run.timers }).efficiency_loss_pct, null);
+  assert.equal(
+    analyze({ ...steady, points: steady.points.map((p) => ({ ...p, altitude: p.t })) })
+      .efficiency_loss_pct,
+    null,
+  );
+  steady.points[2]!.hr = null;
+  assert.equal(analyze(steady).efficiency_loss_pct, null);
+});
 const archive = (file: Uint8Array) => new Response(zipSync({ "private.fit": file }).slice());
 
 test("recorded timer pauses, weighted sensor means, fractional cadence and negative altitude", () => {

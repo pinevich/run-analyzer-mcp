@@ -21,7 +21,14 @@ import {
   loadSchema,
 } from "./planning.ts";
 import { recovery, training, warnMissing } from "./analytics.ts";
-import { splits, splitsSchema, timeline, timelineSchema } from "./dynamics.ts";
+import {
+  splits,
+  splitsSchema,
+  timeline,
+  timelineSchema,
+  dynamics,
+  dynamicsSchema,
+} from "./dynamics.ts";
 
 const annotations = {
   readOnlyHint: true,
@@ -275,6 +282,18 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
       if (!provider.getRun) throw new UserError("Activity files are unavailable.", "disabled");
       return provider.getRun(id);
     }
+    server.registerTool(
+      "get_running_dynamics",
+      {
+        title: "Run halves, mechanics, labeled laps and drift",
+        description:
+          "Download one running FIT by ID. Compare elapsed halves, cadence, available mechanics and speed variability. Positive efficiency loss means fewer metres per heartbeat in the second half; only estimated for steady runs. Missing mechanics are unavailable. Up to 360 device-labeled laps, never inferred intervals.",
+        inputSchema: detailQuery,
+        outputSchema: output(dynamicsSchema),
+        annotations,
+      },
+      ({ id }) => result(async (p, warn) => dynamics(await run(p, id), warn)),
+    );
     server.registerTool(
       "get_activity_splits",
       {
