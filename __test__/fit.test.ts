@@ -201,6 +201,34 @@ test("bounded ZIP handling rejects ambiguous, corrupt and oversized archives wit
   await assert.rejects(activityFile(new Response(forged)), /size/);
 });
 
+test("ZIP rejects inconsistent local headers, descriptors and hidden extra data", async () => {
+  const bytes = encodeRun(run);
+  const zip = zipSync({ "run.fit": bytes }, { level: 0 }).slice();
+  assert.deepEqual(await activityFile(new Response(zip)), bytes);
+  for (const i of [6, 8, 14, 18, 22, 30]) {
+    const altered = zip.slice();
+    altered[i] = altered[i]! ^ 1;
+    await assert.rejects(activityFile(new Response(altered)), /valid ZIP/);
+  }
+  const trailing = new Uint8Array(zip.length + 1);
+  trailing.set(zip);
+  await assert.rejects(activityFile(new Response(trailing)), /valid ZIP/);
+  const view = new DataView(zip.buffer);
+  const dir = view.getUint32(zip.length - 6, true);
+  const descriptor = new Uint8Array(zip.length + 16);
+  descriptor.set(zip.subarray(0, dir));
+  descriptor.set([80, 75, 7, 8], dir);
+  descriptor.set(zip.subarray(14, 26), dir + 4);
+  descriptor.set(zip.subarray(dir), dir + 16);
+  descriptor.fill(0, 14, 26);
+  descriptor[6] = 8;
+  descriptor[dir + 16 + 8] = 8;
+  new DataView(descriptor.buffer).setUint32(descriptor.length - 6, dir + 16, true);
+  assert.deepEqual(await activityFile(new Response(descriptor)), bytes);
+  descriptor[dir + 4] = descriptor[dir + 4]! ^ 1;
+  await assert.rejects(activityFile(new Response(descriptor)), /valid ZIP/);
+});
+
 test("FIT reads big-endian records and compressed timestamps across a 32-second rollover", () => {
   // Separate wire fixture: 12-byte header, local record 1, developer field, enhanced altitude.
   const body = [

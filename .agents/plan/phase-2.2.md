@@ -19,6 +19,8 @@ Summary data cannot show how pace and heart rate change within a run. Two option
 
 ## Acceptance
 
+- [x] Evaluate `@zip.js/zip.js` 2.33.0 with the native core, strict mode, bounded output, 4 KiB chunks and signature/overlap checks. 55 tests passed, including descriptor checks. A separate synthetic probe with eight extra bytes before the directory was accepted. Keep this branch experimental: the original reader rejects that layout, and the gzip bundle grew from 256.35 to 334.33 KiB.
+
 - [x] PR #1 review: when session start is missing, use the first timer start at or before the first record to preserve elapsed time. Compute peak HR from the same active interval readings as mean HR so a split cannot report a lower peak than mean. Node 24 checks passed with 54 synthetic tests, including delayed first samples, split boundaries and pauses. The routing scores below predate the updated tool descriptions.
 
 - [x] Verify independent numerical answers, pauses, smart recording, partial windows, missing data, compressed timestamps, corrupt files and oversized archives.
