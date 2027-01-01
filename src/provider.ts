@@ -69,7 +69,11 @@ export const activityId = z.string().regex(/^[1-9]\d{0,18}$/);
 export const activitySchema = z.strictObject({
   id: z.string(),
   sport: z.string().min(1).nullable(),
-  start_local: z.string().min(1).nullable(),
+  start_local: z
+    .string()
+    .min(1)
+    .nullable()
+    .describe("Garmin local date and time as YYYY-MM-DDTHH:mm:ss, without a time zone."),
   distance_m: measurement,
   duration_s: measurement,
   pace_s_per_km: measurement,

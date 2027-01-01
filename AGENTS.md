@@ -16,6 +16,7 @@ When fixing a recurring bug, add a synthetic regression test and a one-line prev
 - Share one transient GET retry per tool call. Keep the single 401 refresh separate, never replay failed token POSTs and honor service-specific `Retry-After` across calls.
 - Calculate split mean and peak heart rate from the same active intervals.
 - Never infer a structured workout from FIT intensity alone. Use elapsed lap durations for timing, never timer durations.
+- Check lap duration totals against the FIT session clock. Keep sensor analysis within recorded samples.
 - Exclude distance gained wholly during confirmed timer pauses before placing kilometre boundaries; reject missing or reset distances.
 - Keep activity date limits separate from page sizes and never echo submitted values in validation errors.
 - Match zone enrichment by exact activity ID and local date; leave unexplained time unclassified.

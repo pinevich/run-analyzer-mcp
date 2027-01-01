@@ -18,7 +18,7 @@ Decision: 1 January 2027. Each phase is a separately authorized step.
 | [2.9 — Request errors and zone coverage](phase-2.9.md) | Matching text and structured tool errors verified |
 | [2.10 — FIT readiness](phase-2.10.md) | Private pilot enabled; production CPU and memory unverified |
 | [2.11 — Power and pauses](phase-2.11.md) | Pause-distance regression covered; 97 tests passed |
-| [2.12 — Efficiency and intervals](phase-2.12.md) | Auto-laps confirmed on one recording; timing fallback tested synthetically |
+| [2.12 — Efficiency and intervals](phase-2.12.md) | Session clock discrepancy confirmed; drift exclusions measured |
 | [2.13 — Thresholds and recovery](phase-2.13.md) | Measured threshold availability separate from zone settings |
 | [2.14 — Feedback validation](phase-2.14.md) | Private FIT enabled; all four analyses passed local live validation |
 | [Distribution 2.3–2.6](phase-distribution.md) | npm dry run passed; native storage verified on macOS, Linux and Windows. [Release guide](../../RELEASING.md) |
