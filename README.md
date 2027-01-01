@@ -4,6 +4,7 @@
 [![CI](https://github.com/tUnknownLegend/run-analyzer-mcp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tUnknownLegend/run-analyzer-mcp/actions/workflows/ci.yml)
 [![Node 24+](https://img.shields.io/badge/Node.js-24%2B-43853d)](https://nodejs.org/)
 [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![MCP Registry](https://img.shields.io/badge/MCP-Registry-232323)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.tUnknownLegend%2Frun-analyzer-mcp/versions/latest)
 
 Run Analyzer is an independent, read-only MCP server and TypeScript SDK for one Garmin Connect account. Use your own key for personal, non-commercial analysis of activities, training, sleep and recovery.
 
