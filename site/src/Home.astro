@@ -1,0 +1,194 @@
+---
+import { Site } from "./Site";
+import Demo from "./Demo.astro";
+import Language from "./Language";
+interface Props {
+  ru: boolean;
+}
+const { ru } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const enUrl = new URL(base, Astro.site);
+const ruUrl = new URL("ru/", enUrl);
+const title = ru
+  ? "Run Analyzer — анализ пробежек из Garmin Connect"
+  : "Run Analyzer — Garmin Connect running analysis for AI assistants";
+const intro = ru
+  ? "Спросите ИИ-ассистента о темпе, пульсе и сне по данным Garmin Connect. Доступ только для чтения."
+  : "Check pace, heart rate and sleep in your AI assistant with read-only access to Garmin Connect.";
+---
+
+<!doctype html>
+<html lang={ru ? "ru" : "en"}>
+  <head>
+    <meta charset="utf-8" />
+    <script is:inline>
+      if (
+        document.documentElement.lang === "en" &&
+        new URLSearchParams(location.search).get("lang") !== "en"
+      ) {
+        let saved;
+        try {
+          saved = localStorage.getItem("run-analyzer.language");
+        } catch {
+          /* Browser storage is optional. */
+        }
+        if (saved === "ru" || (saved !== "en" && /^ru(?:-|$)/i.test(navigator.language))) {
+          location.replace(new URL("./ru/" + location.search + location.hash, location.href));
+        }
+      }
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={intro} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={intro} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={ru ? ruUrl : enUrl} />
+    <meta property="og:image" content={new URL("preview.png", enUrl)} />
+    <meta property="og:locale" content={ru ? "ru_RU" : "en_US"} />
+    <link rel="canonical" href={ru ? ruUrl : enUrl} />
+    <link rel="alternate" hreflang="en" href={enUrl} />
+    <link rel="alternate" hreflang="ru" href={ruUrl} />
+    <link rel="icon" href={`${base}mark.svg`} />
+    <link rel="sitemap" href={`${base}sitemap-index.xml`} />
+  </head>
+  <body>
+    <Site ru={ru} base={base} intro={intro}>
+      <div slot="language" id="language">
+        <Language client:load ru={ru} />
+        <noscript>
+          <a href={ru ? base : `${base}ru/`}>{ru ? "🇬🇧 English" : "🇷🇺 Русский"}</a>
+        </noscript>
+      </div>
+      <Demo ru={ru} />
+    </Site>
+  </body>
+</html>
+<script>
+  const ru = document.documentElement.lang === "ru";
+  const status = document.querySelector("output")!;
+  for (const pre of document.querySelectorAll("pre")) {
+    const button = pre.querySelector("button")!;
+    const code = pre.querySelector("code")!;
+    button.parentElement!.hidden = false;
+    button.setAttribute("aria-label", `${button.textContent}: ${code.textContent}`);
+    button.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent ?? "");
+        status.textContent = ru ? "Скопировано" : "Copied";
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        window.getSelection()?.removeAllRanges();
+        window.getSelection()?.addRange(range);
+        status.textContent = ru ? "Скопируйте выделенный текст." : "Copy the selected text.";
+      }
+      setTimeout(() => {
+        status.textContent = "";
+      }, 2300);
+    };
+  }
+</script>
+<style>
+  html {
+    color-scheme: light;
+    background: #fafaf8;
+  }
+  body {
+    --track: #c4320c;
+    width: min(90%, 76rem);
+    margin: auto;
+  }
+  body :global(:focus-visible) {
+    outline: 3px solid var(--track);
+    outline-offset: 3px;
+  }
+  body :global(.skip) {
+    position: absolute;
+    top: -10rem;
+  }
+  body :global(.skip:focus) {
+    top: 0;
+    z-index: 1;
+    background: white;
+  }
+  body :global(.masthead) {
+    position: relative;
+  }
+  body :global(main > section) {
+    padding-block: clamp(3rem, 6vw, 6rem);
+  }
+  body :global(h1) {
+    font-size: clamp(3rem, 7.45vw, 6.5rem);
+    letter-spacing: -0.048em;
+    line-height: 0.98;
+  }
+  body :global(h1:lang(ru)) {
+    letter-spacing: -0.035em;
+    font-size: clamp(3rem, 6.8vw, 6rem);
+  }
+  body :global(em) {
+    color: var(--track);
+    font-style: italic;
+  }
+  body :global(main section:first-of-type a) {
+    min-height: 2.75rem;
+  }
+  body :global(pre) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--spacing-2);
+    padding: var(--spacing-3);
+    background: var(--color-background-muted);
+    border-radius: var(--radius-element);
+    white-space: pre-wrap;
+  }
+  body :global(code) {
+    font:
+      0.9rem/1.6 ui-monospace,
+      Menlo,
+      monospace;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  body :global(summary) {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  body :global(output:not(:empty)) {
+    position: fixed;
+    bottom: var(--spacing-6);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--color-text-primary);
+    color: var(--color-background-surface);
+    padding: var(--spacing-3);
+    border-radius: var(--radius-element);
+  }
+  @media (max-width: 720px) {
+    body :global(nav) {
+      width: 100%;
+      justify-content: space-between;
+    }
+    #language {
+      position: absolute;
+      right: 0;
+      top: var(--spacing-5);
+    }
+    body :global(h1) {
+      font-size: clamp(3rem, 13vw, 5rem);
+    }
+  }
+  @media (max-width: 360px) {
+    body :global(.masthead img) {
+      display: none;
+    }
+  }
+  @media (scripting: none) {
+    #language :global(astro-island) {
+      display: none;
+    }
+  }
+</style>

@@ -4,7 +4,7 @@ import { defineConfig } from "eslint/config";
 import globals from "globals";
 
 export default defineConfig(
-  { ignores: ["dist/**", "lib/**", ".wrangler/**", "coverage/**"] },
+  { ignores: ["dist/**", "lib/**", ".wrangler/**", "coverage/**", "site/**"] },
   {
     files: ["**/*.{js,mjs,ts}"],
     extends: [js.configs.recommended],

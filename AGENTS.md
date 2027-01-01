@@ -2,6 +2,10 @@
 
 Always update the relevant docs in the same PR. Keep them short and use plain language. Check examples against the current behavior.
 
+For every website PR, embed labeled **Before** and **After** screenshots in the PR description. Capture the same pages and states on current `main` and the proposed production build at matching desktop and mobile sizes. Include both languages for shared changes. Use synthetic data, add alt text and refresh the screenshots after visual changes. For a new page, show the previous URL response and explain that no page existed.
+
+Use Meta Astryx as the website’s primary design system. Check the official docs and `npm run astryx -- component <Name>` in `site/` first. Prefer Astryx layout, typography, controls and tokens with the theme provider and precompiled CSS. Explain any custom UI in the PR. Keep React static unless interaction requires hydration. Keep both languages concise.
+
 Read `.agents/plan/README.md` and the relevant `.agents/plan/phase-*.md` files before starting work. Whenever you adjust scope, design, assumptions, implementation steps or verification criteria, update the affected phase files in the same change. Record what changed and why. Keep checklists and the index status current.
 
 Run `npm run check` from the repository root with Node 24 for code changes. Keep fixtures synthetic. Live credentials, deployment, paid services and account linking require separate authorization.
