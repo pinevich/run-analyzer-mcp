@@ -15,4 +15,6 @@ The demo and tests use fictional data. Never commit keys, `.env`, activity downl
 
 Add a regression test for a fix. Update the relevant docs and [plan](.agents/plan/README.md) in the same PR. Include what changed, why, and which checks you ran. See [AGENTS.md](AGENTS.md) for project rules.
 
+Package commit subjects become [release notes](RELEASING.md). Describe the change for users and start the squash commit title with `Breaking:` for incompatible changes.
+
 Report suspected vulnerabilities through [private security reporting](https://github.com/tUnknownLegend/run-analyzer-mcp/security/advisories/new). Keep exploit details out of public issues.

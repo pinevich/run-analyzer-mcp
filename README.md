@@ -49,6 +49,6 @@ Issues are public. Keep keys, activity files and health data private. [Report a 
 
 Install with `npm install run-analyzer-mcp`. Use `RunAnalyzer` in a trusted server process and supply the key directly. The SDK never reads your keychain.
 
-[npm](https://www.npmjs.com/package/run-analyzer-mcp) · [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.tUnknownLegend%2Frun-analyzer-mcp/versions/latest) · [Contribute](https://github.com/tUnknownLegend/run-analyzer-mcp/blob/main/CONTRIBUTING.md) · [MIT license](LICENSE)
+[npm](https://www.npmjs.com/package/run-analyzer-mcp) · [Release notes](https://github.com/tUnknownLegend/run-analyzer-mcp/releases) · [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.tUnknownLegend%2Frun-analyzer-mcp/versions/latest) · [Contribute](https://github.com/tUnknownLegend/run-analyzer-mcp/blob/main/CONTRIBUTING.md) · [MIT license](LICENSE)
 
 Independent project for personal, non-commercial use. [Garmin API terms](https://developer.garmin.com/gc-developer-program/personal/personal-faq/)
