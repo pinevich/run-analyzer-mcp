@@ -35,6 +35,7 @@ import {
   splits,
   splitsSchema,
   timeline,
+  timelineField,
   timelineSchema,
   dynamics,
   dynamicsSchema,
@@ -288,7 +289,16 @@ export function operations(createProvider: () => TrainingDataProvider, enableFit
     ),
     timeline: operation(
       detailQuery.extend({
-        interval_seconds: z.int().min(10).max(60).default(30),
+        interval_seconds: z.int().min(10).max(60).default(60),
+        fields: z
+          .array(timelineField)
+          .min(1)
+          .max(timelineField.options.length)
+          .refine((fields) => new Set(fields).size === fields.length)
+          .optional()
+          .describe(
+            "Select metrics. Omit for all. Timing and relevant coverage are always included.",
+          ),
         start_s: z.int().min(0).max(86399).optional(),
         end_s: z.int().min(1).max(86400).optional(),
       }),

@@ -15,6 +15,7 @@ const guidance = {
   include_recovery: "Use true or false.",
   include_hr_zones: "Use true or false.",
   interval_seconds: "Use an integer from 10 to 60 seconds.",
+  fields: "Choose one or more distinct metrics: distance, pace, hr, power, cadence, elevation.",
   start_s: "Use an integer from 0 to 86399 elapsed seconds.",
   end_s: "Use an integer from 1 to 86400 elapsed seconds.",
 };

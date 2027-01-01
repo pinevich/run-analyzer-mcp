@@ -41,7 +41,7 @@ These reads were tested against synthetic responses based on the public Personal
 Add `--fit` to the connect command and restart the client. For Cloudflare, review the [FIT processing limits](CLOUDFLARE.md#optional-fit-processing) first.
 
 - `get_activity_splits` ignores watch laps and includes the final partial kilometre. Distance increases entirely inside recorded timer pauses are removed before placing boundaries and reported as `excluded_paused_distance_m`. Totals may therefore be shorter than the watch summary. Timer time can include stationary periods; exact moving time per kilometre is unavailable.
-- `get_activity_timeline` accepts intervals of 10–60 seconds, up to 360 rows. Both windows and splits include time-weighted power (`avg_power_w`) and its sample coverage (`power_covered_s`).
+- `get_activity_timeline` defaults to 60 seconds (10–60 allowed). Select `fields` from `distance`, `pace`, `hr`, `power`, `cadence` and `elevation`, or omit it for all metrics. Timing and relevant coverage stay visible. Keep the same fields when paging. Windows and splits report time-weighted power (`avg_power_w`) with `power_covered_s`.
 - `get_activity_pauses` pairs timer stops and restarts relative to the start in elapsed seconds. An empty array means no recorded pauses, null means unreliable evidence. A stop without a restart before the final sample has unknown duration. Up to 360 pauses.
 - `get_running_dynamics` compares elapsed halves, including metres per heartbeat with sufficient coverage. It lists up to 360 device-labeled laps with available pace, power, HR and elapsed bounds. Check `labeled_laps_complete` before interpreting intervals.
 
