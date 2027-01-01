@@ -217,6 +217,12 @@ For long runs, omit `end_s` to get up to 360 windows per page. If you see `next_
 - **No tools:** Check both absolute paths for local setup. For ChatGPT, verify the `/mcp` URL and [Cloudflare Access settings](CLOUDFLARE.md#troubleshooting).
 - **Partial results:** Read `warnings` to see what’s missing. For example, training load can still show weekly totals when `recovery` is `null`.
 
+## Feedback
+
+[Installation problem](https://github.com/tUnknownLegend/run-analyzer-mcp/issues/new?template=installation.yml) · [Incorrect metric](https://github.com/tUnknownLegend/run-analyzer-mcp/issues/new?template=accuracy.yml) · [Feature request](https://github.com/tUnknownLegend/run-analyzer-mcp/issues/new?template=feature.yml)
+
+Issues are public. Use fictional examples. Never attach personal data, logs, keys, or activity files. [Report vulnerabilities privately](https://github.com/tUnknownLegend/run-analyzer-mcp/security/advisories/new).
+
 ## Development
 
 Always update the relevant docs in the same PR as the change. Use short sentences and plain language. Show an example when it helps.
