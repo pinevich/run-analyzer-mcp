@@ -24,7 +24,9 @@ function Privacy({ lang }: Locale) {
       <Grid columns={{ minWidth: 380, max: 2 }} gap={10}>
         <Heading level={2}>{t.who}</Heading>
         <VStack gap={4}>
-          <Text as="p">{t.account}</Text>
+          <Text as="p" size="lg">
+            {t.account}
+          </Text>
           <details>
             <summary>{t.dataDetails}</summary>
             <VStack gap={4} paddingBlock={4}>
@@ -94,8 +96,12 @@ export function Site({
           </Text>
         </HStack>
         <HStack as="nav" gap={5} vAlign="center" wrap="wrap">
-          <Link href="#setup">{t.navSetup}</Link>
-          <Link href="#privacy">{t.navPrivacy}</Link>
+          <Link size="lg" href="#setup">
+            {t.navSetup}
+          </Link>
+          <Link size="lg" href="#privacy">
+            {t.navPrivacy}
+          </Link>
           {language}
         </HStack>
       </HStack>
