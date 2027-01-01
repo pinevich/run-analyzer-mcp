@@ -22,6 +22,12 @@ const metrics = z.strictObject({
   elevation_covered_s: z.number(),
 });
 export const splitsSchema = z.strictObject({
+  excluded_paused_distance_m: z
+    .number()
+    .nonnegative()
+    .describe(
+      "Distance increases wholly inside recorded timer pauses, excluded before placing kilometre boundaries.",
+    ),
   splits: z.array(
     metrics.extend({
       km: z.int(),
@@ -139,7 +145,36 @@ function stats(b: Bucket) {
   };
 }
 
-// Walk adjacent records once. Divide movement among running seconds only, then
+// Establish the active distance axis before allocating kilometre buckets.
+// FIT distances use centimetres; subtract in those units to avoid a phantom
+// final split when several fractional adjustments add up to a whole kilometre.
+function splitDistances(points: Run["points"], timers: Run["timers"]) {
+  const distances = new Float64Array(points.length);
+  let stop = 1,
+    excludedCm = 0;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]!,
+      b = points[i]!;
+    if (a.distance === null || b.distance === null)
+      throw new UserError("Missing cumulative distance prevents reliable splits.");
+    if (b.distance < a.distance)
+      throw new UserError("A cumulative distance reset prevents reliable splits.");
+    while (stop + 1 < timers.length && timers[stop + 1]!.t <= a.t) stop += 2;
+    const paused = timers[stop],
+      restart = timers[stop + 1];
+    if (paused && paused.t <= a.t && b.distance > a.distance) {
+      if (!restart)
+        throw new UserError("Distance increased after a timer stop without a recorded restart.");
+      if (b.t <= restart.t) excludedCm += Math.round((b.distance - a.distance) * 100);
+    }
+    distances[i] = (Math.round(b.distance * 100) - excludedCm) / 100;
+  }
+  const total = distances.at(-1)!;
+  if (total <= 0) throw new UserError("No active distance for kilometre splits.");
+  return { distances, total, excluded: excludedCm / 100 };
+}
+
+// Divide movement among running seconds only, then
 // clip at either elapsed-time or kilometre boundaries. Timer stops can span windows.
 function aggregate(run: Run, warn: Warn, query?: WindowQuery) {
   const { points } = run;
@@ -152,11 +187,16 @@ function aggregate(run: Run, warn: Warn, query?: WindowQuery) {
   const width = query?.interval_seconds ?? 1000;
   if (!query && (points[0]!.distance === null || points[0]!.distance! > 10 || !last.distance))
     throw new UserError("Splits require cumulative distance from the start of the run.");
-  const count = Math.ceil((query ? end - start : last.distance!) / width);
+  const axis = query ? null : splitDistances(points, timers);
+  const count = Math.ceil((axis ? axis.total : end - start) / width);
   if (count > 360)
     throw new UserError("Too many rows. Use a shorter timeline range or coarser interval.");
   const buckets = Array.from({ length: count }, bucket);
   const issues = new Set<string>();
+  if (axis?.excluded)
+    issues.add(
+      "Distance recorded during a pause was excluded before calculating kilometre splits.",
+    );
   if (query?.end_s !== undefined && query.end_s > last.t)
     issues.add("The requested range extends beyond the final recorded sample.");
   if (issue) issues.add(`${issue} Elapsed time is used as timer time.`);
@@ -176,11 +216,14 @@ function aggregate(run: Run, warn: Warn, query?: WindowQuery) {
       }
       from = to;
     }
-    const d0 = i === 1 && a.t === 0 && (a.distance ?? Infinity) <= 10 ? 0 : a.distance;
+    const d0 = axis
+      ? axis.distances[i - 1]!
+      : i === 1 && a.t === 0 && (a.distance ?? Infinity) <= 10
+        ? 0
+        : a.distance;
+    const d1 = axis ? axis.distances[i]! : b.distance;
     const reset = a.distance !== null && b.distance !== null && b.distance < a.distance;
-    const delta = d0 === null || b.distance === null || reset ? null : b.distance - d0;
-    if (!query && (delta === null || (!active && delta > 0)))
-      throw new UserError("Missing, reset or paused distance prevents reliable splits.");
+    const delta = d0 === null || d1 === null || reset ? null : d1 - d0;
     if (!active) {
       if (query && delta && a.t < end && b.t > start)
         issues.add("Distance recorded during a pause was excluded.");
@@ -255,12 +298,13 @@ function aggregate(run: Run, warn: Warn, query?: WindowQuery) {
   }
   for (const message of issues)
     warn({ component: "activity", ...new UserError(message).details() });
-  return { buckets, start, end, issue };
+  return { buckets, start, end, issue, excluded: axis?.excluded ?? 0 };
 }
 
 export function splits(run: Run, warn: Warn) {
-  const { buckets } = aggregate(run, warn);
+  const { buckets, excluded } = aggregate(run, warn);
   return {
+    excluded_paused_distance_m: excluded,
     splits: buckets.map((b, i) => {
       const elevation = b.altTime > 0 && Math.abs(b.altTime - b.timer) < 1e-6;
       return {
