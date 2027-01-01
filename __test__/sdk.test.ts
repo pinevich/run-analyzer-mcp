@@ -4,6 +4,31 @@ import { RunAnalyzer, RunAnalyzerError } from "../src/sdk.ts";
 import { demoFetch } from "./fixtures/demo.ts";
 import { seasonFetch } from "./fixtures/season.ts";
 
+test("unknown workout steps retain their positions without exposing notes", async () => {
+  const client = new RunAnalyzer({
+    apiKey: "synthetic",
+    fetch: async (_, init) =>
+      init.method === "POST"
+        ? new Response("token")
+        : Response.json([
+            {
+              sport: "RUNNING",
+              steps: [
+                { intensity: "WARMUP" },
+                null,
+                { intensity: "private-note" },
+                { intensity: "COOLDOWN" },
+              ],
+            },
+          ]),
+  });
+  const result = await client.activities.workout({ id: "100" });
+  assert.deepEqual(result.data, [{ step_roles: ["WARMUP", null, null, "COOLDOWN"] }]);
+  assert.equal(result.partial, true);
+  assert.match(result.warnings[0]!.message, /positions 2, 3/);
+  assert.doesNotMatch(JSON.stringify(result), /private-note/);
+});
+
 test("long timeline keeps requested resolution and marks continuation without another download", async () => {
   let files = 0;
   const send = seasonFetch();
