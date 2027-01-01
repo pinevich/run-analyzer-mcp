@@ -4,6 +4,8 @@ Use this option when you want an OAuth-capable remote MCP client to reach your s
 
 ## 1. Check the build
 
+**Installed CLI:** Install Wrangler 4 on your PATH. Pick an unused name and rate limit namespace for your account. Run `pace-garmin-mcp deploy --name my-pace --namespace 123456 --dry-run` with your values. After `wrangler login`, omit `--dry-run` to review the account and confirm deployment. Continue at step 3. For every secret command below, use `wrangler secret put KEY_NAME --name my-pace` with your chosen Worker name in a clean directory. Never paste a secret into the command line.
+
 Run these commands from the repository root on Node 24. If you already ran `npm ci`, skip that line.
 
 ```bash

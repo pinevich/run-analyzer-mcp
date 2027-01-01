@@ -16,7 +16,7 @@ try {
   for (const { path } of pack.files)
     assert.match(
       path,
-      /^(lib\/[\w/-]+(?:\.d\.ts|\.js)|package\.json|LICENSE|README\.md|CLOUDFLARE\.md)$/,
+      /^(lib\/[\w/-]+(?:\.d\.ts|\.js)|package\.json|LICENSE|README\.md|CLOUDFLARE\.md|wrangler\.jsonc)$/,
     );
   execFileSync(
     node,
@@ -39,6 +39,11 @@ try {
     { cwd, encoding: "utf8" },
   );
   assert.match(help, /setup/);
+  execFileSync(
+    node,
+    [entry, "deploy", "--name", "synthetic-pace", "--namespace", "123456", "--dry-run"],
+    { cwd, env: { ...process.env, WRANGLER_HIDE_BANNER: "true" } },
+  );
   for (const name of ["opencode", "codex"]) {
     const preview = execFileSync(node, [entry, "connect", name, "--dry-run"], {
       cwd,
