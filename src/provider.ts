@@ -43,6 +43,7 @@ export type ActivityQuery = Partial<DateRange> & { sport?: string; offset: numbe
 
 // These allowlists also define the public result schemas.
 const measurement = z.number().nonnegative().nullable();
+export const activityId = z.string().regex(/^[1-9]\d{0,18}$/);
 export const activitySchema = z.strictObject({
   id: z.string(),
   sport: z.string().min(1).nullable(),

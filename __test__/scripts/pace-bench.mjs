@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { fixtureWorker } from "../fixtures/fixture-worker.ts";
+import { fixtureWorker, toolRequest, toolData } from "../fixtures/fixture-worker.ts";
 
 const run = process.argv[2];
 if (run === undefined) {
@@ -70,21 +70,7 @@ if (run === undefined) {
   try {
     for (let i = 0; i < 3; i++) {
       const [name, args, count, valid] = cases[(Number(run) + i) % 3];
-      const options = {
-        method: "POST",
-        headers: {
-          Accept: "application/json, text/event-stream",
-          "Content-Type": "application/json",
-          "MCP-Protocol-Version": "2025-11-25",
-          "Cf-Access-Jwt-Assertion": proof,
-        },
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 1,
-          method: "tools/call",
-          params: { name, arguments: args },
-        }),
-      };
+      const options = toolRequest(proof, name, args);
       const times = [];
       for (let j = -20; j < 100; j++) {
         reads = 0;
@@ -93,13 +79,7 @@ if (run === undefined) {
         const text = await res.text();
         if (j >= 0) times.push(performance.now() - start);
         assert.equal(res.status, 200);
-        const json = JSON.parse(
-          text
-            .split("\n")
-            .find((line) => line.startsWith("data:"))
-            ?.slice(5) ?? text,
-        );
-        assert.ok(valid(json.result.structuredContent.data));
+        assert.ok(valid(toolData(text)));
         assert.equal(reads, count);
         assert.equal(exchanges, 1);
       }

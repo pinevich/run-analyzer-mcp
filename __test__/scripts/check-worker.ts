@@ -1,4 +1,4 @@
-import { fixtureWorker } from "../fixtures/fixture-worker.ts";
+import { fixtureWorker, toolRequest } from "../fixtures/fixture-worker.ts";
 // Exercise the actual bundle in workerd with an isolated mock for every outbound call.
 import assert from "node:assert/strict";
 import { demoFetch } from "../fixtures/demo.ts";
@@ -25,21 +25,10 @@ try {
   assert.equal(unsupported.status, 405);
   assert.equal(unsupported.headers.get("Allow"), "POST");
   assert.equal(calls, 0);
-  const result = await worker.dispatchFetch(url, {
-    method: "POST",
-    headers: {
-      Accept: "application/json, text/event-stream",
-      "Content-Type": "application/json",
-      "MCP-Protocol-Version": "2025-11-25",
-      "Cf-Access-Jwt-Assertion": proof,
-    },
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      id: 1,
-      method: "tools/call",
-      params: { name: "get_recovery", arguments: { start: "2026-11-07", end: "2026-11-08" } },
-    }),
-  });
+  const result = await worker.dispatchFetch(
+    url,
+    toolRequest(proof, "get_recovery", { start: "2026-11-07", end: "2026-11-08" }),
+  );
   const body = await result.text();
   assert.equal(result.status, 200, body);
   assert.equal(result.headers.get("Cache-Control"), "private, no-store");
@@ -48,21 +37,7 @@ try {
   assert.equal(calls, 4);
   for (const name of ["get_activity_splits", "get_activity_timeline"]) {
     const before: number = calls;
-    const response = await worker.dispatchFetch(url, {
-      method: "POST",
-      headers: {
-        Accept: "application/json, text/event-stream",
-        "Content-Type": "application/json",
-        "MCP-Protocol-Version": "2025-11-25",
-        "Cf-Access-Jwt-Assertion": proof,
-      },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: 2,
-        method: "tools/call",
-        params: { name, arguments: { id: "103" } },
-      }),
-    });
+    const response = await worker.dispatchFetch(url, toolRequest(proof, name, { id: "103" }));
     const text = await response.text();
     assert.equal(response.status, 200);
     assert.match(text, /"pace_s_per_km":342/);
