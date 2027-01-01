@@ -22,7 +22,7 @@ Decision: 1 January 2027. Each phase is a separately authorized step.
 | [2.13 — Thresholds and recovery](phase-2.13.md) | Invalid dates isolated across recovery, trends and load |
 | [2.14 — Feedback validation](phase-2.14.md) | Private FIT enabled; all four analyses passed local live validation |
 | [Distribution 2.3–2.6](phase-distribution.md) | [0.1.1 published](https://www.npmjs.com/package/run-analyzer-mcp/v/0.1.1) from `18f744f`. [Release guide](../../RELEASING.md) |
-| [Public onboarding and distribution](phase-public.md) | Onboarding passed, official MCP listing active, feedback forms open. [Website](../../site/README.md) in English, Russian and Armenian. |
+| [Public onboarding and distribution](phase-public.md) | Automatic npm releases verified by dry run. Onboarding passed, MCP listing active, feedback forms open. [Website](../../site/README.md) in English, Russian and Armenian. |
 | [3 — Shared plugin and D1](phase-3.md) | Pending program approval and authorization |
 
 Preserve MIT and independent personal installations. Use Hono for HTTP policies and routing on workerd, native MCP SDK Fetch handling, and Node 24/npm for development and stdio. Keep calculations deterministic with Memory disabled. Pace has no model calls, conversation storage, separate chat UI or PWA.
