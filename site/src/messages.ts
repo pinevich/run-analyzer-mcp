@@ -1,6 +1,7 @@
 export type Locale = { lang: "en" | "ru" | "hy" };
 const en = {
   local: "Local",
+  close: "Close",
   remote: "Cloud",
   cloudHint:
     "Use ChatGPT when your computer is off. Paste this into Codex or OpenCode to set up your own Cloudflare Worker.",
@@ -68,6 +69,7 @@ Do not read Garmin data. Offer run-analyzer-mcp verify as an optional check I ca
 };
 const ru: typeof en = {
   local: "Локально",
+  close: "Закрыть",
   remote: "В облаке",
   cloudHint:
     "ChatGPT сможет работать и при выключенном компьютере. Вставьте запрос в Codex или OpenCode для настройки Cloudflare Worker.",
@@ -135,6 +137,7 @@ const ru: typeof en = {
 };
 const hy: typeof en = {
   local: "Տեղային",
+  close: "Փակել",
   remote: "Ամպային",
   cloudHint:
     "Օգտվեք ChatGPT-ից նաև անջատված համակարգչով։ Հարցումը տեղադրեք Codex-ում կամ OpenCode-ում՝ ձեր Cloudflare Worker-ը կարգավորելու համար։",

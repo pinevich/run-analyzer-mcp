@@ -139,6 +139,10 @@ const { title, intro } = messages(lang);
     width: clamp(6rem, 15vw, 13rem);
     height: auto;
   }
+  body :global(#features button span) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
   body :global(#features button) {
     background: transparent;
     border: 0;
@@ -152,10 +156,12 @@ const { title, intro } = messages(lang);
     outline: 3px solid var(--track);
     outline-offset: 4px;
   }
-  body :global(#features button svg) {
+  body :global(.feature-arrow) {
+    display: flex;
+    flex: 0 0 1.25rem;
+    justify-content: end;
     margin-inline-start: auto;
     color: var(--track);
-    flex-shrink: 0;
   }
   body :global(#features button:hover) {
     background: var(--color-background-muted);
@@ -214,6 +220,9 @@ const { title, intro } = messages(lang);
     }
   }
   @media (max-width: 400px) {
+    body :global(#features img) {
+      width: clamp(4rem, 100vw - 16rem, 6rem);
+    }
     body :global(.masthead img) {
       display: none;
     }
@@ -237,7 +246,7 @@ const { title, intro } = messages(lang);
   @media (scripting: none) {
     body :global([data-prompt]),
     body :global(#setup [role="radiogroup"]),
-    body :global(#features button svg) {
+    body :global(.feature-arrow) {
       display: none;
     }
     body :global(#features button) {

@@ -1,5 +1,8 @@
 # Public onboarding and distribution
 
+- [x] Use an Astryx bottom sheet for the demos on screens up to 720px so the controls are within thumb reach. Keep centered dialogs on larger screens. Test swipe, close button, focus and scroll position.
+  Align the three chevrons using a fixed-width slot. Styling the inner SVG left a 57px difference in English at 1440px because the icon wrapper still followed the text. Compare arrow positions in every translation.
+
 - [x] Offer Local and Cloud setup with separate requirements, guides and copyable prompts. Cloud means a personal Worker with owner-only Access. Bring examples back inside the three feature dialogs so the main page stays short. Check four fictional weeks, keyboard dismissal, focus return and clipboard fallback in every language.
 
 - [x] Simplify the website and README so runners can find setup quickly. Remove the demo, questions and sample labels from every language and the social preview. Keep three illustrated capabilities, the setup prompt and manual instructions. Move calculation details to [Running metrics](../../METRICS.md). Check all three routes, clipboard fallback and mobile navigation.

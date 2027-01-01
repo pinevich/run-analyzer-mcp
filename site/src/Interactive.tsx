@@ -8,6 +8,7 @@ import { Heading, Text } from "@astryxdesign/core/Text";
 import { Grid } from "@astryxdesign/core/Grid";
 import { Link } from "@astryxdesign/core/Link";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { BottomSheet } from "@astryxdesign/core/BottomSheet";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { messages, type Locale } from "./messages";
 
@@ -72,13 +73,27 @@ export function Features({ lang }: Locale) {
     ["effort", t.progress, t.progressInfo],
     ["rest", t.sleep, t.sleepInfo],
   ] as const;
-  const [active, setActive] = useState<number | null>(null);
-  const close = () => setActive(null);
+  const [active, setActive] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  const [kind, title] = rows[active];
+  const trigger = useRef<HTMLButtonElement>(null);
+  function show(index: number, button: HTMLButtonElement) {
+    trigger.current = button;
+    setActive(index);
+    setMobile(window.matchMedia("(max-width: 720px)").matches);
+    setOpen(true);
+  }
   return (
     <Theme theme={neutralTheme} mode="light">
       <VStack id="features" gap={8}>
         {rows.map(([art, title, info], i) => (
-          <button type="button" key={art} aria-haspopup="dialog" onClick={() => setActive(i)}>
+          <button
+            type="button"
+            key={art}
+            aria-haspopup="dialog"
+            onClick={(e) => show(i, e.currentTarget)}
+          >
             <HStack as="span" gap={3} vAlign="center">
               <img src={`${import.meta.env.BASE_URL}${art}.svg`} width="260" height="128" alt="" />
               <VStack as="span" gap={1}>
@@ -87,15 +102,41 @@ export function Features({ lang }: Locale) {
                 </Text>
                 <Text color="secondary">{info}</Text>
               </VStack>
-              <Icon icon="chevronRight" />
+              <span className="feature-arrow">
+                <Icon icon="chevronRight" />
+              </span>
             </HStack>
           </button>
         ))}
       </VStack>
-      {active !== null && (
-        <Dialog width={440} isOpen onOpenChange={close} padding={5}>
-          <DialogHeader title={rows[active][1]} subtitle={t.demo} onOpenChange={close} />
-          <Demo kind={rows[active][0]} t={t} />
+      {mobile ? (
+        <BottomSheet
+          label={title}
+          height="hug"
+          padding={5}
+          isOpen={open}
+          onOpenChange={setOpen}
+          finalFocusRef={trigger}
+        >
+          <VStack gap={3}>
+            <HStack hAlign="between" vAlign="center" gap={2}>
+              <Heading level={2}>{title}</Heading>
+              <Button
+                isIconOnly
+                variant="ghost"
+                icon={<Icon icon="close" />}
+                label={t.close}
+                onClick={() => setOpen(false)}
+              />
+            </HStack>
+            <Text color="secondary">{t.demo}</Text>
+            <Demo key={kind} kind={kind} t={t} />
+          </VStack>
+        </BottomSheet>
+      ) : (
+        <Dialog width={440} isOpen={open} onOpenChange={setOpen} padding={5}>
+          <DialogHeader title={title} subtitle={t.demo} onOpenChange={setOpen} />
+          <Demo key={kind} kind={kind} t={t} />
         </Dialog>
       )}
     </Theme>
