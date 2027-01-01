@@ -1,5 +1,7 @@
 # 2.12 — Half efficiency and labeled intervals
 
+[Native FIT metrics and response sizes](2027-01-01-native-fit.md)
+
 [Elevation comparison and decision](2027-01-01-elevation.md)
 
 - [x] Supersede the earlier filter experiment. Use recorded FIT elevation only: session 22/23 and lap 21/22. Keep unknown values null. Include laps with missing intensity. Drop derived split and half elevation and redundant lap metadata.
