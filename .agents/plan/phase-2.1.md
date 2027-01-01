@@ -2,6 +2,8 @@
 
 ## November long-run follow-up
 
+[Results](2027-01-01-long-run.md). The README and contributor instructions now require plain-language docs in the same PR so retry and paging guidance stays current.
+
 - [x] A manual token exchange returned 504 with a two-minute retry delay before any data could be read. Cache valid HTTP 5xx cooldowns per service in the existing account cache so consecutive requests respect the delay without disabling unrelated endpoints. Preserve the shared account HTTP 429 cooldown. Neither cooldown crosses isolates.
 - [x] Extend the single shared transient GET retry to transport failures and timeouts before headers, retaining the deadline, jitter, no-retry verification mode and 401 refresh. Never retry failed token POSTs, invalid data or rate limits automatically. Test recovery after a simulated 120-second delay without live traffic.
 - [x] Preserve verified weekly load with a warning and null baseline if optional recovery fails. Authorization failures and incomplete activity pages remain fatal. Return the first 360 windows for long open-ended timelines, with `partial` and an explicit continuation offset. Never silently change resolution or download more files.

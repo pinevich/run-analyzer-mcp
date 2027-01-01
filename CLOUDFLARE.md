@@ -95,11 +95,13 @@ Sign in as the owner, list the tools and ask for your most recent activity. You 
 - **403 from the Worker** — verify the signed-in email and use a native MCP client. Cross-origin browser calls are rejected.
 - **503 from the Worker** — check all four Access settings, the `MCP_LIMIT` binding and the lowercase team slug.
 - **429 from the Worker** — respect `Retry-After`. The [rate limit binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) uses namespace `704192` (keep unique per account) and permits approximately 30 authenticated POSTs/minute per location. Each POST can trigger multiple Garmin reads. `Server-Timing: pace;dur=…` reports milliseconds until a response is available. CPU, streaming and end-to-end latency need separate measurements.
-- **Garmin tool error after successful discovery** — check the Garmin key and its expiry. Wait before retrying a rate-limited request.
+- **Garmin tool error after discovery** — for access errors, check the key and its expiry. For outages or rate limits, wait at least `retry_after_seconds` before trying again. Each warm Worker instance tracks its own cooldowns.
 - **Resource limits** — check the [Workers rate card](https://developers.cloudflare.com/workers/platform/pricing/) and dashboard. The simulator does not establish production CPU time, real network reachability or billing.
 
 ## Optional FIT processing
 
-Leave `ENABLE_FIT` unset for the private pilot. Setting the Worker binding to the string `true` exposes four additional running tools (splits, timeline, pauses and dynamics). This allows full activity archives, potentially including GPS, to pass through Cloudflare memory. The Worker returns derived measurements and allowlisted lap labels. Check the owner's consent, terms, CPU, memory and plan limits before enabling this or refreshing tool discovery in ChatGPT. [Local measurements](.agents/plan/phase-2.10.md) do not establish free-tier suitability. The local `--fit` option is independent.
+Leave `ENABLE_FIT` unset for 12 summary tools. Set it to the string `true` for four more tools: splits, timeline, pauses and running dynamics. Keep the setting on each deployment. Refresh the tools in ChatGPT after changing it. The local `--fit` flag works separately.
+
+Each FIT call downloads the full activity file into Worker memory. It can include GPS coordinates. The Worker returns calculated metrics and selected lap labels. Check consent, Garmin terms and Cloudflare limits first. [Local tests](.agents/plan/phase-2.10.md) can’t confirm production CPU or memory use.
 
 For updates, review the code and dependency lockfile, run `npm ci` and `npm run check`, then redeploy. Revoke credentials at Garmin and remove the Worker if retiring the service. Remove its Access application after the Worker is offline.

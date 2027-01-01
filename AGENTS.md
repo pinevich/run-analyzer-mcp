@@ -1,5 +1,7 @@
 # Pace project instructions
 
+Always update the relevant docs in the same PR. Keep them short and use plain language. Check examples against the current behavior.
+
 Read `.agents/plan/README.md` and the relevant `.agents/plan/phase-*.md` files before starting work. Whenever you adjust scope, design, assumptions, implementation steps or verification criteria, update the affected phase files in the same change. Record what changed and why. Keep checklists and the index status current.
 
 Run `npm run check` from the repository root with Node 24 for code changes. Keep fixtures synthetic. Live credentials, deployment, paid services and account linking require separate authorization.
