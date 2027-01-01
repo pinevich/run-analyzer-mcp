@@ -1,0 +1,1 @@
+# garmin-activity-analyzer
