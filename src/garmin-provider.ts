@@ -65,6 +65,9 @@ function activity(r: Row) {
     avg_hr_bpm: num(s.averageHR ?? s.averageHeartRate),
     max_hr_bpm: num(s.maxHR ?? s.maxHeartRate),
     ascent_m: num(s.elevationGain),
+    ...(sport?.includes("running") && {
+      avg_running_cadence_spm: num(s.averageRunCadence ?? s.averageRunningCadenceInStepsPerMinute),
+    }),
   };
 }
 

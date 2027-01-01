@@ -55,6 +55,7 @@ export const activitySchema = z.strictObject({
   avg_hr_bpm: measurement,
   max_hr_bpm: measurement,
   ascent_m: measurement,
+  avg_running_cadence_spm: measurement.optional(),
 });
 export const detailSchema = activitySchema.extend({
   moving_s: measurement,

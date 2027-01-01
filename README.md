@@ -69,7 +69,7 @@ Start a new chat, enable `pace` and ask: **“Use Pace to show my latest run, in
 1. Follow the [Cloudflare setup guide](CLOUDFLARE.md) to deploy your Worker and restrict access to your email. Pause at step 4 to register ChatGPT.
 2. In [ChatGPT Plugins](https://chatgpt.com/plugins), select **+ → Add custom MCP server**. Name it `Run Analyzer`.
 3. Enter `https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/mcp` with your Worker hostname. Select **OAuth** with **dynamic client registration**. Leave static credentials blank.
-4. Allow the exact ChatGPT callback URL in Cloudflare Access. Sign in as the owner and check that ChatGPT lists five tools.
+4. Allow the exact ChatGPT callback URL in Cloudflare Access. Sign in as the owner and check that ChatGPT lists the tools enabled on the deployed version.
 5. Finish step 4 of the guide to save your Garmin key as a Worker secret. In a new chat, select **Run Analyzer** and ask for your latest run.
 
 If **Add custom MCP server** is missing, check your [plan and workspace permissions](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt).
@@ -87,6 +87,10 @@ If **Add custom MCP server** is missing, check your [plan and workspace permissi
 Dates follow your Garmin calendar and include both endpoints. Weekly blocks start on the first date you request. Training summaries cover up to 84 days per sport. Recovery and trends cover up to 28 days. Averages exclude missing readings.
 
 `get_training_summary` and `get_trends` accept `alignment: "monday"` for Monday–Sunday weeks clipped to the requested dates. Default blocks begin on `start`. Use completed dates when comparing weeks. `partial` flags warnings, including missing readings; it cannot prove device wear. Check measured days per metric and `hr_covered_s`, `cadence_covered_s`, `elevation_covered_s` separately from FIT recording coverage.
+
+For a half marathon, 10K, maintenance or return plan, call `get_running_profile` with `start` and `end` (up to 84 inclusive dates). Full weeks start at the requested start. Gaps describe recorded history only. Confirm effort for benchmark candidates before setting targets. Ask for goals, schedule and limitations separately.
+
+`get_performance_trends` compares two equal date spans, dropping an odd middle day. For each recent run in date order, select the closest earlier HR (within 3 bpm) or pace (within 10 s/km) without reuse per comparison, requiring distance within 20% and ascent per km within 5 m. Deltas are mean recent minus earlier, with at least two pairs. Efficiency is metres per heartbeat. Terrain, conditions, workout structure and sensor quality can still differ.
 
 ### Optional running dynamics
 

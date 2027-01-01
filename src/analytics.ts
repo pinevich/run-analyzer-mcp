@@ -29,6 +29,16 @@ export async function training(
   { alignment, ...range }: DateRange & { sport: string; alignment?: Alignment },
   warn?: Warn,
 ) {
+  const { calendar, items } = await history(provider, range);
+  const summary = summarize(calendar, range.sport, items, alignment);
+  warnMissing(summary.periods, "activity", warn);
+  return summary;
+}
+
+export async function history(
+  provider: TrainingDataProvider,
+  range: DateRange & { sport: string },
+) {
   const calendar = dates(range, 84);
   const items = new Map<string, Activity>();
   let offset = 0;
@@ -37,9 +47,7 @@ export async function training(
     const before = items.size;
     for (const item of result.items) items.set(item.id, item);
     if (result.next_offset === null) {
-      const summary = summarize(calendar, range.sport, [...items.values()], alignment);
-      warnMissing(summary.periods, "activity", warn);
-      return summary;
+      return { calendar, items: [...items.values()] };
     }
     if (result.next_offset <= offset || items.size === before)
       throw new UserError("Activity pagination stalled. Narrow the date range.");

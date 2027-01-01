@@ -11,6 +11,7 @@ import {
   recoverySchema,
 } from "./provider.ts";
 import { dates, trends } from "./metrics.ts";
+import { running, profile, profileSchema, performance, performanceSchema } from "./planning.ts";
 import { recovery, training, warnMissing } from "./analytics.ts";
 import { splits, splitsSchema, timeline, timelineSchema } from "./dynamics.ts";
 
@@ -146,7 +147,7 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
     {
       title: "List activities",
       description:
-        "List individual sessions, newest first, with IDs, pace and heart rate. Skip lookup when the activity ID is supplied. For all records, set limit=40 and follow next_offset with unchanged filters until null. For overall cadence pass its ID to get_activity_details. For counts and totals use get_training_summary. Local dates are inclusive (up to 366 days).",
+        "List individual sessions, newest first, with IDs, pace, heart rate and running cadence when available. Skip lookup when the activity ID is supplied. For all records, set limit=40 and follow next_offset with unchanged filters until null. For counts and totals use get_training_summary. Local dates are inclusive (up to 366 days).",
       outputSchema: outputs.list,
       inputSchema: listQuery,
       annotations,
@@ -219,6 +220,30 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
     },
     ({ alignment, ...args }) =>
       result(async (provider, warn) => trends(await recovery(provider, args, warn), alignment)),
+  );
+  server.registerTool(
+    "get_running_profile",
+    {
+      title: "Running history for training plans",
+      description:
+        "Start here for a half marathon, 10K, maintenance or return plan. Use up to 84 inclusive local days ending on a completed day. Weekly volume, frequency (full 7-day blocks from start), longest runs, gaps and benchmark candidates. Confirm race effort, goal, date, availability and constraints with the runner. No inferred training paces.",
+      inputSchema: range,
+      outputSchema: output(profileSchema),
+      annotations,
+    },
+    (args) => result(async (p, warn) => profile(await running(p, args, warn))),
+  );
+  server.registerTool(
+    "get_performance_trends",
+    {
+      title: "Compare running pace, heart rate and cadence",
+      description:
+        "Compare equal halves of 2–84 days (skip odd middle day). Recent minus earlier mean paired changes; negative pace means faster. Match within 20% distance and 5 m/km ascent rate, then 3 bpm or 10 s/km. Require two pairs. Metres per heartbeat is a proxy; weather and workout intent unknown.",
+      inputSchema: range,
+      outputSchema: output(performanceSchema),
+      annotations,
+    },
+    (args) => result(async (p, warn) => performance(await running(p, args, warn), warn)),
   );
   if (enableFit) {
     async function run(provider: TrainingDataProvider, id: string) {
