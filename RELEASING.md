@@ -2,11 +2,11 @@
 
 Merging to `main` automatically publishes changes to `src/`, TypeScript build settings, `wrangler.jsonc`, runtime dependencies or package entry points and metadata listed in [the release script](.github/prepare-release.mjs). Docs, site, tests, workflows, lockfile and dev dependency edits alone skip publication.
 
-Add bullets under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md). The workflow uses new bullets since the latest release tag, falling back to commit subjects. The default bump is a patch. A new `- Breaking:` bullet bumps the minor version before 1.0 and the major version thereafter.
+[GitHub Releases](https://github.com/tUnknownLegend/run-analyzer-mcp/releases) holds the release history. Automatic and manual releases use commit subjects since the last tag for the paths above, including all `package.json` edits. The default bump is a patch. Start a subject with `Breaking:`, `feat!:` or `feat(scope)!:` to bump the minor version before 1.0 and the major version thereafter.
 
 Versions are stamped in the runner before `npm run release:check`. The GitHub tag points to the source commit. Use the tag and npm for published versions; files on `main` retain their development version.
 
-For a manual release, **Actions → Publish Run Analyzer → Run workflow** requires a newer version already in `package.json`, the lockfile, `src/server.ts`, both `server.json` fields and a matching `## X.Y.Z` changelog section. Use `main` and enter the version without `v`.
+For a manual release, **Actions → Publish Run Analyzer → Run workflow** requires a newer version already in `package.json`, the lockfile, `src/server.ts` and both `server.json` fields. Use `main` and enter the version without `v`.
 
 npm trusts this repository's `release.yml` in the main-only `npm-release` environment. GitHub provides short-lived OIDC credentials. Never add an npm token to the repo.
 
