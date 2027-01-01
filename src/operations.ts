@@ -7,12 +7,20 @@ import {
   type TrainingDataProvider,
   pageSchema,
   detailSchema,
-  recoverySchema,
   zonesSchema,
   vo2Schema,
   workoutSchema,
 } from "./provider.ts";
 import { dates, trends } from "./metrics.ts";
+import { inputError, toolInput } from "./validation.ts";
+import { activityDetails } from "./zones.ts";
+import {
+  dailyRecovery,
+  recoveryQuery,
+  recoveryCoverageSchema,
+  threshold,
+  thresholdSchema,
+} from "./context.ts";
 import {
   running,
   profile,
@@ -30,6 +38,8 @@ import {
   timelineSchema,
   dynamics,
   dynamicsSchema,
+  pauses,
+  pausesSchema,
 } from "./dynamics.ts";
 
 const date = z.iso.date().describe("Garmin local calendar date, YYYY-MM-DD.");
@@ -95,7 +105,7 @@ const outputs = {
       ),
     }),
   ),
-  recovery: output(z.array(recoverySchema)),
+  recovery: output(recoveryCoverageSchema),
   trends: output(
     z.strictObject({
       periods: z.array(
@@ -129,11 +139,11 @@ function operation<I extends z.ZodType, O extends z.ZodType>(
   read: (args: z.output<I>) => Promise<unknown>,
 ) {
   return {
-    inputSchema,
+    inputSchema: toolInput(inputSchema),
     outputSchema,
     async execute(input: z.input<I>): Promise<z.output<O>> {
       const parsed = inputSchema.safeParse(input);
-      if (!parsed.success) throw new UserError("Invalid request parameters.");
+      if (!parsed.success) throw inputError(parsed.error);
       try {
         return outputSchema.parse(await read(parsed.data));
       } catch (error) {
@@ -167,23 +177,33 @@ export function operations(createProvider: () => TrainingDataProvider, enableFit
         return page;
       }),
     ),
-    details: operation(detailQuery, outputs.detail, ({ id }) =>
-      result(async (provider, warn) => {
-        const activity = await provider.getActivity(id);
-        const { avg_running_cadence_spm, ...common } = activity;
-        warnMissing(
-          [activity.sport?.includes("running") ? { ...common, avg_running_cadence_spm } : common],
-          "activity",
-          warn,
-        );
-        return activity;
+    details: operation(
+      detailQuery.extend({
+        include_hr_zones: z
+          .boolean()
+          .default(false)
+          .describe(
+            "Also look up recorded HR zone seconds by matching this run on its local date. Up to three extra activity list reads.",
+          ),
       }),
+      outputs.detail,
+      ({ id, include_hr_zones }) =>
+        result(async (provider, warn) => {
+          const activity = await activityDetails(provider, id, include_hr_zones, warn);
+          const { avg_running_cadence_spm, ...common } = activity;
+          warnMissing(
+            [activity.sport?.includes("running") ? { ...common, avg_running_cadence_spm } : common],
+            "activity",
+            warn,
+          );
+          return activity;
+        }),
     ),
     training: operation(trainingQuery, outputs.training, (args) =>
       result((provider, warn) => training(provider, args, warn)),
     ),
-    recovery: operation(range, outputs.recovery, (args) =>
-      result((provider, warn) => recovery(provider, args, warn)),
+    recovery: operation(recoveryQuery, outputs.recovery, (args) =>
+      result((provider, warn) => dailyRecovery(provider, args, warn)),
     ),
     trends: operation(weekly, outputs.trends, ({ alignment, ...args }) =>
       result(async (provider, warn) => trends(await recovery(provider, args, warn), alignment)),
@@ -203,6 +223,9 @@ export function operations(createProvider: () => TrainingDataProvider, enableFit
       }),
       output(loadSchema),
       (args) => result((p, warn) => load(p, args, warn)),
+    ),
+    threshold: operation(range, output(thresholdSchema), (args) =>
+      result((p, warn) => threshold(p, args, warn)),
     ),
     zones: operation(z.strictObject({}), output(z.array(zonesSchema)), () =>
       result(async (p, warn) => {
@@ -232,6 +255,9 @@ export function operations(createProvider: () => TrainingDataProvider, enableFit
         return entries;
       }),
     ),
+    pauses: operation(detailQuery, output(pausesSchema), ({ id }) =>
+      result(async (p, warn) => pauses(await run(p, id), warn)),
+    ),
     dynamics: operation(detailQuery, output(dynamicsSchema), ({ id }) =>
       result(async (p, warn) => dynamics(await run(p, id), warn)),
     ),
@@ -252,7 +278,10 @@ export function operations(createProvider: () => TrainingDataProvider, enableFit
             query.end_s !== undefined &&
             (query.end_s <= start || query.end_s - start > 360 * query.interval_seconds)
           )
-            throw new UserError("Use a positive time range of up to 360 windows.");
+            throw new UserError(
+              "end_s: Must exceed start_s by at most 360 × interval_seconds.",
+              "invalid_argument",
+            );
           return timeline(await run(p, id), query, warn);
         }),
     ),

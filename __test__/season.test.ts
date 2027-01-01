@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { z } from "zod";
-import { detailSchema, pageSchema, recoverySchema } from "../src/provider.ts";
+import { detailSchema, pageSchema } from "../src/provider.ts";
+import { recoveryCoverageSchema } from "../src/context.ts";
 
 const full = { start: "2026-08-17", end: "2026-11-08" };
 const week = { ...full, start: "2026-11-02" };
@@ -55,7 +56,7 @@ test("season: replay the synthetic answer key over MCP stdio", async (t) => {
     }),
   );
   const { tools } = await client.listTools();
-  assert.equal(tools.length, 14);
+  assert.equal(tools.length, 16);
   async function call(name: string, args: Record<string, unknown>) {
     const result = await client.callTool({ name, arguments: args });
     assert.ok(!result.isError, JSON.stringify(result.content));
@@ -212,7 +213,7 @@ test("season: replay the synthetic answer key over MCP stdio", async (t) => {
     );
   });
   await t.test("16–21: missing sync, partial records and true zeroes", async () => {
-    const days = recoverySchema.array().parse(await call("get_recovery", month));
+    const days = recoveryCoverageSchema.parse(await call("get_recovery", month));
     assert.equal(days.length, 28);
     const day = (date: string) => days.find((d) => d.date === date)!;
     assert.equal(day("2026-11-08").sleep_minutes, 450);

@@ -13,6 +13,8 @@ When fixing a recurring bug, add a synthetic regression test and a one-line prev
 - Join recovery data by Garmin local date. Keep missing readings `null` and count measured zeroes.
 - Share one transient GET retry per tool call. Keep the single 401 refresh separate and respect `Retry-After`.
 - Calculate split mean and peak heart rate from the same active intervals.
+- Keep activity date limits separate from page sizes and never echo submitted values in validation errors.
+- Match zone enrichment by exact activity ID and local date; leave unexplained time unclassified.
 
 ## Experiment results
 

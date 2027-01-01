@@ -9,6 +9,8 @@ const metrics = z.strictObject({
   timer_s: z.number(),
   pace_s_per_km: measurement,
   avg_hr_bpm: measurement,
+  avg_power_w: measurement,
+  power_covered_s: z.number(),
   avg_cadence_spm: measurement,
   covered_s: z
     .number()
@@ -36,11 +38,70 @@ export const timelineSchema = z.strictObject({
     metrics.extend({
       start_s: z.number(),
       end_s: z.number(),
-      paused_s: z.number(),
+      paused_s: measurement,
       avg_elevation_m: measurement,
     }),
   ),
 });
+export const pausesSchema = z.strictObject({
+  elapsed_s: z.number(),
+  timer_s: measurement,
+  paused_s: measurement,
+  pauses: z
+    .array(
+      z.strictObject({
+        start_s: z.number(),
+        end_s: measurement,
+        duration_s: measurement,
+      }),
+    )
+    .max(360)
+    .nullable(),
+});
+
+// Require an unambiguous initial state and alternating transitions in file order.
+function timerIssue({ timers, points }: Run) {
+  if (!timers.length) return "No timer events.";
+  const end = points.at(-1)!.t;
+  if (
+    timers[0]!.t !== 0 ||
+    timers.some(
+      ({ t, running }, i) =>
+        running !== (i % 2 === 0) || t > end || (i > 0 && t <= timers[i - 1]!.t),
+    )
+  )
+    return "Incomplete or ambiguous timer events.";
+  return null;
+}
+
+export function pauses(run: Run, warn: Warn): z.infer<typeof pausesSchema> {
+  const elapsed_s = run.points.at(-1)!.t;
+  const issue = timerIssue(run);
+  if (issue) {
+    warn({ component: "activity", ...new UserError(issue).details() });
+    return { elapsed_s, timer_s: null, paused_s: null, pauses: null };
+  }
+  const rows = [];
+  let paused_s = 0;
+  for (let i = 1; i < run.timers.length; i += 2) {
+    const start_s = run.timers[i]!.t;
+    if (start_s === elapsed_s) break; // Final timer stop finishes the recording.
+    if (rows.length === 360) throw new UserError("More than 360 pauses. No partial list returned.");
+    const end_s = run.timers[i + 1]?.t;
+    if (end_s === undefined) {
+      warn({
+        component: "activity",
+        ...new UserError("Timer stop without a recorded restart.").details(),
+      });
+      rows.push({ start_s, end_s: null, duration_s: null });
+      return { elapsed_s, timer_s: null, paused_s: null, pauses: rows };
+    }
+    const duration_s = end_s - start_s;
+    rows.push({ start_s, end_s, duration_s });
+    paused_s += duration_s;
+  }
+  return { elapsed_s, timer_s: elapsed_s - paused_s, paused_s, pauses: rows };
+}
 export type WindowQuery = { interval_seconds: number; start_s?: number; end_s?: number };
 function bucket() {
   return {
@@ -62,7 +123,10 @@ function bucket() {
 }
 type Bucket = ReturnType<typeof bucket>;
 function stats(b: Bucket) {
+  const power = b.mechanics.power_w;
   return {
+    avg_power_w: power ? round(power.total / power.seconds) : null,
+    power_covered_s: round(power?.seconds ?? 0),
     timer_s: round(b.timer),
     covered_s: round(b.covered),
     hr_covered_s: round(b.hrTime),
@@ -77,7 +141,10 @@ function stats(b: Bucket) {
 
 // Walk adjacent records once. Divide movement among running seconds only, then
 // clip at either elapsed-time or kilometre boundaries. Timer stops can span windows.
-function aggregate({ points, timers }: Run, warn: Warn, query?: WindowQuery) {
+function aggregate(run: Run, warn: Warn, query?: WindowQuery) {
+  const { points } = run;
+  const issue = timerIssue(run);
+  const timers = issue ? [] : run.timers;
   const last = points.at(-1)!;
   const start = query?.start_s ?? 0,
     end = Math.min(query?.end_s ?? last.t, last.t);
@@ -92,7 +159,7 @@ function aggregate({ points, timers }: Run, warn: Warn, query?: WindowQuery) {
   const issues = new Set<string>();
   if (query?.end_s !== undefined && query.end_s > last.t)
     issues.add("The requested range extends beyond the final recorded sample.");
-  if (!timers.length) issues.add("No timer events. Elapsed time is used as timer time.");
+  if (issue) issues.add(`${issue} Elapsed time is used as timer time.`);
   let event = 0,
     running = true;
   for (let i = 1; i < points.length; i++) {
@@ -188,7 +255,7 @@ function aggregate({ points, timers }: Run, warn: Warn, query?: WindowQuery) {
   }
   for (const message of issues)
     warn({ component: "activity", ...new UserError(message).details() });
-  return { buckets, start, end };
+  return { buckets, start, end, issue };
 }
 
 export function splits(run: Run, warn: Warn) {
@@ -209,7 +276,14 @@ export function splits(run: Run, warn: Warn) {
 }
 
 export function timeline(run: Run, query: WindowQuery, warn: Warn) {
-  const { buckets, start, end } = aggregate(run, warn, query);
+  const { buckets, start, end, issue } = aggregate(run, warn, query);
+  const last = run.timers.at(-1);
+  const open = !issue && last && !last.running && last.t < end ? last.t : null;
+  if (open !== null)
+    warn({
+      component: "activity",
+      ...new UserError("Timer stop without a recorded restart.").details(),
+    });
   const width = query.interval_seconds;
   return {
     interval_seconds: width,
@@ -220,7 +294,7 @@ export function timeline(run: Run, query: WindowQuery, warn: Warn) {
         ...stats(b),
         start_s: from,
         end_s: to,
-        paused_s: round(to - from - b.timer),
+        paused_s: issue || (open !== null && to > open) ? null : round(to - from - b.timer),
         avg_elevation_m: b.altTime ? round(b.altitude / b.altTime) : null,
       };
     }),
@@ -229,6 +303,7 @@ export function timeline(run: Run, query: WindowQuery, warn: Warn) {
 
 const sensor = z.strictObject({ mean: z.number(), covered_s: z.number() }).optional();
 const halfSchema = metrics.extend({
+  efficiency_m_per_beat: measurement,
   mechanics: z.strictObject({
     power_w: sensor,
     vertical_oscillation_mm: sensor,
@@ -248,6 +323,7 @@ export const dynamicsSchema = z.strictObject({
   speed_cv_pct: measurement,
   efficiency_loss_pct: measurement,
   withheld_reasons: z.array(z.string()),
+  labeled_laps_complete: z.boolean(),
   labeled_laps: z.array(
     z.strictObject({
       lap: z.int(),
@@ -255,12 +331,21 @@ export const dynamicsSchema = z.strictObject({
       timer_s: measurement,
       distance_m: measurement,
       avg_hr_bpm: measurement,
+      max_hr_bpm: measurement,
+      avg_power_w: measurement,
+      pace_s_per_km: measurement,
+      start_s: measurement,
+      end_s: measurement,
     }),
   ),
 });
-function half(b: Bucket) {
+function half(b: Bucket, knownTimer: boolean) {
   return {
     ...stats(b),
+    efficiency_m_per_beat:
+      knownTimer && !b.unknown && b.distance && b.hr && b.hrTime === b.timer
+        ? round((60 * b.distance) / b.hr)
+        : null,
     mechanics: Object.fromEntries(
       Object.entries(b.mechanics).map(([key, s]) => [
         key,
@@ -272,11 +357,13 @@ function half(b: Bucket) {
 export function dynamics(run: Run, warn: Warn) {
   const elapsed = run.points.at(-1)!.t,
     midpoint_s = elapsed / 2;
-  const { buckets } = aggregate(run, warn, { interval_seconds: midpoint_s });
+  const { buckets, issue } = aggregate(run, warn, { interval_seconds: midpoint_s });
   const a = buckets[0]!,
     b = buckets[1]!;
-  const first_half = half(a),
-    second_half = half(b);
+  const last = run.timers.at(-1);
+  const knownUntil = issue || !last ? 0 : last.running ? elapsed : last.t;
+  const first_half = half(a, knownUntil >= midpoint_s),
+    second_half = half(b, knownUntil >= elapsed);
   const window_seconds = Math.max(60, Math.ceil(elapsed / 360));
   const windows = aggregate(run, () => {}, { interval_seconds: window_seconds }).buckets;
   const speeds = windows
@@ -289,7 +376,7 @@ export function dynamics(run: Run, warn: Warn) {
       : null;
   const reasons: string[] = [];
   if (elapsed < 1800) reasons.push("Under 30 minutes.");
-  if (!run.timers.length || a.timer + b.timer !== elapsed) reasons.push("Paused or unknown timer.");
+  if (issue || a.timer + b.timer !== elapsed) reasons.push("Paused or unknown timer.");
   if (buckets.some((h) => h.unknown || !h.distance || !h.hr || h.hrTime < h.timer))
     reasons.push("Incomplete distance or HR.");
   if (buckets.some((h) => h.altTime < h.timer || h.up + h.down > h.distance * 0.02))
@@ -298,11 +385,14 @@ export function dynamics(run: Run, warn: Warn) {
   const laps = run.labeledLaps ?? [];
   if (laps.some((l) => ["interval", "rest", "recovery"].includes(l.label)))
     reasons.push("Device reports intervals or recovery.");
-  if (laps.length && laps.length !== run.lapCount)
+  const complete = laps.length > 0 && laps.length === run.lapCount;
+  if (laps.length && !complete) {
+    reasons.push("Incomplete lap labels.");
     warn({
       component: "activity",
       ...new UserError("Only labeled laps are shown, up to 360.").details(),
     });
+  }
   const change = (x: number | null, y: number | null) =>
     x === null || y === null ? null : round(y - x);
   return {
@@ -318,6 +408,19 @@ export function dynamics(run: Run, warn: Warn) {
       ? null
       : round(100 * (1 - b.distance / b.hr / (a.distance / a.hr))),
     withheld_reasons: reasons,
-    labeled_laps: laps,
+    labeled_laps_complete: complete,
+    labeled_laps: laps.map((lap) => {
+      const { start_s, end_s } = lap;
+      const bounded =
+        start_s != null && end_s != null && start_s >= 0 && start_s < end_s && end_s <= elapsed;
+      return {
+        ...lap,
+        start_s: bounded ? start_s : null,
+        end_s: bounded ? end_s : null,
+        pace_s_per_km: pace(lap.distance_m, lap.timer_s),
+        max_hr_bpm: lap.max_hr_bpm ?? null,
+        avg_power_w: lap.avg_power_w ?? null,
+      };
+    }),
   };
 }

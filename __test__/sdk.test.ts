@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { RunAnalyzer, RunAnalyzerError } from "../src/sdk.ts";
 import { demoFetch } from "./fixtures/demo.ts";
+import { seasonFetch } from "./fixtures/season.ts";
 
 test("SDK validates requests and requires FIT consent before any network access", async () => {
   let calls = 0;
@@ -12,11 +13,58 @@ test("SDK validates requests and requires FIT consent before any network access"
       throw Error("private");
     },
   });
-  await assert.rejects(pace.activities.list({ limit: 41 }), RunAnalyzerError);
+  await assert.rejects(
+    pace.activities.list({ limit: 41 }),
+    (e: unknown) =>
+      e instanceof RunAnalyzerError &&
+      e.code === "invalid_argument" &&
+      /limit:.*1 to 40.*next_offset/.test(e.message),
+  );
   await assert.rejects(pace.activities.details({ id: "../x" }), RunAnalyzerError);
   await assert.rejects(pace.activities.splits({ id: "103" }), { code: "disabled" });
+  await assert.rejects(pace.activities.pauses({ id: "103" }), { code: "disabled" });
   assert.equal(calls, 0);
   assert.doesNotMatch(JSON.stringify(pace), /synthetic/);
+});
+
+test("feedback: optional exact-ID enrichment, independent threshold dates and current-day flags", async () => {
+  const send = seasonFetch(true);
+  let reads = 0;
+  const pace = new RunAnalyzer({
+    apiKey: "synthetic",
+    enableFit: true,
+    fetch: (url, init) => {
+      if (init.method === "GET") reads++;
+      return send(url, init);
+    },
+  });
+  const run = { id: "1083" };
+  const plain = await pace.activities.details(run);
+  assert.equal(plain.data.hr_zone_seconds, undefined);
+  assert.equal(plain.data.threshold_hr_bpm, null);
+  assert.equal(reads, 1);
+  const enriched = await pace.activities.details({ ...run, include_hr_zones: true });
+  assert.equal(reads, 3);
+  assert.partialDeepStrictEqual(enriched.data, {
+    hr_zone_total_s: 6480,
+    hr_zone_unaccounted_s: 75,
+    hr_zone_coverage_pct: 98.86,
+  });
+  const latest = await pace.training.threshold({ start: "2026-11-01", end: "2026-11-08" });
+  assert.equal(reads, 4);
+  assert.partialDeepStrictEqual(latest.data, {
+    threshold_hr_bpm: { value: 166, date: "2026-11-05" },
+    threshold_pace_s_per_km: { value: 250, activity_id: "1080" },
+  });
+  assert.deepEqual((await pace.activities.pauses(run)).data.pauses, []);
+  const today = "2026-11-04";
+  const recovery = await pace.recovery.daily({ start: today, end: today, today_local: today });
+  assert.deepEqual(recovery.data[0]?.coverage, {
+    daily: "missing",
+    sleep: "missing",
+    hrv: "missing",
+    possibly_ongoing: true,
+  });
 });
 
 test("SDK uses one account cache, preserves warnings and supports optional FIT", async () => {

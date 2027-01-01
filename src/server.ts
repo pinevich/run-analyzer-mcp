@@ -40,7 +40,7 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
     {
       title: "List activities",
       description:
-        "List sessions newest first, IDs, race tags, pace, HR, running cadence and recorded seconds in zones 1–5 when available. For all records, set limit=40 and follow next_offset with unchanged filters until null. For counts and totals use get_training_summary. Local dates are inclusive (up to 366 days).",
+        "List sessions newest first, IDs, race tags, pace, HR, running cadence and recorded zone seconds when available. Use start and end as YYYY-MM-DD local dates (up to 366 inclusive days). Page size limit is 1–40 regardless of date span. For all records set limit=40 and follow next_offset with unchanged filters until null. For counts and totals use get_training_summary.",
       inputSchema: api.list.inputSchema,
       outputSchema: api.list.outputSchema,
       annotations,
@@ -52,7 +52,7 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
     {
       title: "Read activity details",
       description:
-        "One overall summary by ID: cadence, ascent, moving time, calories, peak HR, training effect, threshold HR and pace, contact time, stride length, power and vertical oscillation where available. No time series or splits. For recorded zone seconds or unknown IDs use get_activities.",
+        "One session by ID: cadence, moving time, calories, HR, training effect, threshold, power and mechanics when available. Set include_hr_zones=true for running zone seconds, coverage and unaccounted time (extra list reads). Never assign a cause to an unexplained gap. For unknown IDs use get_activities.",
       inputSchema: api.details.inputSchema,
       outputSchema: api.details.outputSchema,
       annotations,
@@ -76,7 +76,7 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
     {
       title: "Read daily recovery",
       description:
-        "Daily values for sleep, HRV, resting HR, stress, Body Battery and steps over up to 28 inclusive days. Garmin may substitute daily minimum HR for missing resting HR. Missing readings are null. For means, averages and measured day counts use get_trends.",
+        "Daily sleep, HRV, resting HR, stress, Body Battery and steps for up to 28 days. Provide today_local when known to flag an ongoing date. Check coverage for failed requests vs missing readings. Garmin may substitute daily minimum HR for missing resting HR. Use get_trends for means and sample counts.",
       inputSchema: api.recovery.inputSchema,
       outputSchema: api.recovery.outputSchema,
       annotations,
@@ -132,6 +132,18 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
     (args) => result(api.load.execute(args)),
   );
   server.registerTool(
+    "get_running_threshold",
+    {
+      title: "Latest recorded running lactate thresholds",
+      description:
+        "Latest observed threshold HR and pace from running summaries over up to 84 inclusive local days. Each result has its own date and activity ID. No estimate from ordinary pace or configured zones. For a specific activity use get_activity_details.",
+      inputSchema: api.threshold.inputSchema,
+      outputSchema: api.threshold.outputSchema,
+      annotations,
+    },
+    (args) => result(api.threshold.execute(args)),
+  );
+  server.registerTool(
     "get_running_zones",
     {
       title: "Configured heart rate zones",
@@ -169,11 +181,23 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
   );
   if (enableFit) {
     server.registerTool(
+      "get_activity_pauses",
+      {
+        title: "Run timer pauses and restarts",
+        description:
+          "Download one running FIT by ID for exact timer stop and restart offsets in elapsed seconds and pause durations. Up to 360 pauses. Missing or ambiguous events cannot establish pause time. No GPS or inferred stops.",
+        inputSchema: api.pauses.inputSchema,
+        outputSchema: api.pauses.outputSchema,
+        annotations,
+      },
+      (args) => result(api.pauses.execute(args)),
+    );
+    server.registerTool(
       "get_running_dynamics",
       {
         title: "Run halves, mechanics, labeled laps and drift",
         description:
-          "Download one running FIT by ID. Compare elapsed halves, cadence, available mechanics and speed variability. Positive efficiency loss means fewer metres per heartbeat in the second half; only estimated for steady runs. Missing mechanics are unavailable. Up to 360 device-labeled laps, never inferred intervals.",
+          "Download one running FIT by ID. Compare elapsed halves, efficiency in metres per beat, cadence, mechanics and speed variability. Positive efficiency loss indicates drift toward fewer metres per heartbeat; only estimated for steady runs. Up to 360 device-labeled laps with interval pace, HR, power and timing where recorded.",
         inputSchema: api.dynamics.inputSchema,
         outputSchema: api.dynamics.outputSchema,
         annotations,
@@ -185,7 +209,7 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
       {
         title: "Running splits by kilometre",
         description:
-          "For one running ID, download its FIT file and calculate consecutive kilometre splits, final partial distance, timer pace, average/peak HR, ascent, descent and cadence. Not device laps. Find unknown IDs with get_activities first.",
+          "For one running ID, download its FIT file for consecutive kilometre splits, final partial distance, timer seconds and pace, average/peak HR, power, ascent, descent and cadence. Timer time can include stationary periods. For device laps use get_running_dynamics.",
         inputSchema: api.splits.inputSchema,
         outputSchema: api.splits.outputSchema,
         annotations,
@@ -197,7 +221,7 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
       {
         title: "Running metrics over elapsed time",
         description:
-          "Time series within one run: changes in pace, HR, elevation, cadence and pauses every 10–60 seconds. Requires a running activity ID. For latest or dated runs, first call get_activities to find the ID. Downloads one FIT file. Up to 360 windows; optional elapsed seconds [start_s,end_s). No GPS.",
+          "Time series within one run: pace, power, HR, elevation, cadence and pauses every 10–60 seconds. Downloads one FIT file by running ID. Up to 360 windows; optional elapsed seconds [start_s,end_s). For exact timer events use get_activity_pauses. No GPS.",
         inputSchema: api.timeline.inputSchema,
         outputSchema: api.timeline.outputSchema,
         annotations,

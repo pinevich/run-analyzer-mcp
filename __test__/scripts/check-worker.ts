@@ -35,12 +35,18 @@ try {
   assert.match(result.headers.get("Server-Timing") ?? "", /^pace;dur=\d+$/);
   assert.match(body, /"hrv_ms":65/);
   assert.equal(calls, 4);
-  for (const name of ["get_activity_splits", "get_activity_timeline"]) {
+  for (const name of [
+    "get_activity_splits",
+    "get_activity_timeline",
+    "get_activity_pauses",
+    "get_running_dynamics",
+  ]) {
     const before: number = calls;
     const response = await worker.dispatchFetch(url, toolRequest(proof, name, { id: "103" }));
     const text = await response.text();
     assert.equal(response.status, 200);
-    assert.match(text, /"pace_s_per_km":342/);
+    if (name === "get_activity_pauses") assert.match(text, /"pauses":\[\]/);
+    else assert.match(text, /"pace_s_per_km":342/);
     assert.doesNotMatch(text, /987654321|123456789|1100000000|fictional.fit/);
     assert.equal(calls - before, 1);
   }
