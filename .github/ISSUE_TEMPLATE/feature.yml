@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest a new question, metric or integration.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: This report is public. Use fictional examples. Leave out credentials, personal details and health data.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What question or task is difficult today?
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What would a useful answer look like?
+      description: Include the preferred units and client if relevant.
+    validations:
+      required: true
