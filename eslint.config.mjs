@@ -4,7 +4,7 @@ import { defineConfig } from "eslint/config";
 import globals from "globals";
 
 export default defineConfig(
-  { ignores: ["dist/**", ".wrangler/**", "coverage/**"] },
+  { ignores: ["dist/**", "lib/**", ".wrangler/**", "coverage/**"] },
   {
     files: ["**/*.{js,mjs,ts}"],
     extends: [js.configs.recommended],
@@ -39,7 +39,7 @@ export default defineConfig(
   },
   {
     files: ["src/**/*.ts"],
-    ignores: ["src/key.ts", "src/stdio.ts"],
+    ignores: ["src/key.ts", "src/stdio.ts", "src/cli/**"],
     rules: {
       "no-console": "error",
       "no-restricted-globals": ["error", "process", "Buffer", "require"],

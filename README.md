@@ -9,6 +9,12 @@ Your chat app and model provider can see the health data you request. Keep your 
 
 ## Local setup
 
+Use Node.js 24 or newer. The npm package is **unpublished**. To install the local build, run `npm ci`, `npm pack`, then `npm install -g ./pace-garmin-mcp-0.1.0.tgz`. Run `pace-garmin-mcp --help` to check the installation.
+
+Run `pace-garmin-mcp setup` and paste your [Garmin key](https://connect.garmin.com/app/settings/personalApiToken) at the hidden prompt. `pace-garmin-mcp verify` asks before reading one activity. Set your client's stdio command to `pace-garmin-mcp` with no arguments. Add `--fit` only to enable activity file downloads.
+
+### From source
+
 Install [Node.js 24](https://nodejs.org/) and npm. From the repository folder, run:
 
 ```sh
@@ -20,15 +26,15 @@ The offline demo uses fictional data. You should see two runs totaling 15 km.
 
 ### 1. Connect Garmin
 
-Create a [Garmin Personal API key](https://connect.garmin.com/app/settings/personalApiToken). On macOS or Linux, run:
+Create a [Garmin Personal API key](https://connect.garmin.com/app/settings/personalApiToken). Run:
 
 ```sh
 npm run setup
 ```
 
-Paste the key at the hidden prompt. Setup saves it to `~/.config/garmin/connect-personal-api-key` with owner-only permissions. It keeps any existing key.
+Setup uses macOS Keychain, Windows Credential Manager or Linux Secret Service. Use `setup --replace` to rotate a key or `logout` to remove it. Setup never writes a plaintext key file.
 
-On Windows, use a secret manager to set `GARMIN_PERSONAL_API_KEY` for the client process. This variable takes precedence over the key file on all platforms.
+Pace checks `GARMIN_PERSONAL_API_KEY` first, then the OS store, then an existing `~/.config/garmin/connect-personal-api-key` (mode `0600`). On headless machines use a secret manager to inject the environment variable. Logout leaves these other sources intact.
 
 To check access, run `npm run verify:live`. It requests one activity and prints only the connection status.
 

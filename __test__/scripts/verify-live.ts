@@ -1,4 +1,4 @@
-import { localKey } from "../../src/key.ts";
+import { localKey, CliError } from "../../src/key.ts";
 import { garmin } from "../../src/garmin.ts";
 import { UserError } from "../../src/provider.ts";
 import { GarminPersonalProvider } from "../../src/garmin-provider.ts";
@@ -8,7 +8,7 @@ try {
   let exchange = false;
   let read = false;
   const get = garmin(
-    localKey(),
+    await localKey(),
     async (url, init) => {
       if (init.method === "POST" && !exchange) exchange = true;
       else if (
@@ -32,6 +32,10 @@ try {
       : "Garmin connected. No recent activities found.",
   );
 } catch (error) {
-  console.error(error instanceof UserError ? error.message : "Failed to parse Garmin response.");
+  console.error(
+    error instanceof UserError || error instanceof CliError
+      ? error.message
+      : "Failed to parse Garmin response.",
+  );
   process.exitCode = 1;
 }

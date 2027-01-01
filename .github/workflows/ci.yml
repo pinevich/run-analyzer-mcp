@@ -45,3 +45,5 @@ jobs:
           exit "$status"
       - name: Run synthetic stdio demo
         run: npm run demo
+      - name: Install and exercise the npm tarball
+        run: npm run check:package

@@ -15,6 +15,7 @@ Decision: 1 January 2027. Each phase is a separately authorized step.
 | [2.6 — Running dynamics](phase-2.6.md) | 61 tests passed; FIT remains opt-in |
 | [2.7 — Garmin capabilities](phase-2.7.md) | Public contracts and 62 tests passed; live verification pending |
 | [2.8 — Planning evaluation](phase-2.8.md) | Eight scripted scenarios passed; 71 total tests |
+| [Distribution 2.3–2.6](phase-distribution.md) | CLI and package verified locally; client setup next |
 | [3 — Shared plugin and D1](phase-3.md) | Pending program approval and authorization |
 
 Preserve MIT and independent personal installations. Use Hono for HTTP policies and routing on workerd, native MCP SDK Fetch handling, and Node 24/npm for development and stdio. Keep calculations deterministic with Memory disabled. Pace has no model calls, conversation storage, separate chat UI or PWA.
