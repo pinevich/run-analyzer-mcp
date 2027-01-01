@@ -1,6 +1,26 @@
 export type Locale = { lang: "en" | "ru" | "hy" };
 const en = {
-  copy: "Copy",
+  local: "Local",
+  close: "Close",
+  remote: "Cloud",
+  cloudHint:
+    "Use ChatGPT when your computer is off. Paste this into Codex or OpenCode to set up your own Cloudflare Worker.",
+  cloudNeed: "Cloudflare with Access, ChatGPT with custom MCP servers, Node.js 24+ and Wrangler 4.",
+  cloudGuide: "Cloudflare setup guide",
+  cloudPrompt: (
+    guide: string,
+  ) => `Help me connect Run Analyzer to ChatGPT through my own Cloudflare Worker. Follow ${guide}.
+1. Check Node.js 24+, run-analyzer-mcp and Wrangler 4. Confirm my ChatGPT account supports custom MCP servers. Preview the deployment with --dry-run using an unused Worker name and namespace.
+2. Show me the account, changes and potential costs. Wait for explicit approval before deploying or changing access. Restrict Cloudflare Access to my email and verify unauthenticated requests get the required 401 challenge.
+3. Guide me through ChatGPT OAuth registration and verify owner access before enabling Garmin. I will enter secrets privately in my terminal, Garmin key last. Never request or read secrets, put them in commands or access Garmin data.`,
+  demo: "Demo · Choose a week",
+  days: ["Tue", "Thu", "Sun"],
+  resting: "Resting heart rate",
+  week: "Week",
+  km: "km",
+  pace: "min/km",
+  sleepUnit: "h sleep",
+  pulse: "bpm",
   setup: "Get started",
   agentHint:
     "Paste this prompt into Codex or OpenCode. Enter your Garmin key only in your own terminal.",
@@ -17,7 +37,7 @@ Do not read Garmin data. Offer run-analyzer-mcp verify as an optional check I ca
   who: "Who sees your data?",
   dataDetails: "Activity files, hosting and key removal",
   account:
-    "Your computer uses your key to read Garmin data. Your chat app and AI provider can see and store the results, including health data.",
+    "Your key is stored on your computer or in your Cloudflare account. Your chat app and AI provider can see and store results, including health data.",
   gps: "With --fit, the server downloads the full activity file, which may contain coordinates. Tools omit the GPS track.",
   cloud: "For ChatGPT on the web, ",
   worker: "deploy your own Worker",
@@ -50,7 +70,28 @@ Do not read Garmin data. Offer run-analyzer-mcp verify as an optional check I ca
   manual: "Copy the selected text.",
 };
 const ru: typeof en = {
-  copy: "Копировать",
+  local: "Локально",
+  close: "Закрыть",
+  remote: "В облаке",
+  cloudHint:
+    "ChatGPT сможет работать и при выключенном компьютере. Вставьте запрос в Codex или OpenCode для настройки Cloudflare Worker.",
+  cloudNeed:
+    "Cloudflare с Access, ChatGPT с поддержкой своих MCP-серверов, Node.js 24+ и Wrangler 4.",
+  cloudGuide: "Настройка Cloudflare (EN)",
+  cloudPrompt: (
+    guide: string,
+  ) => `Помоги подключить Run Analyzer к ChatGPT через мой Cloudflare Worker по инструкции ${guide}.
+1. Проверь Node.js 24+, run-analyzer-mcp, Wrangler 4 и поддержку своих MCP-серверов в ChatGPT. Подбери свободные имя Worker и пространство имён. Покажи результат --dry-run.
+2. Укажи аккаунт, изменения и возможные расходы. Дождись моего разрешения на публикацию и изменение доступа. В Cloudflare Access разреши вход только по моей почте. Проверь ответ 401 с запросом авторизации без входа.
+3. Помоги настроить OAuth в ChatGPT и проверить доступ владельца до подключения Garmin. Секреты я введу сам в терминале, ключ Garmin — последним. Не запрашивай и не читай секреты, не вставляй их в команды и не обращайся к данным Garmin.`,
+  demo: "Демо · Выберите неделю",
+  days: ["Вт", "Чт", "Вс"],
+  resting: "Пульс в покое",
+  week: "Неделя",
+  km: "км",
+  pace: "мин/км",
+  sleepUnit: "ч сна",
+  pulse: "уд/мин",
   setup: "Настройка",
   agentHint: "Вставьте запрос в Codex или OpenCode. Ключ Garmin вводите только в своём терминале.",
   copyPrompt: "Скопировать запрос",
@@ -99,7 +140,27 @@ const ru: typeof en = {
   manual: "Скопируйте выделенный текст.",
 };
 const hy: typeof en = {
-  copy: "Պատճենել",
+  local: "Տեղային",
+  close: "Փակել",
+  remote: "Ամպային",
+  cloudHint:
+    "Օգտվեք ChatGPT-ից նաև անջատված համակարգչով։ Հարցումը տեղադրեք Codex-ում կամ OpenCode-ում՝ ձեր Cloudflare Worker-ը կարգավորելու համար։",
+  cloudNeed: "Cloudflare Access, սեփական MCP սերվերներ աջակցող ChatGPT, Node.js 24+ և Wrangler 4։",
+  cloudGuide: "Cloudflare-ի կարգավորում (EN)",
+  cloudPrompt: (
+    guide: string,
+  ) => `Օգնիր Run Analyzer-ը միացնել ChatGPT-ին իմ Cloudflare Worker-ի միջոցով։ Հետևիր ուղեցույցին՝ ${guide}։
+1. Ստուգիր Node.js 24+, run-analyzer-mcp, Wrangler 4 և սեփական MCP սերվերների աջակցությունը ChatGPT-ում։ Ընտրիր ազատ Worker անուն և անվանատարածք։ Ցույց տուր --dry-run-ի արդյունքը։
+2. Նշիր հաշիվը, փոփոխություններն ու հնարավոր ծախսերը։ Մինչև հրապարակելը կամ հասանելիությունը փոխելը սպասիր իմ թույլտվությանը։ Cloudflare Access-ում թույլատրիր միայն իմ էլ․ հասցեն։ Ստուգիր, որ առանց մուտք գործելու պատասխանը 401 է՝ նույնականացման պահանջով։
+3. Օգնիր կարգավորել OAuth-ը ChatGPT-ում և ստուգել սեփականատիրոջ մուտքը մինչև Garmin-ը միացնելը։ Գաղտնի տվյալներն անձամբ կմուտքագրեմ իմ տերմինալում, Garmin-ի բանալին՝ վերջում։ Մի խնդրիր և մի կարդա գաղտնի տվյալները, մի գրիր դրանք հրամաններում և մի կարդա Garmin-ի տվյալները։`,
+  demo: "Դեմո · Ընտրեք շաբաթը",
+  days: ["Երք", "Հնգ", "Կիր"],
+  resting: "Զարկերակը հանգստի ժամանակ",
+  week: "Շաբաթ",
+  km: "կմ",
+  pace: "ր/կմ",
+  sleepUnit: "ժ քուն",
+  pulse: "զարկ/ր",
   setup: "Սկսել",
   agentHint:
     "Հարցումը տեղադրեք Codex-ում կամ OpenCode-ում։ Garmin-ի բանալին մուտքագրեք միայն ձեր տերմինալում։",
