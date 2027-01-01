@@ -1,5 +1,7 @@
 # Public onboarding and distribution
 
+- [x] Offer Local and Cloud setup with separate requirements, guides and copyable prompts. Cloud means a personal Worker with owner-only Access. Bring examples back inside the three feature dialogs so the main page stays short. Check four fictional weeks, keyboard dismissal, focus return and clipboard fallback in every language.
+
 - [x] Simplify the website and README so runners can find setup quickly. Remove the demo, questions and sample labels from every language and the social preview. Keep three illustrated capabilities, the setup prompt and manual instructions. Move calculation details to [Running metrics](../../METRICS.md). Check all three routes, clipboard fallback and mobile navigation.
 
 The owner requested a clean install, public repository improvements, automated releases, directory listings and feedback collection. No user credentials, production reads or paid services.
