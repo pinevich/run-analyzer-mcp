@@ -2,10 +2,10 @@
 
 Read `.agents/plan/README.md` and the relevant `.agents/plan/phase-*.md` files before starting work. Whenever you adjust scope, design, assumptions, implementation steps or verification criteria, update the affected phase files in the same change. Record what changed and why. Keep checklists and the index status current.
 
-Run `npm run check` from `pace-mcp/` with Node 24 for code changes. Keep fixtures synthetic. Live credentials, deployment, paid services and account linking require separate authorization.
+Run `npm run check` from the repository root with Node 24 for code changes. Keep fixtures synthetic. Live credentials, deployment, paid services and account linking require separate authorization.
 
 ## Garmin API usage
 
 - Use synthetic data for routine testing, CI, demos, benchmarks and repeated evaluations. Never use the live key for load tests, polling or automated retries in test scripts.
-- Keep `pace-mcp/.env` private (mode `0600`) and ignored by Git. Never print, log, commit or copy its contents into prompts or fixtures. Storing the key does not authorize live requests.
+- Keep the root `.env` private (mode `0600`) and ignored by Git. Never print, log, commit or copy its contents into prompts or fixtures. Storing the key does not authorize live requests.
 - For an explicitly approved live check, start with one request for a single activity after token exchange. Use the smallest necessary date range and avoid repeated or parallel checks. Stop on HTTP 429 and respect `Retry-After` before any later attempt.

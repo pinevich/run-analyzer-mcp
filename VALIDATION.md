@@ -1,6 +1,6 @@
 # Phase 1.5 — Synthetic evaluation
 
-Use Node 24 from `pace-mcp/`. The original `--demo` and the new `--season` are separate offline scenarios. Set the reference date to Monday 2026-11-09. All questions below use `--season`, in 2026. Start each question fresh except for explicit follow-ups. Never load `.env` for these exercises.
+Use Node 24 from the repository root. The original `--demo` and the new `--season` are separate offline scenarios. Set the reference date to Monday 2026-11-09. All questions below use `--season`, in 2026. Start each question fresh except for explicit follow-ups. Never load `.env` for these exercises.
 
 ## Run locally
 

@@ -17,9 +17,6 @@ jobs:
     name: Node 24 and workerd
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: pace-mcp
     env:
       WRANGLER_SEND_METRICS: "false"
     steps:
@@ -28,9 +25,9 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version-file: pace-mcp/.nvmrc
+          node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: pace-mcp/package-lock.json
+          cache-dependency-path: package-lock.json
       - run: npm ci --no-audit --no-fund
       - name: Lint, typecheck, test and exercise the compiled Worker
         run: npm run check

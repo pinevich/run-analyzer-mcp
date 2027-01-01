@@ -2,11 +2,11 @@
 
 Between the [personal MVP](phase-1.md) and the [private pilot](phase-2.md). Validate the five tools and how an MCP client selects them before deploying. Use synthetic data throughout the required checks. The owner separately authorized one live smoke check. No cloud deployment.
 
-**Status: acceptance pending.** [Results](../../pace-mcp/VALIDATION.md#results) from January 1, 2027: 31 automated tests passed, 5 tools inspected, 25/30 routing decisions correct. Keep Phase 2 on hold. Use new held-out questions for confirmation after tuning to avoid fitting the evaluation set.
+**Status: acceptance pending.** [Results](../../VALIDATION.md#results) from January 1, 2027: 31 automated tests passed, 5 tools inspected, 25/30 routing decisions correct. Keep Phase 2 on hold. Use new held-out questions for confirmation after tuning to avoid fitting the evaluation set.
 
 ## 1. Reproduce the baseline
 
-From `pace-mcp/` with Node 24:
+The single npm package now lives at the repository root to remove an unnecessary directory level. Run local checks and CI from there with Node 24:
 
 ```sh
 nvm use
@@ -26,7 +26,7 @@ npm run demo
 
 ## 3. Inspect the tool contracts
 
-From `pace-mcp/`, launch [MCP Inspector](https://github.com/modelcontextprotocol/inspector) locally with the synthetic server:
+From the repository root, launch [MCP Inspector](https://github.com/modelcontextprotocol/inspector) locally with the synthetic server:
 
 ```sh
 npx @modelcontextprotocol/inspector node src/stdio.ts --demo
@@ -41,7 +41,7 @@ Inspector 2.21.0 CLI reported 11 output portability warnings. Restricting presen
 ## 4. Evaluate conversations
 
 - [x] Connect the MCP SDK client to `--demo` and `--season`. Use fictional prompts only. Keep model calls in the optional local evaluation client. Start with fresh sessions and explicit fixture dates.
-- [x] Prepare [30 questions](../../pace-mcp/VALIDATION.md) with acceptable tool sequences and expected answers before running them. Include follow-ups, ambiguous dates, unsupported requests and questions requiring multiple calls. For relative dates, supply a fixed reference date.
+- [x] Prepare [30 questions](../../VALIDATION.md) with acceptable tool sequences and expected answers before running them. Include follow-ups, ambiguous dates, unsupported requests and questions requiring multiple calls. For relative dates, supply a fixed reference date.
 - [x] Record the routing client, model environment, prompts, selected sequences and failures. After six misses on the first run, clarify pagination, ID lookup, aggregate queries and unsupported data in tool descriptions. Use a separate optional on-device Swift client to avoid external model dependencies in Pace.
 - [ ] Review actual model-generated arguments, extra calls, numerical errors and unsupported claims in full conversations. The route classifier selects sequences only; the stdio replay supplies explicit arguments.
 
@@ -65,6 +65,6 @@ Inspector 2.21.0 CLI reported 11 output portability warnings. Restricting presen
 
 ## Live smoke check — authorized once
 
-- [x] Keep the personal key in the Git-ignored `pace-mcp/.env` with owner-only access. Load it explicitly for approved checks so routine tests remain synthetic.
+- [x] Keep the personal key in the Git-ignored root `.env` with owner-only access. Load it explicitly for approved checks so routine tests remain synthetic.
 - [x] Ran `node --env-file=.env scripts/verify-live.ts` once on January 1, 2027. One token exchange and one activity read succeeded. The check reports only status, caps requests and does not retry. Follow [AGENTS.md](../../AGENTS.md) for any future authorization.
 - [ ] Compare selected results with Garmin Connect using a local client only with consent. Review privacy and obtain additional consent before sending any real health data to an AI provider. Keep this optional check separate from the synthetic acceptance results.

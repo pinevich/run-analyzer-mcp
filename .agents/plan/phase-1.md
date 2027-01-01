@@ -8,9 +8,9 @@ Complete locally with synthetic data. [Plan index](README.md) · [Next: local va
 - [x] Extract normalized owner-bound provider and pure calculations. Retain local dates, nulls, units, bounded pagination, single 401 retry and safe errors.
 - [x] Wire both transports, preserve five tool inputs, make coverage and limits explicit.
 - [x] Use Hono for exact routing, owner middleware, request-scoped provider, uncached responses and safe errors. Verify POST `/mcp` hands the raw Fetch request to the SDK, including in workerd.
-- [x] Test contracts, safety, stdio and compiled Worker. Repeat install, checks, demo and benchmark. [Results and limitations](../../pace-mcp/README.md#local-verification--1-january-2027): 24 tests passed, 249.24 KiB gzip, unchanged read counts.
+- [x] Test contracts, safety, stdio and compiled Worker. Repeat install, checks, demo and benchmark. [Results and limitations](../../README.md#local-verification--1-january-2027): 24 tests passed, 249.24 KiB gzip, unchanged read counts.
 - [x] Include [GitHub Actions CI](../../.github/workflows/ci.yml) in the first `v0` push. Run a clean Node 24 install, checks, local workerd verification and synthetic demo on pushes to `v0` and `main` and on pull requests. Use read-only repository access without live credentials or deployment.
-- [x] Add [ESLint rules](../../pace-mcp/eslint.config.mjs) to `npm run check` and CI. Catch unsafe evaluation, accidental logging and Node imports in Worker code. Use Babel for TypeScript syntax because typescript-eslint 8.79 requires TypeScript below 6.1. Keep TypeScript 7 for type and unused declaration checks.
+- [x] Add [ESLint rules](../../eslint.config.mjs) to `npm run check` and CI. Catch unsafe evaluation, accidental logging and Node imports in Worker code. Use Babel for TypeScript syntax because typescript-eslint 8.79 requires TypeScript below 6.1. Keep TypeScript 7 for type and unused declaration checks.
 
 ## Adjustments and research
 
