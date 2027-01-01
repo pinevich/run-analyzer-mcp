@@ -9,12 +9,12 @@ Complete locally with synthetic data. [Plan index](README.md) · [Next: local va
 - [x] Wire both transports, preserve five tool inputs, make coverage and limits explicit.
 - [x] Use Hono for exact routing, owner middleware, request-scoped provider, uncached responses and safe errors. Verify POST `/mcp` hands the raw Fetch request to the SDK, including in workerd.
 - [x] Test contracts, safety, stdio and compiled Worker. Repeat install, checks, demo and benchmark. [Results and limitations](../../__test__/eval/VALIDATION.md#historical-worker-benchmarks): 24 tests passed, 249.24 KiB gzip, unchanged read counts.
-- [x] Run [GitHub Actions CI](../../.github/workflows/ci.yml) on pushes to `v0` and on pull requests. Use read-only repository access without live credentials or deployment.
+- [x] Run [GitHub Actions CI](../../.github/workflows/ci.yml) on all pushes and on pull requests targeting `main`. Use read-only repository access without live credentials or deployment.
 - [x] Add [ESLint rules](../../eslint.config.mjs) to `npm run check` and CI. Catch unsafe evaluation, accidental logging and Node imports in Worker code. Use Babel for TypeScript syntax because typescript-eslint 8.79 requires TypeScript below 6.1. Keep TypeScript 7 for type and unused declaration checks.
 
 ## Adjustments and research
 
-- PR #1: remove the `main` push trigger, restore the original MIT attribution and consolidate the test guide and Prettier settings. Keep the standard Linux runner, prefer cached npm packages and run independent checks concurrently after one install to reduce latency without buying a larger runner. Collect all exit codes before the demo.
+- PR #1: per owner clarification, leave pushes unfiltered and restrict pull requests to the `main` base branch. Restore the original MIT attribution and consolidate the test guide and Prettier settings. Keep the standard Linux runner, prefer cached npm packages and run independent checks concurrently after one install to reduce latency without buying a larger runner. Collect all exit codes before the demo.
 
 - Adopt Hono from Step 1 at the owner's request so HTTP policies and future routes share a middleware framework across all phases. Keep workerd, native SDK Fetch handling, stdio, provider contracts and pure calculations independent of Hono-specific application logic.
 - Companion benchmark absent. Use the same local synthetic harness before and after; keep published Linux figures separate.

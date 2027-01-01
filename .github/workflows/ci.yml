@@ -2,8 +2,8 @@ name: Pace CI
 
 on:
   push:
-    branches: [v0]
   pull_request:
+    branches: [main]
 
 permissions:
   contents: read
