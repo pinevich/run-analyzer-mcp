@@ -9,7 +9,12 @@ Your chat app and model provider can see the health data you request. Keep your 
 
 ## Local setup
 
-Use Node.js 24 or newer. For a local build, run `npm ci`, `npm pack`, then `npm install -g ./run-analyzer-mcp-0.1.0.tgz`. Once the official release is available on npm, install with `npm install -g run-analyzer-mcp`. Run `run-analyzer-mcp --help` to check the installation.
+Use Node.js 24 or newer. Install [Run Analyzer from npm](https://www.npmjs.com/package/run-analyzer-mcp):
+
+```sh
+npm install -g run-analyzer-mcp
+run-analyzer-mcp --help
+```
 
 Run `run-analyzer-mcp setup` and paste your [Garmin key](https://connect.garmin.com/app/settings/personalApiToken) at the hidden prompt. `run-analyzer-mcp verify` asks before reading one activity. Set your client's stdio command to `run-analyzer-mcp` with no arguments. Add `--fit` only to enable activity file downloads.
 
@@ -83,7 +88,7 @@ Start a new chat, enable `pace` and ask: **“Use Run Analyzer to show my latest
 
 ## TypeScript SDK
 
-Install the tarball in your project with `npm install ./run-analyzer-mcp-0.1.0.tgz`. Use ESM in a trusted server process. Supply a key explicitly; the SDK never reads your keychain.
+Install in your project with `npm install run-analyzer-mcp`. Use ESM in a trusted server process. Supply a key explicitly; the SDK never reads your keychain.
 
 ```ts
 import { RunAnalyzer } from "run-analyzer-mcp";
