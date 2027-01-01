@@ -15,7 +15,7 @@ For Armenian, use informal Eastern Armenian (դու). Keep commands and app name
 1. Run `npm run check`, `npm run build` and `npm run preview`.
 2. Check each language at 320px and on desktop. Names must fit in the selector and menu. Switching from Setup or Privacy should return to the top.
 3. Expand Manual setup on mobile. Check the commands and restart text for Codex, OpenCode and Claude Code. Check both prompts and the inline links in the Cloud steps. With clipboard access blocked, the requested text should be selected.
-4. Open all three illustrations. Up to 720px, swipe down to close the bottom drawer. Wider screens use a centered dialog. Arrow keys change weeks and Escape returns focus to the illustration.
+4. Hover each feature row. Its background stays transparent. Tab to check the focus outline. Open all three illustrations. Up to 720px, swipe down to close the bottom drawer. Wider screens use a centered dialog. Arrow keys change weeks and Escape returns focus to the illustration.
 5. Check links, illustrations, social preview and sitemap under the repository path. Stop the preview with `npm run preview -- stop`.
 
 Measure load CLS with a cold cache and delayed fonts. Also compare positions after input: the browser excludes recent clicks from CLS. Switching modes or apps should keep the copy button and Privacy in place. Check prompt previews, week controls, touch labels and reduced motion.

@@ -1,5 +1,7 @@
 # Public onboarding and distribution
 
+- [x] Remove the shaded hover background on all three feature rows to keep the page background uniform. Retain illustration motion and keyboard focus outlines. Verify each row in all languages.
+
 - [x] Check individual inline links as well as full list items. The previous paragraph check missed periods on short linked instructions. Simplify the setup hints, cloud steps, Armenian introduction and footer while keeping privacy and prompt paragraphs intact.
 
 - [x] Simplify punctuation in all three languages. Remove final periods from standalone sentences and check complete rendered steps so inline links do not split multi-sentence instructions.
