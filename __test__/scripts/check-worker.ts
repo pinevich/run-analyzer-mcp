@@ -1,4 +1,4 @@
-import { fixtureWorker, toolRequest } from "../fixtures/fixture-worker.ts";
+import { fixtureWorker, toolRequest, toolData } from "../fixtures/fixture-worker.ts";
 // Exercise the actual bundle in workerd with an isolated mock for every outbound call.
 import assert from "node:assert/strict";
 import { demoFetch } from "../fixtures/demo.ts";
@@ -53,4 +53,31 @@ try {
   console.log("Worker OK · unsigned call blocked, signed call returned synthetic recovery data");
 } finally {
   await worker.dispose();
+}
+
+// Emit real workerd pace_metrics alongside independently counted synthetic requests.
+const cached = await fixtureWorker(async (url, init) => {
+  calls++;
+  return demoFetch(url, init);
+}, true, true);
+try {
+  for (const [name, id, expected] of [
+    ["get_activity_splits", "103", 2],
+    ["get_activity_timeline", "103", 0],
+    ["get_running_dynamics", "103", 0],
+    ["get_activity_pauses", "103", 0],
+    ["get_activity_splits", "101", 1],
+    ["get_activity_timeline", "101", 0],
+  ] as const) {
+    const before: number = calls;
+    const response = await cached.worker.dispatchFetch(
+      "https://pace-mcp.example.workers.dev/mcp",
+      toolRequest(cached.proof, name, { id }),
+    );
+    toolData(await response.text());
+    assert.equal(calls - before, expected);
+    console.log("Synthetic Garmin requests observed:", calls - before);
+  }
+} finally {
+  await cached.worker.dispose();
 }

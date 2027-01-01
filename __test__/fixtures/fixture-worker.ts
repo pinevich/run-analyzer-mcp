@@ -34,7 +34,7 @@ export function toolData(text: string) {
   return result.structuredContent.data;
 }
 
-export async function fixtureWorker(send: FetchFn, cache = false) {
+export async function fixtureWorker(send: FetchFn, cache = false, diagnostics = false) {
   const issuer = "https://test-only.cloudflareaccess.com";
   const { publicKey, privateKey } = await generateKeyPair("RS256");
   const publicJwk = await exportJWK(publicKey);
@@ -59,6 +59,7 @@ export async function fixtureWorker(send: FetchFn, cache = false) {
           env: {
             ENABLE_FIT: { type: "text", value: "true" },
             ENABLE_FIT_CACHE: { type: "text", value: String(cache) },
+            ENABLE_DIAGNOSTICS: { type: "text", value: String(diagnostics) },
             MCP_HOST: { type: "text", value: "pace-mcp.example.workers.dev" },
             // Local benchmark sends 360 requests per process; keep the binding active.
             MCP_LIMIT: {
