@@ -2,7 +2,7 @@
 
 Authorized for the private pilot after [local validation](phase-1.5.md). [Plan index](README.md) · [Setup](../../CLOUDFLARE.md)
 
-The observed HTTP 504 prompted [Phase 2.1](phase-2.1.md). Its retry and partial-result behavior is verified locally only. Include retries in deployed subrequest measurements when authorized.
+The observed HTTP 504 prompted [Phase 2.1](phase-2.1.md). The January 1 rollout includes the retry and partial-result changes. Their behavior is verified locally only. Include retries in deployed subrequest measurements when authorized.
 
 - [x] Deploy the locked Worker with no secrets using Wrangler. First deployment registered a `workers.dev` subdomain. Cloudflare reported startup of 48 ms and 249.55 KiB gzip. The owner chose dashboard setup for Access.
 - [x] Add host and origin checks, approximate per-location limit of 30 authenticated POSTs/minute and elapsed `Server-Timing` without payload logging. Keep the local benchmark binding at 500/minute to exercise all 360 synthetic requests. All 33 tests and the local compiled Worker check passed.
