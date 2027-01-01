@@ -1,5 +1,7 @@
 # Public onboarding and distribution
 
+- [x] Replace the prerequisites column with manual setup so runners can connect without leaving the page. Keep AI setup first. Show three copyable commands for the selected local app or a short Cloudflare checklist. Collapse manual setup through 720px. Check clipboard fallback, app switching and both modes at 320, 390 and 1440px.
+
 - [x] Use the renamed `pinevich.github.io` origin for Pages and setup links because the old site returns 404. Share the Worker guide URL with the copied cloud prompt.
 
 - [x] Use an Astryx bottom sheet for the demos on screens up to 720px so the controls are within thumb reach. Keep centered dialogs on larger screens. Test swipe, close button, focus and scroll position.
