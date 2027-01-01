@@ -9,7 +9,7 @@ Complete locally with synthetic data. [Plan index](README.md) · [Next: local va
 - [x] Wire both transports, preserve five tool inputs, make coverage and limits explicit.
 - [x] Use Hono for exact routing, owner middleware, request-scoped provider, uncached responses and safe errors. Verify POST `/mcp` hands the raw Fetch request to the SDK, including in workerd.
 - [x] Test contracts, safety, stdio and compiled Worker. Repeat install, checks, demo and benchmark. [Results and limitations](../../__test__/eval/VALIDATION.md#historical-worker-benchmarks): 24 tests passed, 249.24 KiB gzip, unchanged read counts.
-- [x] Run [GitHub Actions CI](../../.github/workflows/ci.yml) on all pushes and on pull requests targeting `main`. Use read-only repository access without live credentials or deployment.
+- [x] Run [GitHub Actions CI](../../.github/workflows/ci.yml) on pushes to `main` and PRs targeting `main`. This supersedes PR #1’s push policy because branch pushes duplicated the PR check on #59. Keep read-only access without live credentials or deployment.
 - [x] Add [ESLint rules](../../eslint.config.mjs) to `npm run check` and CI. Catch unsafe evaluation, accidental logging and Node imports in Worker code. Use Babel for TypeScript syntax because typescript-eslint 8.79 requires TypeScript below 6.1. Keep TypeScript 7 for type and unused declaration checks.
 
 ## Adjustments and research

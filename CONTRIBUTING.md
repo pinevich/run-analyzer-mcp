@@ -9,7 +9,9 @@ npm run check
 npm run check:package
 ```
 
-Pace CI checks every push and PR targeting `main`. PRs that change the CLI, key storage, Node or npm setup, or [credential checks and their inputs](.github/workflows/credentials.yml) also run Native credentials in parallel on Linux, Windows and macOS. Linux includes a clean install of the published npm package.
+Pace CI checks PRs targeting `main` and pushes to `main`. Website builds run for changes to `site/`, `.nvmrc` or the [Pages workflow](.github/workflows/pages.yml).
+
+PRs that change the CLI, key storage, Node or npm setup, or [credential checks and their inputs](.github/workflows/credentials.yml) also run Native credentials in parallel on Linux, Windows and macOS. Linux includes a clean install of the published npm package.
 
 The demo and tests use fictional data. Never commit keys, `.env`, activity downloads, health records or private chat logs. Never call Garmin from a test. Describe bugs with synthetic inputs, units and expected results.
 
