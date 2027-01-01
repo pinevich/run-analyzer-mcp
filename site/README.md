@@ -6,6 +6,8 @@ Use Node.js 24 in `site/`. Run `npm ci`, then `npm run dev`. Open `/run-analyzer
 
 Edit all three languages in `src/messages.ts`. Astro hydrates the language selector, feature dialogs and setup switch. Keep the four weeks in `src/Interactive.tsx` fictional.
 
+Omit the final period (`.` or `։`) for single-sentence website copy. Keep punctuation in multi-sentence blocks, including prompts. Count each displayed list item as one block.
+
 For Armenian, use informal Eastern Armenian (դու). Keep commands and app names intact. Use short labels and familiar terms like AI, պրոմպտ, տեմպ and պուլս.
 
 ## Before publishing
@@ -15,6 +17,8 @@ For Armenian, use informal Eastern Armenian (դու). Keep commands and app name
 3. Expand Manual setup on mobile. Check the commands and restart text for Codex, OpenCode and Claude Code. Check both prompts and the inline links in the Cloud steps. With clipboard access blocked, the requested text should be selected.
 4. Open all three illustrations. Up to 720px, swipe down to close the bottom drawer. Wider screens use a centered dialog. Arrow keys change weeks and Escape returns focus to the illustration.
 5. Check links, illustrations, social preview and sitemap under the repository path. Stop the preview with `npm run preview -- stop`.
+
+Measure load CLS with a cold cache and delayed fonts. Also compare positions after input: the browser excludes recent clicks from CLS. Switching modes or apps should keep the copy button and Privacy in place. Check prompt previews, week controls, touch labels and reduced motion.
 
 The homepage uses the saved language, then the browser language, then English. Direct links work with browser storage disabled.
 
