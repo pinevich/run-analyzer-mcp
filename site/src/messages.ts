@@ -18,9 +18,17 @@ const en = {
   wrangler: " with Wrangler 4",
   restrict: "Allow only your email address",
   signIn: " and check that signed-out visitors can’t connect",
-  connectChat: "Connect ChatGPT",
-  owner: " via OAuth, confirm you can sign in, then ",
-  secret: "save your Garmin key as a Worker secret",
+  connectChat: "Open ChatGPT Plugins",
+  chooseServer: " and select",
+  endpoint: "Paste your Worker’s HTTPS address and add",
+  exampleUrl: "Example:",
+  oauth:
+    "Choose OAuth with dynamic client registration (DCR). Leave the client ID and client secret blank.",
+  accessSettings:
+    "Allow the exact redirect URL shown by ChatGPT in Cloudflare and set the four Worker access secrets",
+  owner: "When Cloudflare asks you to sign in, use the email address from step 2",
+  secret: "Save your Garmin key as a Worker secret",
+  noChat: ". Never paste it into ChatGPT.",
   cloudPrompt: (
     guide: string,
     app: string,
@@ -109,9 +117,17 @@ const ru: typeof en = {
   wrangler: " через Wrangler 4",
   restrict: "Разрешите вход только со своей почтой",
   signIn: " и проверьте, что без входа подключиться нельзя",
-  connectChat: "Подключите ChatGPT",
-  owner: " через OAuth, проверьте вход и ",
-  secret: "сохраните ключ Garmin в секретах Worker",
+  connectChat: "Откройте плагины ChatGPT",
+  chooseServer: " и выберите",
+  endpoint: "Вставьте HTTPS-адрес своего Worker и добавьте в конце",
+  exampleUrl: "Пример:",
+  oauth:
+    "Выберите OAuth с динамической регистрацией клиента (DCR). Оставьте поля Client ID и Client secret пустыми.",
+  accessSettings:
+    "В Cloudflare разрешите точный адрес перенаправления из ChatGPT и задайте четыре секрета Worker для входа",
+  owner: "Когда Cloudflare предложит войти, укажите почту из шага 2",
+  secret: "Сохраните ключ Garmin в секретах Worker",
+  noChat: ". Не вставляйте его в ChatGPT.",
   cloudPrompt: (
     guide: string,
     app: string,
@@ -200,9 +216,17 @@ const hy: typeof en = {
   wrangler: " Wrangler 4-ով",
   restrict: "Մուտքը թույլ տուր միայն քո էլ․ հասցեով",
   signIn: " ու ստուգիր, որ հաշվից դուրս գալուց հետո սերվերը նորից մուտք է պահանջում",
-  connectChat: "Միացրու ChatGPT-ն",
-  owner: " OAuth-ով, մուտք գործիր քո հաշվով, հետո ",
-  secret: "ավելացրու Garmin-ի բանալին Worker-ի Secrets բաժնում",
+  connectChat: "Բացիր ChatGPT-ի Plugins բաժինը",
+  chooseServer: " ու ընտրիր",
+  endpoint: "Տեղադրիր քո Worker-ի HTTPS հասցեն ու վերջում ավելացրու",
+  exampleUrl: "Օրինակ՝",
+  oauth:
+    "Ընտրիր OAuth՝ հաճախորդի դինամիկ գրանցմամբ (DCR)։ Client ID ու Client secret դաշտերը դատարկ թող։",
+  accessSettings:
+    "Cloudflare-ում թույլատրիր հենց ChatGPT-ի ցույց տված վերահղման հասցեն ու Worker-ի Secrets բաժնում ավելացրու մուտքի չորս տվյալները",
+  owner: "Երբ Cloudflare-ը խնդրի մուտք գործել, նշիր երկրորդ քայլում դրածդ էլ․ հասցեն",
+  secret: "Ավելացրու Garmin-ի բանալին Worker-ի Secrets բաժնում",
+  noChat: "։ Այն մի՛ ուղարկիր ChatGPT-ին։",
   cloudPrompt: (
     guide: string,
     app: string,
