@@ -193,7 +193,22 @@ test("fail closed on truncated calendars, ungroupable sessions and endless pages
       },
       range,
     ),
-    /Narrow/,
+    /stalled/,
+  );
+  assert.equal(pages, 2);
+  pages = 0;
+  await assert.rejects(
+    training(
+      {
+        ...memory,
+        async listActivities({ offset }) {
+          pages++;
+          return { items: [{ ...run, id: String(offset) }], next_offset: offset + 1 };
+        },
+      },
+      range,
+    ),
+    /Too many results/,
   );
   assert.equal(pages, 10);
   await assert.rejects(

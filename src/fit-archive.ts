@@ -1,4 +1,4 @@
-import { UserError } from "./provider.ts";
+import { checkTimeout, UserError } from "./provider.ts";
 
 const downloadLimit = 4 * 1024 * 1024;
 const expandedLimit = 8 * 1024 * 1024;
@@ -116,6 +116,7 @@ export async function activityFile(response: Response) {
     check(bytes.length === length && crc32(bytes) === crc);
     return bytes;
   } catch (error) {
+    checkTimeout(error);
     if (error instanceof UserError) throw error;
     throw new UserError("Could not read the activity archive.");
   }

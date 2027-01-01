@@ -146,6 +146,7 @@ function aggregate({ points, timers }: Run, warn: Warn, query?: WindowQuery) {
           if (b.hr !== null) {
             out.hr += seconds * b.hr;
             out.hrTime += seconds;
+            out.max = Math.max(out.max, b.hr);
           }
           if (b.cadence !== null) {
             out.cadence += seconds * b.cadence;
@@ -176,10 +177,6 @@ function aggregate({ points, timers }: Run, warn: Warn, query?: WindowQuery) {
 
 export function splits(run: Run, warn: Warn) {
   const { buckets } = aggregate(run, warn);
-  for (const p of run.points) {
-    const b = buckets[Math.max(0, Math.ceil(p.distance! / 1000) - 1)]!;
-    if (p.hr !== null) b.max = Math.max(b.max, p.hr);
-  }
   return {
     splits: buckets.map((b, i) => {
       const elevation = b.altTime > 0 && Math.abs(b.altTime - b.timer) < 1e-6;

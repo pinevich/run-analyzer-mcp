@@ -138,7 +138,8 @@ test("secrets and upstream bodies never appear in rate-limit or network errors",
     return new Response(key, { status: 429 });
   });
   await assert.rejects(get("/test"), {
-    message: "Garmin rate limit reached. Wait before trying again.",
+    message: "Garmin rate limit reached. Retry after 60 seconds.",
+    retryAfter: 60,
   });
   assert.equal(calls, 1);
   const bad = garmin(key, async () => {
@@ -276,6 +277,89 @@ test("timeouts and retry instructions disclose only safe metadata", async () => 
   await assert.rejects(limited("/test"), {
     message: "Garmin rate limit reached. Retry after 60 seconds.",
   });
+});
+
+test("strength searches use Garmin's parent and subtype parameters", async () => {
+  const provider = new GarminPersonalProvider(async (_, query) => {
+    assert.deepEqual(query, {
+      start: 40,
+      limit: 40,
+      activityType: "fitness_equipment",
+      activitySubType: "strength_training",
+    });
+    return [];
+  });
+  await provider.listActivities({ sport: "strength_training", offset: 40, limit: 40 });
+});
+
+test("JSON null cannot signal an empty or completed activity search", async () => {
+  const page = Array.from({ length: 40 }, (_, i) => ({
+    activityId: i + 1,
+    startTimeLocal: "2026-01-01 09:00:00",
+  }));
+  for (const first of [null, page]) {
+    const get = garmin("test", async (url, init) => {
+      if (init.method === "POST") return new Response("token");
+      return Response.json(new URL(url).searchParams.get("start") === "0" ? first : null);
+    });
+    await assert.rejects(
+      training(new GarminPersonalProvider(get), {
+        start: "2026-01-01",
+        end: "2026-01-01",
+        sport: "running",
+      }),
+      /unreadable/,
+    );
+  }
+});
+
+test("null recovery lists trigger source warnings", async () => {
+  const provider = new GarminPersonalProvider(async (path) =>
+    path.startsWith("/sleep-service") ? [] : { data: null, hrvSummaries: null },
+  );
+  const warnings: string[] = [];
+  await provider.getRecovery({ start: "2026-01-01", end: "2026-01-01" }, (w) =>
+    warnings.push(w.component),
+  );
+  assert.deepEqual(warnings, ["daily", "hrv"]);
+});
+
+test("401 refresh and transient retry work in either order", async () => {
+  for (const statuses of [
+    [401, 503],
+    [503, 401],
+  ]) {
+    let exchanges = 0;
+    const auth: string[] = [];
+    const get = garmin("test", async (_, init) => {
+      if (init.method === "POST") return new Response("t" + ++exchanges);
+      auth.push(new Headers(init.headers).get("Authorization")!);
+      return new Response(null, { status: statuses.shift() ?? 204 });
+    });
+    await get("/test");
+    assert.equal(exchanges, 2);
+    assert.equal(auth.length, 3);
+    assert.equal(auth.at(-1), "Bearer t2");
+  }
+});
+
+test("timeouts reading token, JSON and ZIP bodies retain the timeout error code", async () => {
+  for (const path of ["token", "/test", "/download-service/files/activity/1"]) {
+    const get = garmin("test", async (_, init) => {
+      if (init.method === "POST" && path !== "token") return new Response("token");
+      return new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.error(new DOMException("private", "TimeoutError"));
+          },
+        }),
+      );
+    });
+    await assert.rejects(get(path), {
+      code: "timeout",
+      message: "Garmin timed out. Try again later.",
+    });
+  }
 });
 
 test("partial responses and broken JSON cannot silently end a training window", async () => {

@@ -62,11 +62,15 @@ export function fixtureFetch(
       );
     }
     if (pathname.startsWith("/activitylist-service/")) {
+      if (q.get("activityType") === "strength_training") return new Response(null, { status: 400 });
       const start = Number(q.get("start"));
       const items = activities.filter((a) => {
         const date = a.startTimeLocal.slice(0, 10);
+        const type = a.activityType.typeKey;
+        const parent = type === "strength_training" ? "fitness_equipment" : type;
         return (
-          (!q.has("activityType") || q.get("activityType") === a.activityType.typeKey) &&
+          (!q.has("activityType") || q.get("activityType") === parent) &&
+          (!q.has("activitySubType") || q.get("activitySubType") === type) &&
           date >= (q.get("startDate") ?? "") &&
           date <= (q.get("endDate") ?? "9999-12-31")
         );

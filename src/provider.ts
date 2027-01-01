@@ -27,6 +27,10 @@ export class UserError extends Error {
     return { code: this.code, message: this.message, retry_after_seconds: this.retryAfter ?? null };
   }
 }
+export function checkTimeout(error: unknown) {
+  if (error instanceof Error && error.name === "TimeoutError")
+    throw new UserError("Garmin timed out. Try again later.", "timeout");
+}
 export const warningSchema = z.strictObject({
   component: z.enum(["daily", "sleep", "hrv", "activity"]),
   code: failureCode,
@@ -69,7 +73,9 @@ export const recoverySchema = z.strictObject({
   sleep_score: measurement,
   hrv_ms: measurement,
   hrv_7d_ms: measurement,
-  resting_hr_bpm: measurement,
+  resting_hr_bpm: measurement.describe(
+    "Garmin may substitute the daily minimum when resting heart rate is unavailable.",
+  ),
   stress_avg: measurement,
   battery_high: measurement,
   battery_low: measurement,

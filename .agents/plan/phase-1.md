@@ -14,6 +14,8 @@ Complete locally with synthetic data. [Plan index](README.md) · [Next: local va
 
 ## Adjustments and research
 
+- [x] PR #1 review: map `strength_training` to Garmin's `fitness_equipment` parent and `activitySubType` filter. Use the activity IDs already needed for deduplication to stop repeated pages early. Explain Garmin's possible daily-minimum fallback in both resting HR tool descriptions and schemas.
+
 - PR #1: per owner clarification, leave pushes unfiltered and restrict pull requests to the `main` base branch. Restore the original MIT attribution and consolidate the test guide and Prettier settings. Keep the standard Linux runner, prefer cached npm packages and run independent checks concurrently after one install to reduce latency without buying a larger runner. Collect all exit codes before the demo.
 
 - Adopt Hono from Step 1 at the owner's request so HTTP policies and future routes share a middleware framework across all phases. Keep workerd, native SDK Fetch handling, stdio, provider contracts and pure calculations independent of Hono-specific application logic.

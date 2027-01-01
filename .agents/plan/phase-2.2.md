@@ -19,6 +19,8 @@ Summary data cannot show how pace and heart rate change within a run. Two option
 
 ## Acceptance
 
+- [x] PR #1 review: when session start is missing, use the first timer start at or before the first record to preserve elapsed time. Compute peak HR from the same active interval readings as mean HR so a split cannot report a lower peak than mean. Node 24 checks passed with 54 synthetic tests, including delayed first samples, split boundaries and pauses. The routing scores below predate the updated tool descriptions.
+
 - [x] Verify independent numerical answers, pauses, smart recording, partial windows, missing data, compressed timestamps, corrupt files and oversized archives.
 - [x] Test both transports, filtering, errors and download counts. Node 24 `npm run check` passed all 46 tests, lint, type checking and compiled Worker checks.
 - [x] Move the FIT encoder and benchmark into `__test__` and keep `fflate` development-only. All 47 tests passed including the new stdio separation guard.

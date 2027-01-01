@@ -140,11 +140,12 @@ export function decodeRun(bytes: Uint8Array): Run {
   }
   valid(files === 1 && sessions === 1 && points.length >= 2);
   const first = points[0]!;
-  const origin = start ?? first.t;
+  timers.sort((a, b) => a.t - b.t);
+  const firstStart = timers.find((timer) => timer.running && timer.t <= first.t);
+  const origin = start ?? firstStart?.t ?? first.t;
   valid(origin <= first.t && points.at(-1)!.t - origin <= 86400);
   for (const point of points) point.t -= origin;
   for (const timer of timers) timer.t -= origin;
-  timers.sort((a, b) => a.t - b.t);
   if (first.t > 0) points.unshift({ t: 0, distance: 0, hr: null, cadence: null, altitude: null });
   return { points, timers };
 }

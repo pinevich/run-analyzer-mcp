@@ -24,7 +24,7 @@ const range = z.strictObject({ start: date, end: date });
 const sport = z
   .string()
   .regex(/^[a-z][a-z0-9_]{0,63}$/)
-  .describe("Garmin parent activity type, such as running or cycling.");
+  .describe("Garmin parent activity type, such as running or cycling, or strength_training.");
 const listQuery = z.strictObject({
   start: date.optional(),
   end: date.optional(),
@@ -81,7 +81,9 @@ const outputs = {
         period.extend({
           hrv_ms: mean,
           sleep_minutes: mean,
-          resting_hr_bpm: mean,
+          resting_hr_bpm: mean.describe(
+            "Garmin may substitute the daily minimum when resting heart rate is unavailable.",
+          ),
           stress_avg: mean,
         }),
       ),
@@ -174,7 +176,7 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
     {
       title: "Read daily recovery",
       description:
-        "Daily values for sleep, HRV, resting HR, stress, Body Battery and steps over up to 28 inclusive days. Missing readings are null. For means, averages and measured day counts use get_trends.",
+        "Daily values for sleep, HRV, resting HR, stress, Body Battery and steps over up to 28 inclusive days. Garmin may substitute daily minimum HR for missing resting HR. Missing readings are null. For means, averages and measured day counts use get_trends.",
       outputSchema: outputs.recovery,
       inputSchema: range,
       annotations,
@@ -186,7 +188,7 @@ export function makeServer(createProvider: () => TrainingDataProvider, enableFit
     {
       title: "Recovery averages and sample counts",
       description:
-        "Calculate mean HRV, sleep, resting HR and stress and sample counts, even for a single week. Returns 7-day blocks from start, up to 28 inclusive days. Compare measured days with calendar_days; missing readings are excluded.",
+        "Calculate mean HRV, sleep, resting HR and stress and sample counts, even for a single week. Garmin may substitute daily minimum HR for missing resting HR. Returns 7-day blocks from start, up to 28 inclusive days. Compare measured days with calendar_days; missing readings are excluded.",
       outputSchema: outputs.trends,
       inputSchema: range,
       annotations,

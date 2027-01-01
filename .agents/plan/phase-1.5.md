@@ -28,6 +28,8 @@ npm run demo
 
 ## 3. Inspect the tool contracts
 
+- [x] PR #1 review: assert Garmin's strength filter parameters directly and reject the invalid parent in the synthetic server. Cover repeated pages and the independent ten-page cap.
+
 From the repository root, launch [MCP Inspector](https://github.com/modelcontextprotocol/inspector) locally with the synthetic server:
 
 ```sh

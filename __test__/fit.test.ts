@@ -85,9 +85,43 @@ test("kilometres interpolate across smart recording intervals independently of m
       s.partial,
     ]),
     [
-      [1000, 223.3, 223, 139, 19.42, false],
-      [1000, 223.3, 223, 149, 19.42, false],
+      [1000, 223.3, 223, 140, 19.42, false],
+      [1000, 223.3, 223, 150, 19.42, false],
       [369, 82.4, 223, 153, 7.17, true],
+    ],
+  );
+});
+
+test("a missing session start uses the earlier timer start", () => {
+  const file = encodeRun({
+    points: [point(5, 10), point(15, 30)],
+    timers: [{ t: 0, running: true }],
+  });
+  // The final session message ends with start_time and sport, then the file CRC.
+  file.fill(255, -7, -3);
+  new DataView(file.buffer).setUint16(file.length - 2, fitCrc(file.subarray(0, -2)), true);
+  const decoded = decodeRun(file);
+  assert.equal(decoded.points[0]?.t, 0);
+  assert.partialDeepStrictEqual(splits(decoded, () => {}).splits[0], {
+    timer_s: 15,
+    distance_m: 30,
+    pace_s_per_km: 500,
+  });
+});
+
+test("split peaks use the same active intervals as weighted HR across boundaries", () => {
+  const points = Array.from({ length: 35 }, (_, i) => point(i * 10, i * 30, i === 34 ? 190 : 120));
+  points.push(point(350, 1020, 200));
+  const timers = [
+    { t: 0, running: true },
+    { t: 340, running: false },
+  ];
+  const rows = splits({ points, timers }, none).splits;
+  assert.deepEqual(
+    rows.map((s) => [s.avg_hr_bpm, s.max_hr_bpm]),
+    [
+      [120.7, 190],
+      [190, 190],
     ],
   );
 });

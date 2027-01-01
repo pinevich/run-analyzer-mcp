@@ -33,15 +33,12 @@ function period(days: string[]) {
   return { start: days[0]!, end: days.at(-1)!, calendar_days: days.length };
 }
 export function summarize(calendar: string[], sport: string, items: Activity[]) {
-  const found = new Map<string, Activity>();
-  for (const a of items) {
-    if (!a.start_local) throw new UserError("Cannot group an activity without a local date.");
-    if (calendar.includes(a.start_local.slice(0, 10))) found.set(a.id, a);
-  }
+  if (items.some((a) => !a.start_local))
+    throw new UserError("Cannot group an activity without a local date.");
   const periods = [];
   for (let i = 0; i < calendar.length; i += 7) {
     const days = calendar.slice(i, i + 7);
-    const group = [...found.values()].filter((a) => days.includes(a.start_local!.slice(0, 10)));
+    const group = items.filter((a) => days.includes(a.start_local!.slice(0, 10)));
     const distance = sum(group.map((a) => a.distance_m));
     const duration = sum(group.map((a) => a.duration_s));
     periods.push({

@@ -12,13 +12,14 @@ export async function training(
   range: DateRange & { sport: string },
 ) {
   const calendar = dates(range, 84);
-  const items: Activity[] = [];
+  const items = new Map<string, Activity>();
   let offset = 0;
   for (let page = 0; page < 10; page++) {
     const result = await provider.listActivities({ ...range, offset, limit: 40 });
-    items.push(...result.items);
-    if (result.next_offset === null) return summarize(calendar, range.sport, items);
-    if (result.next_offset <= offset)
+    const before = items.size;
+    for (const item of result.items) items.set(item.id, item);
+    if (result.next_offset === null) return summarize(calendar, range.sport, [...items.values()]);
+    if (result.next_offset <= offset || items.size === before)
       throw new UserError("Activity pagination stalled. Narrow the date range.");
     offset = result.next_offset;
   }

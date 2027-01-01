@@ -1,4 +1,4 @@
-import { UserError } from "./provider.ts";
+import { checkTimeout, UserError } from "./provider.ts";
 import { activityFile } from "./fit-archive.ts";
 const origin = "https://personal.connectapi.garmin.com";
 const tokenPath = "/personalapitoken-service/personal-api/personal-api-key/token";
@@ -16,11 +16,10 @@ function retryAfter(response: Response) {
     return Math.max(0, Math.ceil((date - Date.now()) / 1000));
 }
 
-function limited(seconds?: number) {
+const defaultCooldown = 60;
+function limited(seconds = defaultCooldown) {
   return new UserError(
-    seconds === undefined
-      ? "Garmin rate limit reached. Wait before trying again."
-      : `Garmin rate limit reached. Retry after ${seconds} seconds.`,
+    `Garmin rate limit reached. Retry after ${seconds} seconds.`,
     "rate_limited",
     seconds,
   );
@@ -60,10 +59,9 @@ export function garmin(
   let transientRetry = retry;
   let refresh: Promise<string> | undefined;
   const deadline = Date.now() + 24_000;
-  const timeout = () => new UserError("Garmin timed out. Try again later.", "timeout");
   async function request(path: string, method: "GET" | "POST", authorization: string) {
     const remaining = deadline - Date.now();
-    if (remaining <= 0) throw timeout();
+    if (remaining <= 0) throw new UserError("Garmin timed out. Try again later.", "timeout");
     if (cache.blockedUntil && cache.blockedUntil > Date.now())
       throw limited(Math.ceil((cache.blockedUntil - Date.now()) / 1000));
     try {
@@ -82,13 +80,13 @@ export function garmin(
       if (response.status === 429) {
         cache.blockedUntil = Math.max(
           cache.blockedUntil ?? 0,
-          Date.now() + (retryAfter(response) ?? 60) * 1000,
+          Date.now() + (retryAfter(response) ?? defaultCooldown) * 1000,
         );
       }
       if (!response.ok) void response.body?.cancel().catch(() => {});
       return response;
     } catch (error) {
-      if (error instanceof Error && error.name === "TimeoutError") throw timeout();
+      checkTimeout(error);
       throw new UserError("Garmin could not be reached. Try again later.", "unavailable");
     }
   }
@@ -98,7 +96,8 @@ export function garmin(
     if (!response.ok) throw statusError(response);
     // The Personal API returns a plain text bearer token.
     const token = (
-      await response.text().catch(() => {
+      await response.text().catch((error) => {
+        checkTimeout(error);
         throw new UserError("Cannot read Garmin credentials. Try again later.");
       })
     ).trim();
@@ -125,28 +124,32 @@ export function garmin(
     for (const [k, v] of Object.entries(query)) params.set(k, String(v));
     const target = path + (params.size ? "?" + params.toString() : "");
     let token = await bearer();
-    let res = await request(target, "GET", "Bearer " + token);
-    if (res.status === 401 && retry) {
-      if (cache.value === token) delete cache.value;
-      refresh ??= bearer();
-      const replacement = await refresh;
-      if (replacement === token && cache.value !== replacement) throw statusError(res);
-      token = replacement;
+    let canRefresh = retry;
+    let res: Response;
+    for (;;) {
       res = await request(target, "GET", "Bearer " + token);
-    } else if (
-      transientRetry &&
-      [502, 503, 504].includes(res.status) &&
-      !res.headers.has("Retry-After")
-    ) {
-      // One additional transient GET across every page or parallel recovery source.
+      if (res.status === 401) {
+        if (cache.value === token) delete cache.value;
+        if (!canRefresh) break;
+        canRefresh = false;
+        refresh ??= bearer();
+        const replacement = await refresh;
+        if (replacement === token && cache.value !== replacement) break;
+        token = replacement;
+        continue;
+      }
+      // Share one transient retry across pages and parallel recovery reads.
+      if (
+        !transientRetry ||
+        ![502, 503, 504].includes(res.status) ||
+        res.headers.has("Retry-After")
+      )
+        break;
       transientRetry = false;
       const delay = 200 + Math.floor(Math.random() * 201);
-      if (deadline - Date.now() > delay) {
-        await new Promise((resolve) => setTimeout(resolve, delay));
-        res = await request(target, "GET", "Bearer " + token);
-      }
+      if (deadline - Date.now() <= delay) break;
+      await new Promise((resolve) => setTimeout(resolve, delay));
     }
-    if (res.status === 401 && cache.value === token) delete cache.value;
     if (!res.ok) throw statusError(res);
     if (res.status === 206)
       throw new UserError("Garmin returned partial data. Narrow the date range.");
@@ -154,10 +157,12 @@ export function garmin(
     if (path.startsWith(downloadPath)) return activityFile(res);
     try {
       const body = await res.text();
-      return JSON.parse(body);
-    } catch {
-      throw new UserError("Garmin returned an unreadable data response.");
+      const data = JSON.parse(body);
+      if (data !== null) return data;
+    } catch (error) {
+      checkTimeout(error);
     }
+    throw new UserError("Garmin returned an unreadable data response.");
   };
 }
 export type Get = ReturnType<typeof garmin>;

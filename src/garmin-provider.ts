@@ -20,7 +20,6 @@ function row(value: unknown): Row {
 function rows(value: unknown, envelope?: string) {
   if (value == null) return [];
   const list = envelope && !Array.isArray(value) ? row(value)[envelope] : value;
-  if (list === null) return [];
   if (!Array.isArray(list)) throw new UserError("Unexpected Garmin list format.");
   return list.map(row);
 }
@@ -72,7 +71,9 @@ export class GarminPersonalProvider implements TrainingDataProvider {
       limit: filter.limit,
       ...(filter.start && { startDate: filter.start }),
       ...(filter.end && { endDate: filter.end }),
-      ...(filter.sport && { activityType: filter.sport }),
+      ...(filter.sport === "strength_training"
+        ? { activityType: "fitness_equipment", activitySubType: filter.sport }
+        : filter.sport && { activityType: filter.sport }),
     });
     const items = rows(result).map(activity);
     if (items.length > filter.limit)
