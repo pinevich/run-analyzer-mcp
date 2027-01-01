@@ -4,7 +4,7 @@ Use your Garmin Connect history to plan training with your AI assistant. Review 
 
 **[Copy the setup prompt](https://pinevich.github.io/run-analyzer-mcp/#setup)** · [Русский](https://pinevich.github.io/run-analyzer-mcp/ru/#setup) · [Հայերեն](https://pinevich.github.io/run-analyzer-mcp/hy/#setup)
 
-Paste the prompt into Codex or OpenCode. **Enter your [Garmin key](https://connect.garmin.com/app/settings/personalApiToken) only in your terminal.**
+Paste the prompt into Codex, OpenCode or Claude Code. **Enter your [Garmin key](https://connect.garmin.com/app/settings/personalApiToken) only in your terminal.**
 
 Run Analyzer reads one account. Your assistant can suggest a training plan but cannot save workouts to Garmin. Your chat app and AI provider may store results, including health data.
 
@@ -19,12 +19,13 @@ npm install -g run-analyzer-mcp
 run-analyzer-mcp setup
 ```
 
-**2. Run the command for your app.** Review the paths before you approve adding or replacing `pace` for your user account.
+**2. Run the command for your app.** This registers `pace` for your user account.
 
 | App | Command |
 | --- | --- |
 | Codex | `run-analyzer-mcp connect codex` |
 | OpenCode | `run-analyzer-mcp connect opencode` |
+| Claude Code | `claude mcp add --scope user pace -- run-analyzer-mcp` |
 
 For other local MCP clients, select **stdio** and set the command to `run-analyzer-mcp`.
 
@@ -38,7 +39,7 @@ You’ll need your own Cloudflare Worker and a ChatGPT account that supports cus
 
 ## Help
 
-- **Missing tools:** Check `codex mcp list` or `opencode mcp list`. Reconnect if you moved Node.js or Run Analyzer.
+- **Missing tools:** Check `codex mcp list`, `opencode mcp list` or `claude mcp list`. Reconnect if you moved Node.js or Run Analyzer.
 - **Change your key:** Run `run-analyzer-mcp setup --replace`.
 - **Remove your key:** Run `run-analyzer-mcp logout` and revoke it in Garmin. Remove any environment variable or file copies separately.
 - **Report a problem:** [Setup](https://github.com/pinevich/run-analyzer-mcp/issues/new?template=installation.yml) · [Incorrect data](https://github.com/pinevich/run-analyzer-mcp/issues/new?template=accuracy.yml) · [Feature request](https://github.com/pinevich/run-analyzer-mcp/issues/new?template=feature.yml)

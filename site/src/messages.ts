@@ -1,16 +1,17 @@
 export type Locale = { lang: "en" | "ru" | "hy" };
+export const claudeCommand = "claude mcp add --scope user pace -- run-analyzer-mcp";
 const en = {
   local: "Local",
   close: "Close",
   remote: "Cloud",
-  cloudHint:
-    "Use ChatGPT when your computer is off. Paste this into Codex or OpenCode to set up your own Cloudflare Worker.",
-  cloudSteps: [
-    "Deploy your own Cloudflare Worker with Wrangler 4.",
-    "Restrict access to your email. Check that signed-out requests get a 401.",
-    "Connect ChatGPT via OAuth. Verify owner access, then add your Garmin key as a Worker secret.",
-  ],
-  cloudGuide: "Cloudflare setup guide",
+  cloudHint: "Paste this into Codex, OpenCode or Claude Code to set up ChatGPT with Cloudflare.",
+  deploy: "Deploy your Cloudflare Worker",
+  wrangler: " with Wrangler 4.",
+  restrict: "Allow only your email address.",
+  signIn: " Check that signed-out visitors can’t connect.",
+  connectChat: "Connect ChatGPT",
+  owner: " via OAuth. Confirm you can sign in, then ",
+  secret: "save your Garmin key as a Worker secret.",
   cloudPrompt: (
     guide: string,
   ) => `Help me connect Run Analyzer to ChatGPT through my own Cloudflare Worker. Follow ${guide}.
@@ -27,17 +28,16 @@ const en = {
   pulse: "bpm",
   setup: "Get started",
   agentHint:
-    "Paste this prompt into Codex or OpenCode. Enter your Garmin key only in your own terminal.",
+    "Paste this into Codex, OpenCode or Claude Code. Enter your Garmin key only in your terminal.",
   copyPrompt: "Copy setup prompt",
   previewPrompt: "Read the prompt",
-  prompt: `Set up Run Analyzer locally for my current MCP client (codex or opencode). If unsure, ask which one.
+  prompt: `Set up Run Analyzer locally for Codex, OpenCode or Claude Code. If unsure, ask which one.
 1. Check Node.js 24+, npm and the client CLI. If Run Analyzer is missing, run npm install -g run-analyzer-mcp.
-2. Run run-analyzer-mcp connect <client> --dry-run, replacing <client> with codex or opencode. Show me the proposed user-wide change. Ask before adding or replacing pace.
+2. For Claude Code, show me this command: ${claudeCommand}
+For Codex or OpenCode, preview run-analyzer-mcp connect <client> with --dry-run, using codex or opencode. Ask before adding or replacing pace for my user account.
 3. Guide me through run-analyzer-mcp setup in my own terminal. Point me to https://connect.garmin.com/app/settings/personalApiToken. Never ask for my key in chat, inspect secrets or put the key in a command. Wait for me to finish.
-4. After approval, run run-analyzer-mcp connect <client> interactively. If there is no interactive terminal, give me the exact command. Help me check pace with <client> mcp list and restart the client.
+4. After approval, run the chosen registration command without --dry-run or give me the exact command to run in my terminal. Help me restart the app and check pace.
 Do not read Garmin data. Offer run-analyzer-mcp verify as an optional check I can run myself. It asks before reading one activity.`,
-  key: "Get a Garmin API key",
-  guide: "Full setup guide",
   who: "Who sees your data?",
   dataDetails: "Activity files, hosting and key removal",
   account:
@@ -65,7 +65,7 @@ Do not read Garmin data. Offer run-analyzer-mcp verify as an optional check I ca
   byHand: "Manual setup",
   terminal: "Run in your terminal",
   client: "Installed app",
-  restart: "Enter your key at the hidden prompt. Restart the app and enable pace.",
+  restart: (app: string) => `Restart ${app} after connecting.`,
   copy: "Copy",
   plan: "Training plan",
   planInfo: "Build a schedule around your goals and weekly distance.",
@@ -84,13 +84,14 @@ const ru: typeof en = {
   close: "Закрыть",
   remote: "В облаке",
   cloudHint:
-    "ChatGPT сможет работать и при выключенном компьютере. Вставьте запрос в Codex или OpenCode для настройки Cloudflare Worker.",
-  cloudSteps: [
-    "Разверните свой Cloudflare Worker через Wrangler 4.",
-    "Разрешите вход только по своей почте. Проверьте, что без входа сервер отвечает 401.",
-    "Подключите ChatGPT через OAuth. Проверьте доступ владельца и сохраните ключ Garmin в секретах Worker.",
-  ],
-  cloudGuide: "Настройка Cloudflare (EN)",
+    "Вставьте запрос в Codex, OpenCode или Claude Code для подключения ChatGPT через Cloudflare.",
+  deploy: "Разверните свой Cloudflare Worker",
+  wrangler: " через Wrangler 4.",
+  restrict: "Разрешите вход только со своей почтой.",
+  signIn: " Проверьте, что без входа подключиться нельзя.",
+  connectChat: "Подключите ChatGPT",
+  owner: " через OAuth. Убедитесь, что можете войти, затем ",
+  secret: "сохраните ключ Garmin в секретах Worker.",
   cloudPrompt: (
     guide: string,
   ) => `Помоги подключить Run Analyzer к ChatGPT через мой Cloudflare Worker по инструкции ${guide}.
@@ -106,17 +107,17 @@ const ru: typeof en = {
   sleepUnit: "ч сна",
   pulse: "уд/мин",
   setup: "Настройка",
-  agentHint: "Вставьте запрос в Codex или OpenCode. Ключ Garmin вводите только в своём терминале.",
+  agentHint:
+    "Вставьте запрос в Codex, OpenCode или Claude Code. Ключ Garmin вводите только в терминале.",
   copyPrompt: "Скопировать запрос",
   previewPrompt: "Прочитать запрос",
-  prompt: `Настрой Run Analyzer локально для моего MCP-клиента (codex или opencode). Если неясно, уточни выбор.
+  prompt: `Настрой Run Analyzer локально для Codex, OpenCode или Claude Code. Если неясно, уточни выбор.
 1. Проверь Node.js 24+, npm и CLI клиента. Если Run Analyzer не установлен, выполни npm install -g run-analyzer-mcp.
-2. Выполни run-analyzer-mcp connect <client> --dry-run, заменив <client> на codex или opencode. Покажи изменения для моей учётной записи. Спроси разрешение на добавление или замену pace.
+2. Для Claude Code покажи команду: ${claudeCommand}
+Для Codex или OpenCode выполни run-analyzer-mcp connect <client> --dry-run, заменив <client> на codex или opencode. Спроси разрешение на добавление или замену pace для моей учётной записи.
 3. Предложи мне выполнить run-analyzer-mcp setup в моём терминале. Дай ссылку https://connect.garmin.com/app/settings/personalApiToken. Не запрашивай ключ в чате, не читай секреты и не вставляй ключ в команды. Дождись моего подтверждения.
-4. С моего согласия выполни run-analyzer-mcp connect <client> в интерактивном терминале. Если это невозможно, дай мне точную команду. Помоги проверить pace через <client> mcp list и перезапустить клиент.
+4. С моего согласия выполни выбранную команду подключения без --dry-run или дай мне точную команду для терминала. Помоги перезапустить приложение и проверить pace.
 Не читай данные Garmin. Предложи мне при желании выполнить run-analyzer-mcp verify самостоятельно. Команда спросит разрешение прочитать одну тренировку.`,
-  key: "Получить ключ Garmin",
-  guide: "Полная инструкция (EN)",
   who: "Кто видит данные?",
   dataDetails: "Файлы тренировок, хостинг и удаление ключа",
   account:
@@ -144,7 +145,7 @@ const ru: typeof en = {
   byHand: "Настройка вручную",
   terminal: "Выполните в терминале",
   client: "Приложение",
-  restart: "Введите ключ по скрытому запросу. Перезапустите приложение и включите pace.",
+  restart: (app: string) => `После подключения перезапустите ${app}.`,
   copy: "Скопировать",
   plan: "План тренировок",
   planInfo: "Учитывайте цель, свободные дни и недельный объём.",
@@ -163,13 +164,14 @@ const hy: typeof en = {
   close: "Փակել",
   remote: "Ամպային",
   cloudHint:
-    "Օգտվեք ChatGPT-ից նաև անջատված համակարգչով։ Հարցումը տեղադրեք Codex-ում կամ OpenCode-ում՝ ձեր Cloudflare Worker-ը կարգավորելու համար։",
-  cloudSteps: [
-    "Գործարկեք ձեր Cloudflare Worker-ը Wrangler 4-ի միջոցով։",
-    "Թույլատրեք մուտքը միայն ձեր էլ․ հասցեով։ Ստուգեք, որ առանց մուտքի սերվերը պատասխանում է 401 կոդով։",
-    "Միացրեք ChatGPT-ն OAuth-ի միջոցով։ Ստուգեք սեփականատիրոջ մուտքը և պահեք Garmin-ի բանալին Worker-ի գաղտնի տվյալներում։",
-  ],
-  cloudGuide: "Cloudflare-ի կարգավորում (EN)",
+    "Տեղադրեք հարցումը Codex-ում, OpenCode-ում կամ Claude Code-ում՝ ChatGPT-ն Cloudflare-ի միջոցով միացնելու համար։",
+  deploy: "Գործարկեք ձեր Cloudflare Worker-ը",
+  wrangler: " Wrangler 4-ի միջոցով։",
+  restrict: "Մուտքը թույլատրեք միայն ձեր էլ․ հասցեով։",
+  signIn: " Ստուգեք, որ առանց մուտքի միանալ հնարավոր չէ։",
+  connectChat: "Միացրեք ChatGPT-ն",
+  owner: " OAuth-ի միջոցով։ Ստուգեք մուտքը, ապա ",
+  secret: "պահեք Garmin-ի բանալին Worker-ի գաղտնի տվյալներում։",
   cloudPrompt: (
     guide: string,
   ) => `Օգնիր Run Analyzer-ը միացնել ChatGPT-ին իմ Cloudflare Worker-ի միջոցով։ Հետևիր ուղեցույցին՝ ${guide}։
@@ -186,17 +188,16 @@ const hy: typeof en = {
   pulse: "զարկ/ր",
   setup: "Սկսել",
   agentHint:
-    "Հարցումը տեղադրեք Codex-ում կամ OpenCode-ում։ Garmin-ի բանալին մուտքագրեք միայն ձեր տերմինալում։",
+    "Հարցումը տեղադրեք Codex-ում, OpenCode-ում կամ Claude Code-ում։ Garmin-ի բանալին մուտքագրեք միայն ձեր տերմինալում։",
   copyPrompt: "Պատճենել հարցումը",
   previewPrompt: "Կարդալ հարցումը",
-  prompt: `Կարգավորիր Run Analyzer-ը տեղային եղանակով իմ MCP հաճախորդի համար (codex կամ opencode)։ Եթե պարզ չէ՝ որն է, հարցրու ինձ։
+  prompt: `Կարգավորիր Run Analyzer-ը տեղային եղանակով Codex-ի, OpenCode-ի կամ Claude Code-ի համար։ Եթե պարզ չէ՝ որն է, հարցրու ինձ։
 1. Ստուգիր Node.js 24+, npm և հաճախորդի CLI-ն։ Եթե Run Analyzer-ը տեղադրված չէ, կատարիր npm install -g run-analyzer-mcp։
-2. Կատարիր run-analyzer-mcp connect <client> --dry-run՝ <client>-ի փոխարեն նշելով codex կամ opencode։ Ցույց տուր իմ հաշվի համար նախատեսված փոփոխությունը։ Նախքան pace-ն ավելացնելը կամ փոխարինելը հարցրու թույլտվությունս։
+2. Claude Code-ի համար ցույց տուր հրամանը՝ ${claudeCommand}
+Codex-ի կամ OpenCode-ի համար կատարիր run-analyzer-mcp connect <client> --dry-run՝ <client>-ի փոխարեն նշելով codex կամ opencode։ Նախքան pace-ն ավելացնելը կամ փոխարինելը հարցրու թույլտվությունս։
 3. Առաջարկիր ինձ իմ տերմինալում կատարել run-analyzer-mcp setup։ Տուր այս հղումը՝ https://connect.garmin.com/app/settings/personalApiToken։ Մի խնդրիր բանալին զրույցում, մի կարդա գաղտնի տվյալները և բանալին մի գրիր հրամաններում։ Սպասիր իմ հաստատմանը։
-4. Իմ համաձայնությամբ ինտերակտիվ տերմինալում կատարիր run-analyzer-mcp connect <client>։ Եթե դա հնարավոր չէ, տուր ինձ ճշգրիտ հրամանը։ Օգնիր ստուգել pace-ը <client> mcp list հրամանով և վերագործարկել հաճախորդը։
+4. Իմ համաձայնությամբ կատարիր ընտրված հրամանն առանց --dry-run-ի կամ տուր ինձ ճշգրիտ հրամանը տերմինալի համար։ Օգնիր վերագործարկել ծրագիրը և ստուգել pace-ը։
 Մի կարդա Garmin-ի տվյալները։ Առաջարկիր ինձ ցանկության դեպքում ինքնուրույն կատարել run-analyzer-mcp verify։ Հրամանը մեկ մարզման տվյալները կարդալուց առաջ թույլտվություն է հարցնում։`,
-  key: "Ստանալ Garmin-ի բանալին",
-  guide: "Ամբողջական ուղեցույց (EN)",
   who: "Ո՞վ է տեսնում տվյալները",
   dataDetails: "Ֆայլեր, հոսթինգ և բանալու հեռացում",
   account:
@@ -225,7 +226,7 @@ const hy: typeof en = {
   byHand: "Ձեռքով կարգավորում",
   terminal: "Կատարեք տերմինալում",
   client: "Ծրագիր",
-  restart: "Բանալին մուտքագրեք թաքնված հուշման ժամանակ։ Վերագործարկեք ծրագիրը և միացրեք pace-ը։",
+  restart: (app: string) => `Միացումից հետո վերագործարկեք ${app}-ը։`,
   copy: "Պատճենել",
   plan: "Մարզումների պլան",
   planInfo: "Հաշվի առեք ձեր նպատակը, ազատ օրերն ու շաբաթական վազքի ծավալը։",
