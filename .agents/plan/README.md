@@ -31,6 +31,8 @@ The plan is split by phase so verification and decisions stay with the work they
 
 ## Experiment results
 
+- [FIT cache diagnostics](2027-01-01-live-diagnostics.md): concurrent misses, independent Worker instances and optional live counters.
+
 - [Timeline response sizes](2027-01-01-timeline-fields.md): 76% fewer response bytes for minute pace and HR windows.
 - [Optional Worker FIT reuse](2027-01-01-worker-fit-cache.md): three downloads for twelve synthetic calls.
 - [2027-01-01 — Native FIT metrics](2027-01-01-native-fit.md): independent lap and split tests, signed efficiency and response sizes.
