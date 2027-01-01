@@ -3,7 +3,7 @@
   "version": "0.1.1",
   "mcpName": "io.github.pinevich/run-analyzer-mcp",
   "repository": { "type": "git", "url": "git+https://github.com/pinevich/run-analyzer-mcp.git" },
-  "homepage": "https://github.com/pinevich/run-analyzer-mcp#readme",
+  "homepage": "https://pinevich.github.io/run-analyzer-mcp/",
   "bugs": { "url": "https://github.com/pinevich/run-analyzer-mcp/issues" },
   "bin": { "run-analyzer-mcp": "lib/stdio.js" },
   "files": ["lib", "CLOUDFLARE.md", "wrangler.jsonc"],

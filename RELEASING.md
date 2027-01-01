@@ -4,6 +4,8 @@ Merging to `main` automatically publishes changes to `src/`, TypeScript build se
 
 [GitHub Releases](https://github.com/pinevich/run-analyzer-mcp/releases) holds the release history. Automatic and manual releases use commit subjects since the last tag for the paths above, including all `package.json` edits. The default bump is a patch. Start a subject with `Breaking:`, `feat!:` or `feat(scope)!:` to bump the minor version before 1.0 and the major version thereafter.
 
+Changing `homepage` triggers a release. Check `npm view run-analyzer-mcp@latest homepage` against the [website](https://pinevich.github.io/run-analyzer-mcp/) after publication.
+
 Versions are stamped in the runner before `npm run release:check`. The GitHub tag points to the source commit. Use the tag and npm for published versions; files on `main` retain their development version.
 
 For a manual release, **Actions → Publish Run Analyzer → Run workflow** requires a newer version already in `package.json`, the lockfile, `src/server.ts` and both `server.json` fields. Use `main` and enter the version without `v`.

@@ -1,5 +1,7 @@
 # Distribution 2.3–2.6
 
+- [x] Include `homepage` in automatic release detection. Verify a homepage-only edit produces a patch and preserves the URL when stamping the version.
+
 The owner requested one npm package in four sequential changes. This track keeps the existing analytics phase numbers intact. Use Node 24, synthetic fixtures and isolated client and deployment tests. No live access, deployment or account linking.
 
 - [x] Published owner-approved [0.2.2](https://github.com/pinevich/run-analyzer-mcp/releases/tag/v0.2.2) from `78fec6e`. Verified npm latest and MCP Registry version after the checked archive passed publication.

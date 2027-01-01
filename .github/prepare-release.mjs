@@ -21,6 +21,7 @@ function changed(base) {
     "types",
     "type",
     "license",
+    "homepage",
     "mcpName",
   ].some((key) => !isDeepStrictEqual(previous[key], pkg[key]));
 }

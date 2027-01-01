@@ -45,7 +45,16 @@ test("release only new package changes and keep MCP versions aligned", (t) => {
   rmSync(join(cwd, "bundle"), { recursive: true });
   git("tag", "v0.1.2");
   assert.equal(prepare(), "");
-  write("package.json", '{"name":"sample","version":"0.1.1","dependencies":{"test":"2"}}');
+  const homepage = "https://example.invalid/sample/";
+  write("package.json", JSON.stringify({ ...JSON.parse(read("package.json")), homepage }));
+  commit("Update npm homepage");
+  assert.equal(prepare(), "version=0.1.3\n");
+  assert.equal(JSON.parse(read("package.json")).homepage, homepage);
+  git("restore", ".");
+  rmSync(join(cwd, "bundle"), { recursive: true });
+  git("tag", "v0.1.3");
+  const updated = { name: "sample", version: "0.1.1", homepage, dependencies: { test: "2" } };
+  write("package.json", JSON.stringify(updated));
   commit("Breaking: new format");
   assert.equal(prepare(), "version=0.2.0\n");
   const server = JSON.parse(read("bundle/server.json"));
@@ -57,7 +66,7 @@ test("release only new package changes and keep MCP versions aligned", (t) => {
   git("tag", "v0.2.0");
   write("README.md", "More docs");
   commit("Update docs");
-  write("package.json", '{"name":"sample","version":"0.2.1","dependencies":{"test":"2"}}');
+  write("package.json", JSON.stringify({ ...updated, version: "0.2.1" }));
   commit("Prepare manual release");
   assert.equal(prepare("0.2.1"), "version=0.2.1\n");
   assert.equal(read("bundle/notes.md"), "- Prepare manual release\n");
