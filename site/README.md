@@ -13,6 +13,7 @@ For Armenian, use informal Eastern Armenian (դու). Keep commands and app name
 ## Before publishing
 
 1. Run `npm run check`, `npm run build` and `npm run preview`.
+   With Chrome installed, run `npm run test:layout` against the build. It checks that feature text stays put as illustrations load in all three languages at 320, 390 and 1440px.
 2. Check each language at 320px and on desktop. Names must fit in the selector and menu. The header shows section links only above 720px. Switching from Setup or FAQ should return to the top. The FAQ keeps the `#privacy` anchor. Check the questions with the keyboard and JavaScript disabled.
 3. Choose Local or Cloud, then Codex, OpenCode or Claude Code. Check both copy buttons against the numbered preview and selected assistant. Expand manual setup and check local commands or Cloud links. With clipboard access blocked, the requested text should be selected.
 4. Check that illustrations stay still on load and reload. Hover each feature row. Its background stays transparent. Tab to check the focus outline. Open all three illustrations. Up to 720px, swipe down to close the bottom drawer. Wider screens use a centered dialog. Arrow keys change weeks and Escape returns focus to the illustration.

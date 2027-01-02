@@ -281,6 +281,8 @@ const { title, intro } = messages(lang);
     font-weight: 600;
   }
   body :global(#features img) {
+    /* Reserve the full width before the SVG has intrinsic dimensions. */
+    flex-shrink: 0;
     width: clamp(6rem, 15vw, 13rem);
     height: auto;
   }
@@ -374,6 +376,12 @@ const { title, intro } = messages(lang);
     }
     body :global(.masthead) {
       gap: 0;
+    }
+  }
+  @media (max-width: 330px) {
+    /* Keep short titles on one line even while Figtree is decoding. */
+    body :global(#features button > span) {
+      gap: var(--spacing-2);
     }
   }
   body :global(h1:lang(hy)) {
