@@ -1,5 +1,7 @@
 # Public onboarding and distribution
 
+- [x] Reserve illustration widths before SVGs load. Flex shrinking changed text wrapping on cold visits. Reduce the row gap through 330px so the English progress title fits while Figtree decodes. Compare feature text before and after image decode in all languages at 320, 390 and 1440px.
+
 - [x] Keep the sign-in step focused on the Cloudflare email from step 2. Leave tool verification in the detailed Cloudflare guide.
 
 - [x] Let expanded manual instructions follow their content height. Reserving the full Cloud walkthrough left up to 556px of empty space below Local on phones. Keep collapsed setup stable.

@@ -14,6 +14,7 @@ Run `npm run check` from the repository root with Node 24 for code changes. Keep
 
 When fixing a recurring bug, add a synthetic regression test and a one-line prevention rule here. Update an existing rule if it already covers the issue.
 
+- Reserve feature illustration widths before SVGs load. Compare text positions with the images pending and decoded.
 - Treat HTTP 204 as empty. Reject HTTP 206, JSON `null` and malformed lists.
 - Stop on stalled or failed pagination. Never report incomplete training totals.
 - Count eligible runs in comparison periods only. Round public measurements after calculations.
